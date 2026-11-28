@@ -700,8 +700,8 @@ export async function reSummarizeExplanation(
     electricity: { price: number; unit: string };
     water: { price: number; unit: string };
   },
-  lang?: ApiLanguage,
   signal?: AbortSignal,
+  lang?: ApiLanguage,
 ): Promise<string | null> {
   const prompt = `Rewrite the following text into 1-3 meaningful sentences (under 400 characters total) that explain WHY the commodity price is moving. The explanation MUST start with "With [commodity] at $[price]/[unit]..." using the exact current price numbers provided below. Write in your own words — do NOT copy text verbatim.
 
@@ -802,8 +802,8 @@ export async function validateAndRepairWindow(
     electricity: { price: number; unit: string; source: string };
     water: { price: number; unit: string; source: string };
   },
-  lang?: ApiLanguage,
   signal?: AbortSignal,
+  lang?: ApiLanguage,
 ): Promise<Factor[]> {
   const repaired: Factor[] = [];
   const filtered = filterStaticFallbacks(factors);
@@ -817,7 +817,7 @@ export async function validateAndRepairWindow(
   if (needingRepair.length > 0) {
     console.warn(`validateAndRepairWindow: ${needingRepair.length} factors need re-summarization, running in parallel`);
     const repairPromises = needingRepair.map((f) =>
-      reSummarizeExplanation(f.explanation, currentPrices, lang, signal).then((reSummary) => ({ factor: f, reSummary, reQuality: reSummary ? validateExplanationQuality(reSummary) : { ok: false, reason: "re-summarization returned null" } }))
+      reSummarizeExplanation(f.explanation, currentPrices, signal, lang).then((reSummary) => ({ factor: f, reSummary, reQuality: reSummary ? validateExplanationQuality(reSummary) : { ok: false, reason: "re-summarization returned null" } }))
     );
     const repairResults = await Promise.allSettled(repairPromises);
 
@@ -1687,7 +1687,7 @@ function clauseQualityCheck(clause: string): boolean {
       .filter((c) => c && typeof c.url === "string" && c.url.length > 0)
       .slice(0, FACTOR_COUNT);
 
-    const factors: Factor[] = [];
+    const built: Factor[] = [];
     const seenExplanations = new Set<string>();
 
     usable.forEach((candidate, index) => {
@@ -1808,32 +1808,6 @@ function clauseQualityCheck(clause: string): boolean {
         }
       }
 
-      // Never push a noisy factor: if the cleaned explanation still fails the
-      // quality heuristics (generic meta-analysis text / no meaningful driver),
-      // skip the candidate entirely instead of surfacing page chrome to the UI.
-      // After grounding, the explanation MUST pass validateExplanationQuality
-      // (which requires a commodity+price opening) or the candidate is skipped.
-      const quality = validateExplanationQuality(explanation);
-      if (!quality.ok) {
-        console.warn(
-          `buildFactorsFromCandidates: skipping candidate "${candidate.url}" — extracted explanation failed quality ("${quality.reason}")`,
-        );
-        return;
-      }
-
-      // Ensure factors from different candidates don't collapse into identical
-      // grounded explanations (e.g. two candidates yielding the same generic
-      // clause). Skip duplicates so each factor in the window carries distinct
-      // trailing content.
-      const dedupKey = explanation.toLowerCase().replace(/\s+/g, " ").trim();
-      if (seenExplanations.has(dedupKey)) {
-        console.warn(
-          `buildFactorsFromCandidates: skipping candidate "${candidate.url}" — duplicate explanation already added`,
-        );
-        return;
-      }
-      seenExplanations.add(dedupKey);
-
       // Derive a factor title that is a valid reason title — never an article
       // header ("Breaking News") or a bare adverb ("Historically").
       const rawDerivedName = sanitizeFactorTitle("", explanation);
@@ -1878,7 +1852,7 @@ function clauseQualityCheck(clause: string): boolean {
 
       const importanceScore = Math.max(0, Math.min(100, 70 - position));
 
-      factors.push({
+      built.push({
         id: `deterministic-${scope}-${position}-${Date.now()}`,
         name,
         category,
@@ -1898,10 +1872,51 @@ function clauseQualityCheck(clause: string): boolean {
       });
     });
 
-    // Translate deterministic factor names and explanations into the user's language
-    if (lang && lang !== "en" && factors.length > 0) {
-      const translated = await translateStructured(factors, lang, ["name", "explanation"]);
-      return translated as Factor[];
+    // Translate deterministic factor names and explanations into the user's
+    // language before the dedup/quality checks, batched in a single call.
+    const translated = await translateStructured(
+      built.map((f) => ({ name: f.name, explanation: f.explanation })),
+      lang ?? "en",
+      ["name", "explanation"],
+    );
+
+    const factors: Factor[] = [];
+    for (let i = 0; i < built.length; i++) {
+      const base = built[i];
+      const t = translated[i];
+      const explanation = t.explanation;
+
+      // Never push a noisy factor: if the cleaned explanation still fails the
+      // quality heuristics (generic meta-analysis text / no meaningful driver),
+      // skip the candidate entirely instead of surfacing page chrome to the UI.
+      // After grounding, the explanation MUST pass validateExplanationQuality
+      // (which requires a commodity+price opening) or the candidate is skipped.
+      const quality = validateExplanationQuality(explanation);
+      if (!quality.ok) {
+        console.warn(
+          `buildFactorsFromCandidates: skipping candidate "${base.source}" — extracted explanation failed quality ("${quality.reason}")`,
+        );
+        continue;
+      }
+
+      // Ensure factors from different candidates don't collapse into identical
+      // grounded explanations (e.g. two candidates yielding the same generic
+      // clause). Skip duplicates so each factor in the window carries distinct
+      // trailing content.
+      const dedupKey = explanation.toLowerCase().replace(/\s+/g, " ").trim();
+      if (seenExplanations.has(dedupKey)) {
+        console.warn(
+          `buildFactorsFromCandidates: skipping candidate "${base.source}" — duplicate explanation already added`,
+        );
+        continue;
+      }
+      seenExplanations.add(dedupKey);
+
+      factors.push({
+        ...base,
+        name: t.name,
+        explanation: sanitizeExplanation(explanation),
+      });
     }
 
     return factors;
@@ -2269,14 +2284,14 @@ export async function runFactorAnalysis(
         if (deterministic.length > 0) {
           console.warn(`Factor analysis: built ${deterministic.length} deterministic URL-backed factors from known URLs for scope "${scope}"`);
           return {
-            factors: await validateAndRepairWindow(mergeRollingWindow(existing, deterministic), currentPrices, lang, signal),
+            factors: await validateAndRepairWindow(mergeRollingWindow(existing, deterministic), currentPrices, signal, lang),
             aiCurated: false,
             updatedAt: now,
           };
         }
       }
       console.warn(`Factor analysis: no candidates from known URLs either; falling back to existing factors`);
-      const repaired = await validateAndRepairWindow(existing, currentPrices, lang, signal);
+      const repaired = await validateAndRepairWindow(existing, currentPrices, signal, lang);
       return { factors: repaired, aiCurated: carriedAiCurated, updatedAt: now };
     }
 
@@ -2380,13 +2395,13 @@ Every explanation you output must follow the GOOD format: literal "With <commodi
       if (deterministic.length > 0) {
         console.warn(`Factor analysis: built ${deterministic.length} deterministic URL-backed factors for scope "${scope}"`);
         return {
-          factors: await validateAndRepairWindow(mergeRollingWindow(existing, deterministic), currentPrices, lang, signal),
+          factors: await validateAndRepairWindow(mergeRollingWindow(existing, deterministic), currentPrices, signal, lang),
           aiCurated: false,
           updatedAt: now,
         };
       }
       console.warn(`Factor analysis: no deterministic factors could be built for scope "${scope}"; falling back to existing factors`);
-      const repaired = await validateAndRepairWindow(existing, currentPrices, lang, signal);
+      const repaired = await validateAndRepairWindow(existing, currentPrices, signal, lang);
       return { factors: repaired, aiCurated: carriedAiCurated, updatedAt: now };
     }
 
@@ -2424,7 +2439,7 @@ Every explanation you output must follow the GOOD format: literal "With <commodi
     if (needingRepair.length > 0) {
       console.warn(`Factor analysis: ${needingRepair.length} factors need re-summarization for scope "${scope}", running in parallel`);
       const repairPromises = needingRepair.map((f) =>
-        reSummarizeExplanation(f.explanation, currentPrices, lang, signal).then((reSummary) => ({
+        reSummarizeExplanation(f.explanation, currentPrices, signal, lang).then((reSummary) => ({
           factor: f,
           reSummary,
           reQuality: reSummary ? validateExplanationQuality(reSummary) : { ok: false, reason: "re-summarization returned null" },
@@ -2458,13 +2473,13 @@ Every explanation you output must follow the GOOD format: literal "With <commodi
       if (deterministic.length > 0) {
         console.warn(`Factor analysis: built ${deterministic.length} deterministic URL-backed factors for scope "${scope}"`);
         return {
-          factors: await validateAndRepairWindow(mergeRollingWindow(existing, deterministic), currentPrices, lang, signal),
+          factors: await validateAndRepairWindow(mergeRollingWindow(existing, deterministic), currentPrices, signal, lang),
           aiCurated: false,
           updatedAt: now,
         };
       }
       console.warn(`Factor analysis: no deterministic factors could be built for scope "${scope}"; falling back to existing factors`);
-      const repaired = await validateAndRepairWindow(existing, currentPrices, lang, signal);
+      const repaired = await validateAndRepairWindow(existing, currentPrices, signal, lang);
       return { factors: repaired, aiCurated: carriedAiCurated, updatedAt: now };
     }
 
@@ -2477,7 +2492,7 @@ Every explanation you output must follow the GOOD format: literal "With <commodi
     console.warn(`Factor analysis: validation complete for scope "${scope}" — ${normalized.length} factors passed, ${parsed.factors.length - normalized.length} factors rejected`);
 
     return {
-      factors: await validateAndRepairWindow(mergeRollingWindow(existing, normalized.map((f) => ({ ...f, grounding }))), currentPrices, lang, signal),
+      factors: await validateAndRepairWindow(mergeRollingWindow(existing, normalized.map((f) => ({ ...f, grounding }))), currentPrices, signal, lang),
       aiCurated: true,
       updatedAt: now,
     };
@@ -2503,7 +2518,7 @@ Every explanation you output must follow the GOOD format: literal "With <commodi
       if (deterministic.length > 0) {
         console.warn(`Factor analysis: built ${deterministic.length} deterministic URL-backed factors for scope "${scope}" after error (aiCurated=false)`);
         return {
-          factors: await validateAndRepairWindow(mergeRollingWindow(existing, deterministic), currentPrices, lang, signal),
+          factors: await validateAndRepairWindow(mergeRollingWindow(existing, deterministic), currentPrices, signal, lang),
           aiCurated: false,
           updatedAt: now,
         };
@@ -2530,7 +2545,7 @@ Every explanation you output must follow the GOOD format: literal "With <commodi
         if (deterministic.length > 0) {
           console.warn(`Factor analysis: built ${deterministic.length} deterministic URL-backed factors from known URLs for scope "${scope}" after error`);
           return {
-            factors: await validateAndRepairWindow(mergeRollingWindow(existing, deterministic), currentPrices, lang, signal),
+            factors: await validateAndRepairWindow(mergeRollingWindow(existing, deterministic), currentPrices, signal, lang),
             aiCurated: false,
             updatedAt: now,
           };
@@ -2539,7 +2554,7 @@ Every explanation you output must follow the GOOD format: literal "With <commodi
     } catch (fallbackError) {
       console.error(`Factor analysis: known-URL fallback also failed for scope "${scope}":`, fallbackError);
     }
-    const repaired = await validateAndRepairWindow(existing, currentPrices, lang, signal);
+    const repaired = await validateAndRepairWindow(existing, currentPrices, signal, lang);
     return { factors: repaired, aiCurated: carriedAiCurated, updatedAt: now };
   }
 }

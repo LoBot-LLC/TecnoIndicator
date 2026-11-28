@@ -7,6 +7,7 @@ import {
 } from "./http";
 import { getCache, setCache } from "./cache";
 import type { Region } from "./regions";
+import type { ApiLanguage } from "./language";
 
 export interface TinyFishKeyState {
   keyIndex: number;
@@ -49,6 +50,23 @@ export interface TinyFishScrapeBatchResponse {
 const SEARCH_URL = "https://api.search.tinyfish.ai";
 const FETCH_URL = "https://api.fetch.tinyfish.ai";
 
+/** Language-specific terms appended to TinyFish search queries so the search
+ *  engine surfaces content written in the user's chosen language rather than
+ *  defaulting to English sources. */
+const LANGUAGE_SEARCH_TERMS: Record<ApiLanguage, string> = {
+  en: "",
+  es: "en español",
+  vi: "tiếng Việt",
+};
+
+/** Appends a language-specific search term to a query when the target language
+ *  is not English, so TinyFish returns content in the user's language. */
+function withLanguageTerm(query: string, lang: ApiLanguage): string {
+  const term = LANGUAGE_SEARCH_TERMS[lang];
+  if (!term) return query;
+  return `${query} ${term}`;
+}
+
 function combineAbortSignals(...signals: AbortSignal[]): AbortSignal {
   const controller = new AbortController();
   for (const signal of signals) {
@@ -68,7 +86,8 @@ function buildSearchUrl(
   limit: number,
   purpose?: string,
   recencyMinutes?: number,
-  includeDomains?: string[]
+  includeDomains?: string[],
+  lang?: ApiLanguage,
 ): string {
   const params = new URLSearchParams({ query, limit: String(limit) });
   if (purpose && purpose.trim().length > 0) {
@@ -79,6 +98,9 @@ function buildSearchUrl(
   }
   if (includeDomains && includeDomains.length > 0) {
     params.set("include_domains", includeDomains.join(","));
+  }
+  if (lang && lang !== "en") {
+    params.set("lang", lang);
   }
   return `${SEARCH_URL}?${params.toString()}`;
 }
@@ -213,18 +235,20 @@ export class TinyFishRouter {
 
   async tinyfishSearch(
     query: string,
-    options: { limit?: number; region?: Region; purpose?: string; recencyMinutes?: number; includeDomains?: string[] } = {},
+    options: { limit?: number; region?: Region; purpose?: string; recencyMinutes?: number; includeDomains?: string[]; lang?: ApiLanguage } = {},
     abortSignal?: AbortSignal
   ): Promise<TinyFishSearchResponse> {
     if (!this.initialized) {
       await this.refreshTinyfishStatus(true, abortSignal);
     }
 
+    const lang = options.lang ?? "en";
     const purpose =
       options.purpose ??
       "Find recent articles about oil, electricity, or water price movements and their underlying causes.";
     const recencyMinutes = options.recencyMinutes ?? 10080; // Default: last 7 days
-    const cacheKey = `tinyfish:search:${query}:${options.region ?? "global"}:${recencyMinutes}:${options.includeDomains?.join(",") ?? ""}`;
+    const searchQuery = withLanguageTerm(query, lang);
+    const cacheKey = `tinyfish:search:${lang}:${searchQuery}:${options.region ?? "global"}:${recencyMinutes}:${options.includeDomains?.join(",") ?? ""}`;
     const cached = await getCache<TinyFishSearchResponse>(cacheKey, SEARCH_CACHE_MS);
     if (cached) return cached;
 
@@ -248,7 +272,7 @@ export class TinyFishRouter {
         const region = options.region ?? "global";
         const regionPrefix = region !== "global" ? `[${region}] ` : "";
 
-const response = await fetch(buildSearchUrl(`${regionPrefix}${query}`, options.limit ?? 10, purpose, recencyMinutes, options.includeDomains), {
+        const response = await fetch(buildSearchUrl(`${regionPrefix}${searchQuery}`, options.limit ?? 10, purpose, recencyMinutes, options.includeDomains, lang), {
             headers: {
               "X-API-Key": testKey,
             },

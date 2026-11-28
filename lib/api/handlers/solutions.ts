@@ -6,7 +6,7 @@ import { getCache, setCache } from "../_shared/cache";
 import { readFactorWindow } from "./factor-analysis";
 import { safeParseJson } from "../_shared/validation";
 import { isRegion, type Region } from "../_shared/regions";
-import { languageFromRequest, languageInstruction } from "../_shared/language";
+import { languageFromRequest, languageInstruction, type ApiLanguage } from "../_shared/language";
 import { translateStructured } from "../_shared/translate";
 import type { Factor, RegionId, Solution } from "../_shared/types";
 
@@ -242,7 +242,7 @@ function buildFallbackSolutions(
   ];
 }
 
-async function fetchFreshEvidence(scope: RegionId, abortSignal: AbortSignal): Promise<unknown[]> {
+async function fetchFreshEvidence(scope: RegionId, lang: ApiLanguage, abortSignal: AbortSignal): Promise<unknown[]> {
   const evidenceCacheKey = `solutions:evidence:${scope}`;
   const cached = await getCache<unknown[]>(evidenceCacheKey, EVIDENCE_CACHE_MS);
   if (cached) return cached;
@@ -253,7 +253,7 @@ async function fetchFreshEvidence(scope: RegionId, abortSignal: AbortSignal): Pr
       queries.map((q) =>
         tinyfishRouter.tinyfishSearch(
           `${q} ${recentMonth()}`,
-          { limit: 10, region: scope === "global" ? undefined : (scope as Region) },
+          { limit: 10, region: scope === "global" ? undefined : (scope as Region), lang },
           abortSignal,
         ),
       ),
@@ -339,7 +339,7 @@ export async function handleSolutions(req: Request): Promise<Response> {
   try {
     let freshEvidence: unknown[] = [];
     try {
-      freshEvidence = await fetchFreshEvidence(scope, abortController.signal);
+      freshEvidence = await fetchFreshEvidence(scope, lang, abortController.signal);
     } catch (error) {
       console.error("fetchFreshEvidence error:", error);
       freshEvidence = [];

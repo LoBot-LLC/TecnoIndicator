@@ -2224,7 +2224,7 @@ export async function runFactorAnalysis(
     const queries = scope === "global" ? GLOBAL_QUERIES : REGION_QUERIES[scope as Region];
     const searches = await Promise.all(
       queries.map((q) =>
-        tinyfishRouter.tinyfishSearch(`${q} ${RECENT_MONTH()}`, { limit: 8, region: region ?? undefined, recencyMinutes: 10080, includeDomains: FACTOR_SEARCH_DOMAINS }, signal),
+        tinyfishRouter.tinyfishSearch(`${q} ${RECENT_MONTH()}`, { limit: 8, region: region ?? undefined, recencyMinutes: 10080, includeDomains: FACTOR_SEARCH_DOMAINS, lang }, signal),
       ),
     );
 
@@ -2239,7 +2239,7 @@ export async function runFactorAnalysis(
     if (allResults.length === 0 && !signal?.aborted) {
       const unrestricted = await Promise.all(
         queries.map((q) =>
-          tinyfishRouter.tinyfishSearch(`${q} ${RECENT_MONTH()}`, { limit: 8, region: region ?? undefined, recencyMinutes: 10080 }, signal),
+          tinyfishRouter.tinyfishSearch(`${q} ${RECENT_MONTH()}`, { limit: 8, region: region ?? undefined, recencyMinutes: 10080, lang }, signal),
         ),
       );
       allResults = unrestricted.flatMap((r) => flatten(r.results));

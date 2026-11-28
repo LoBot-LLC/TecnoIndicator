@@ -12,6 +12,7 @@ import {
 } from "../_shared/http";
 import { getCache, setCache } from "../_shared/cache";
 import { coerceCategory, safeParseJson } from "../_shared/validation";
+import { translateStructured } from "../_shared/translate";
 import {
   VALID_CATEGORIES,
   type Factor,
@@ -699,6 +700,7 @@ export async function reSummarizeExplanation(
     electricity: { price: number; unit: string };
     water: { price: number; unit: string };
   },
+  lang?: ApiLanguage,
   signal?: AbortSignal,
 ): Promise<string | null> {
   const prompt = `Rewrite the following text into 1-3 meaningful sentences (under 400 characters total) that explain WHY the commodity price is moving. The explanation MUST start with "With [commodity] at $[price]/[unit]..." using the exact current price numbers provided below. Write in your own words — do NOT copy text verbatim.
@@ -717,7 +719,7 @@ Text to summarize: "${rawExplanation}"`;
 
   const payload = {
     messages: [
-      { role: "system", content: "You are a precise commodity analyst and summarizer. Output 1-3 meaningful sentences (under 400 chars total) that explain WHY the price is moving — a supply change, demand change, unplanned outage, policy/sanctions action, or inventory change. Start with \"With [commodity] at $[price]/[unit],\". Never merely describe an event, report, or agency action without its price effect. Never end with a truncated word or fragment (\"E\", \"co\", \"cheaper\"). Never use the middle-dot \"·\" separator or list-style scraped text. No preamble, no markdown, no URLs, no bullet points, no dashes at the start, no publication headers, dates, or metadata." },
+      { role: "system", content: "You are a precise commodity analyst and summarizer. Output 1-3 meaningful sentences (under 400 chars total) that explain WHY the price is moving — a supply change, demand change, unplanned outage, policy/sanctions action, or inventory change. Start with \"With [commodity] at $[price]/[unit],\". Never merely describe an event, report, or agency action without its price effect. Never end with a truncated word or fragment (\"E\", \"co\", \"cheaper\"). Never use the middle-dot \"·\" separator or list-style scraped text. No preamble, no markdown, no URLs, no bullet points, no dashes at the start, no publication headers, dates, or metadata." + languageInstruction(lang ?? "en") },
       { role: "user", content: prompt },
     ],
     max_tokens: 200,
@@ -800,6 +802,7 @@ export async function validateAndRepairWindow(
     electricity: { price: number; unit: string; source: string };
     water: { price: number; unit: string; source: string };
   },
+  lang?: ApiLanguage,
   signal?: AbortSignal,
 ): Promise<Factor[]> {
   const repaired: Factor[] = [];
@@ -814,7 +817,7 @@ export async function validateAndRepairWindow(
   if (needingRepair.length > 0) {
     console.warn(`validateAndRepairWindow: ${needingRepair.length} factors need re-summarization, running in parallel`);
     const repairPromises = needingRepair.map((f) =>
-      reSummarizeExplanation(f.explanation, currentPrices, signal).then((reSummary) => ({ factor: f, reSummary, reQuality: reSummary ? validateExplanationQuality(reSummary) : { ok: false, reason: "re-summarization returned null" } }))
+      reSummarizeExplanation(f.explanation, currentPrices, lang, signal).then((reSummary) => ({ factor: f, reSummary, reQuality: reSummary ? validateExplanationQuality(reSummary) : { ok: false, reason: "re-summarization returned null" } }))
     );
     const repairResults = await Promise.allSettled(repairPromises);
 
@@ -1665,7 +1668,7 @@ function clauseQualityCheck(clause: string): boolean {
    * - Identical grounded explanations from different candidates are de-duplicated
    *   so each factor in the window carries distinct trailing content.
    */
-  export function buildFactorsFromCandidates(
+  export async function buildFactorsFromCandidates(
     candidates: Array<{ url: string; title?: string; snippet?: string; text?: string }>,
     scope: RegionId,
     currentPrices: {
@@ -1674,8 +1677,8 @@ function clauseQualityCheck(clause: string): boolean {
       water: { price: number; unit: string; source: string };
     },
     now: string,
-    _lang?: ApiLanguage,
-  ): Factor[] {
+    lang?: ApiLanguage,
+  ): Promise<Factor[]> {
     const region = scopeRegion(scope);
     const regions: RegionId[] = scope === "global" ? ["global"] : region ? [region] : [];
     const grounding = attachFactorGrounding(currentPrices, now);
@@ -1894,6 +1897,12 @@ function clauseQualityCheck(clause: string): boolean {
         updatedAt: now,
       });
     });
+
+    // Translate deterministic factor names and explanations into the user's language
+    if (lang && lang !== "en" && factors.length > 0) {
+      const translated = await translateStructured(factors, lang, ["name", "explanation"]);
+      return translated as Factor[];
+    }
 
     return factors;
   }
@@ -2256,18 +2265,18 @@ export async function runFactorAnalysis(
       if (knownCandidates.length > 0) {
         console.warn(`Factor analysis: scraped ${knownCandidates.length} known URLs for scope "${scope}"`);
         // Build deterministic factors from these known URLs
-        const deterministic = buildFactorsFromCandidates(knownCandidates, scope, currentPrices, now, lang);
+        const deterministic = await buildFactorsFromCandidates(knownCandidates, scope, currentPrices, now, lang);
         if (deterministic.length > 0) {
           console.warn(`Factor analysis: built ${deterministic.length} deterministic URL-backed factors from known URLs for scope "${scope}"`);
           return {
-            factors: await validateAndRepairWindow(mergeRollingWindow(existing, deterministic), currentPrices, signal),
+            factors: await validateAndRepairWindow(mergeRollingWindow(existing, deterministic), currentPrices, lang, signal),
             aiCurated: false,
             updatedAt: now,
           };
         }
       }
       console.warn(`Factor analysis: no candidates from known URLs either; falling back to existing factors`);
-      const repaired = await validateAndRepairWindow(existing, currentPrices, signal);
+      const repaired = await validateAndRepairWindow(existing, currentPrices, lang, signal);
       return { factors: repaired, aiCurated: carriedAiCurated, updatedAt: now };
     }
 
@@ -2367,17 +2376,17 @@ Every explanation you output must follow the GOOD format: literal "With <commodi
     if (!parsed?.factors || !Array.isArray(parsed.factors) || parsed.factors.length === 0) {
       console.warn(`Factor analysis: model did not return a valid non-empty factors array for scope "${scope}" even after retry (content length ${content.length}); building deterministic factors from ${excerpts.length} scraped excerpts`);
 
-      const deterministic = buildFactorsFromCandidates(excerpts, scope, currentPrices, now, lang);
+      const deterministic = await buildFactorsFromCandidates(excerpts, scope, currentPrices, now, lang);
       if (deterministic.length > 0) {
         console.warn(`Factor analysis: built ${deterministic.length} deterministic URL-backed factors for scope "${scope}"`);
         return {
-          factors: await validateAndRepairWindow(mergeRollingWindow(existing, deterministic), currentPrices, signal),
+          factors: await validateAndRepairWindow(mergeRollingWindow(existing, deterministic), currentPrices, lang, signal),
           aiCurated: false,
           updatedAt: now,
         };
       }
       console.warn(`Factor analysis: no deterministic factors could be built for scope "${scope}"; falling back to existing factors`);
-      const repaired = await validateAndRepairWindow(existing, currentPrices, signal);
+      const repaired = await validateAndRepairWindow(existing, currentPrices, lang, signal);
       return { factors: repaired, aiCurated: carriedAiCurated, updatedAt: now };
     }
 
@@ -2415,7 +2424,7 @@ Every explanation you output must follow the GOOD format: literal "With <commodi
     if (needingRepair.length > 0) {
       console.warn(`Factor analysis: ${needingRepair.length} factors need re-summarization for scope "${scope}", running in parallel`);
       const repairPromises = needingRepair.map((f) =>
-        reSummarizeExplanation(f.explanation, currentPrices, signal).then((reSummary) => ({
+        reSummarizeExplanation(f.explanation, currentPrices, lang, signal).then((reSummary) => ({
           factor: f,
           reSummary,
           reQuality: reSummary ? validateExplanationQuality(reSummary) : { ok: false, reason: "re-summarization returned null" },
@@ -2445,17 +2454,17 @@ Every explanation you output must follow the GOOD format: literal "With <commodi
     if (normalized.length === 0) {
       console.warn(`Factor analysis: all model-returned factors were rejected for scope "${scope}" (parsed ${parsed.factors.length}, normalized ${normalized.length}); building deterministic factors from ${excerpts.length} scraped excerpts`);
 
-      const deterministic = buildFactorsFromCandidates(excerpts, scope, currentPrices, now, lang);
+      const deterministic = await buildFactorsFromCandidates(excerpts, scope, currentPrices, now, lang);
       if (deterministic.length > 0) {
         console.warn(`Factor analysis: built ${deterministic.length} deterministic URL-backed factors for scope "${scope}"`);
         return {
-          factors: await validateAndRepairWindow(mergeRollingWindow(existing, deterministic), currentPrices, signal),
+          factors: await validateAndRepairWindow(mergeRollingWindow(existing, deterministic), currentPrices, lang, signal),
           aiCurated: false,
           updatedAt: now,
         };
       }
       console.warn(`Factor analysis: no deterministic factors could be built for scope "${scope}"; falling back to existing factors`);
-      const repaired = await validateAndRepairWindow(existing, currentPrices, signal);
+      const repaired = await validateAndRepairWindow(existing, currentPrices, lang, signal);
       return { factors: repaired, aiCurated: carriedAiCurated, updatedAt: now };
     }
 
@@ -2468,7 +2477,7 @@ Every explanation you output must follow the GOOD format: literal "With <commodi
     console.warn(`Factor analysis: validation complete for scope "${scope}" — ${normalized.length} factors passed, ${parsed.factors.length - normalized.length} factors rejected`);
 
     return {
-      factors: await validateAndRepairWindow(mergeRollingWindow(existing, normalized.map((f) => ({ ...f, grounding }))), currentPrices, signal),
+      factors: await validateAndRepairWindow(mergeRollingWindow(existing, normalized.map((f) => ({ ...f, grounding }))), currentPrices, lang, signal),
       aiCurated: true,
       updatedAt: now,
     };
@@ -2490,11 +2499,11 @@ Every explanation you output must follow the GOOD format: literal "With <commodi
           }
         }),
       );
-      const deterministic = buildFactorsFromCandidates(excerpts, scope, currentPrices, now, lang);
+      const deterministic = await buildFactorsFromCandidates(excerpts, scope, currentPrices, now, lang);
       if (deterministic.length > 0) {
         console.warn(`Factor analysis: built ${deterministic.length} deterministic URL-backed factors for scope "${scope}" after error (aiCurated=false)`);
         return {
-          factors: await validateAndRepairWindow(mergeRollingWindow(existing, deterministic), currentPrices, signal),
+          factors: await validateAndRepairWindow(mergeRollingWindow(existing, deterministic), currentPrices, lang, signal),
           aiCurated: false,
           updatedAt: now,
         };
@@ -2517,11 +2526,11 @@ Every explanation you output must follow the GOOD format: literal "With <commodi
       const knownCandidates = knownExcerpts.filter((e): e is { url: string; title: string; snippet: string; text: string } => e !== null);
       if (knownCandidates.length > 0) {
         console.warn(`Factor analysis: scraped ${knownCandidates.length} known URLs for scope "${scope}" after error`);
-        const deterministic = buildFactorsFromCandidates(knownCandidates, scope, currentPrices, now, lang);
+        const deterministic = await buildFactorsFromCandidates(knownCandidates, scope, currentPrices, now, lang);
         if (deterministic.length > 0) {
           console.warn(`Factor analysis: built ${deterministic.length} deterministic URL-backed factors from known URLs for scope "${scope}" after error`);
           return {
-            factors: await validateAndRepairWindow(mergeRollingWindow(existing, deterministic), currentPrices, signal),
+            factors: await validateAndRepairWindow(mergeRollingWindow(existing, deterministic), currentPrices, lang, signal),
             aiCurated: false,
             updatedAt: now,
           };
@@ -2530,7 +2539,7 @@ Every explanation you output must follow the GOOD format: literal "With <commodi
     } catch (fallbackError) {
       console.error(`Factor analysis: known-URL fallback also failed for scope "${scope}":`, fallbackError);
     }
-    const repaired = await validateAndRepairWindow(existing, currentPrices, signal);
+    const repaired = await validateAndRepairWindow(existing, currentPrices, lang, signal);
     return { factors: repaired, aiCurated: carriedAiCurated, updatedAt: now };
   }
 }

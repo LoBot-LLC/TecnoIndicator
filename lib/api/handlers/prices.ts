@@ -1,4 +1,4 @@
-import { languageFromRequest } from "../_shared/language";
+import { languageFromRequest, type ApiLanguage } from "../_shared/language";
 import { translateStructured } from "../_shared/translate";
 import { tinyfishRouter } from "../_shared/tinyfishRouter";
 import { kiloRouter } from "../_shared/kiloRouter";
@@ -143,7 +143,7 @@ async function resolvePrices(req: Request): Promise<Response> {
   const timeoutId = setTimeout(() => abortController.abort(), 55000);
 
   try {
-    const searchResults = await getLivePricesFromTinyFish(scope, abortController.signal);
+    const searchResults = await getLivePricesFromTinyFish(scope, lang, abortController.signal);
 
     if (searchResults.isLive) {
       await setCache(cacheKey, searchResults, SEARCH_CACHE_MS);
@@ -275,7 +275,7 @@ interface CommodityEvidence {
  * static benchmark defaults. Scraping the top candidate URLs gives the model
  * the full price table (e.g. "$92.64", "153.4 EUR/MWh", "3.47 USD per m3").
  */
-async function getLivePricesFromTinyFish(scope: RegionId, abortSignal: AbortSignal): Promise<PricesPayload> {
+async function getLivePricesFromTinyFish(scope: RegionId, lang: ApiLanguage, abortSignal: AbortSignal): Promise<PricesPayload> {
   // 1. Search every commodity in parallel.
   const searchResults = await Promise.all(
     COMMODITY_QUERIES.map(async ({ commodity, queryTemplate }) => {
@@ -285,6 +285,7 @@ async function getLivePricesFromTinyFish(scope: RegionId, abortSignal: AbortSign
           {
             limit: 10,
             region: scope === "global" ? undefined : scope,
+            lang,
             purpose: "Find live price pages showing the current price in USD with a dated figure.",
             recencyMinutes: 1440,
           },

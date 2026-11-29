@@ -75,6 +75,7 @@ export async function handleRegionalForecast(req: Request): Promise<Response> {
     const analytics = await getRegionalAnalytics(region);
     const search = await tinyfishRouter.tinyfishSearch(`${REGION_NAMES[region]} oil electricity water prices 2026`, {
       region,
+      lang,
     });
     const regionalWindow = await readFactorWindow(region, lang);
     const factors: Factor[] = regionalWindow?.factors ?? (await readFactorWindow("global", lang))?.factors ?? [];

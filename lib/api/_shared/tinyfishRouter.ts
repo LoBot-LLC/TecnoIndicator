@@ -100,7 +100,7 @@ function buildSearchUrl(
     params.set("include_domains", includeDomains.join(","));
   }
   if (lang && lang !== "en") {
-    params.set("lang", lang);
+    params.set("language", lang);
   }
   return `${SEARCH_URL}?${params.toString()}`;
 }

@@ -2249,8 +2249,9 @@ export async function runFactorAnalysis(
     // model of real fetched URLs. If the reputable filter removes every result we
     // retry with all recent results, because a non-whitelisted but real TinyFish
     // URL is still a valid source the model can summarize (and link to).
+    const preferReputable = lang === "en";
     candidates = allResults
-      .filter((r) => isReputableSource(r.url) && isRecentPublishedAt(r.publishedAt))
+      .filter((r) => (preferReputable ? isReputableSource(r.url) : true) && isRecentPublishedAt(r.publishedAt))
       .slice(0, 8);
 
     console.warn(`Factor analysis: ${candidates.length} reputable+recent candidates for scope "${scope}" after TinyFish search`);

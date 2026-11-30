@@ -80,3 +80,19 @@ export function LinkedinIcon({ className = "h-5 w-5" }: IconProps) {
     </svg>
   );
 }
+
+
+
+/** Facebook "f" badge mark (not part of lucide's current icon set). */
+export function FacebookIcon({ className = "h-5 w-5" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.658 9.106 8.5 9.877v-6.987h-2.54V12h2.54V9.797c0-2.506 1.482-3.79 3.92-3.79 1.071 0 2.188.122 2.237.13v2.454h-1.258c-1.287 0-1.733.68-1.733 1.425v1.607h2.61l-.484 2.438h-2.126V21h3.128c3.392-.772 6.068-4.113 6.068-8.758C21.615 17.077 22 14.738 22 12z" />
+    </svg>
+  );
+}

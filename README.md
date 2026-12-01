@@ -4,7 +4,7 @@
 
 <img width="1984" height="992" alt="image" src="https://github.com/user-attachments/assets/ceaff96a-4022-4f32-9a8b-d194ffd9e484" />
 
-A commodity price forecasting dashboard for **oil**, **electricity**, and **water** that delivers interactive 10-year forecasts with scenario analysis, regional breakdowns, and **AI-curated factor insights** — every factor grounded in live dashboard statistics and linked to the exact source URLs the AI analyzed. Built with **Next.js 16 (App Router)** and deployed on Vercel: the UI is a React 19 client application, while market data, AI curation, and forecasting live in Next.js route handlers under `app/api/`.
+A commodity price forecasting dashboard for **oil**, **electricity**, and **water** that delivers interactive 10-year forecasts with scenario analysis, regional breakdowns, and **AI-curated factor insights** — every factor grounded in live dashboard statistics and linked to the exact source URLs the AI analyzed. Built with **Next.js 16.4.6 (App Router)** and deployed on Vercel: the UI is a React 19 client application, while market data, AI curation, and forecasting live in Next.js route handlers under `app/api/`.
 
 **Live demo:** [https://lobotllc.vercel.app](https://lobotllc.vercel.app)
 
@@ -549,7 +549,7 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 ## 🛠️ Tech Stack
 
 ### Frontend
-- **Next.js 16.4.3** (App Router) — React framework with server components
+- **Next.js 16.4.6** (App Router) — React framework with server components
 - **React / React DOM 19.2.6** — UI library (concurrent features)
 - **TypeScript 5.9.3** (`@types/node` 22.19.17, `@types/react` 19.2.7, `@types/react-dom` 19.2.3) — Static type checking across the entire codebase
 - **Tailwind CSS 4.1.17** (`tailwindcss` + `@tailwindcss/postcss`) — Utility-first styling; dark mode via `@custom-variant dark` (`.dark` class strategy)
@@ -725,7 +725,7 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 ├── .gitignore
 ├── LICENSE                              # MIT License
 ├── next.config.ts                       # Next.js configuration
-├── next-env.d.ts                        # Next.js TypeScript declarations
+├── next-env.d.ts                        # Next.js TypeScript declarations (auto-generated)
 ├── package.json                         # Root dependencies & scripts
 ├── package-lock.json                    # npm lockfile
 ├── pnpm-lock.yaml                       # pnpm lockfile

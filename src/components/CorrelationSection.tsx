@@ -146,7 +146,7 @@ export default function CorrelationSection(props: CorrelationSectionProps) {
                     ))}
                   </div>
                   {topFactors.map((f) => (
-                    <div key={f.id} role="row" className="grid grid-cols-[1.4fr_repeat(3,1fr)] border-b border-line/60 last:border-0">
+                    <div key={f.id} role="row" className="grid grid-cols-[repeat(4,1fr)] border-b border-line/60 last:border-0">
                       <div role="rowheader" className="min-w-0 truncate px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100" title={f.name}>
                         {f.name}
                       </div>
@@ -155,7 +155,7 @@ export default function CorrelationSection(props: CorrelationSectionProps) {
                         const r = cell?.r ?? null;
                         const active = selectedFactor?.id === f.id;
                         return (
-                          <div key={c.id} role="gridcell" className="px-2 py-1.5 text-center">
+                          <div key={c.id} role="gridcell" className="min-w-0 px-2 py-1.5 text-center">
                             <button
                               type="button"
                               onClick={() => {

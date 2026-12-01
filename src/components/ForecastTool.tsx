@@ -27,6 +27,7 @@ import {
   Loader2,
   Pause,
   Play,
+  Plus,
   RefreshCw,
   Waves,
   Zap,
@@ -56,6 +57,9 @@ import { EVENTS } from "../lib/events";
 import { useLanguage } from "../i18n/LanguageContext";
 import { localizeRegion } from "../i18n/regionText";
 import type { TranslateFn } from "../i18n/LanguageContext";
+import AlertsPanel from "./AlertsPanel";
+import AlertRuleForm from "./AlertRuleForm";
+import type { PriceAlert } from "./AlertsPanel";
 
 /* ------------------------------------------------------------------ */
 // Mobile Chart Interactions: pinch-to-zoom, horizontal pan, tap-tooltip
@@ -719,6 +723,23 @@ export default function ForecastTool({
   const [spin, setSpin] = useState(false);
   const [exportFlash, setExportFlash] = useState(false);
   const [announce, setAnnounce] = useState("");
+  const [alerts, setAlerts] = useState<PriceAlert[]>([]);
+  const [alertFormOpen, setAlertFormOpen] = useState(false);
+
+  const handleAddAlert = (alert: PriceAlert) => {
+    setAlerts((prev) => [...prev, alert]);
+    setAlertFormOpen(false);
+  };
+
+  const handleDismissAlert = (commodity: string, region: string) => {
+    setAlerts((prev) =>
+      prev.map((a) =>
+        a.commodity === commodity && a.region === region
+          ? { ...a, status: "dismissed" as const }
+          : a,
+      ),
+    );
+  };
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Chart.js generics are strict across mixed line/bar configs — keep loose.
   const chartRef = useRef<Chart | null>(null);
@@ -1357,6 +1378,35 @@ export default function ForecastTool({
                   </p>
               </div>
             )}
+          </div>
+        </Reveal>
+
+        {/* alerts */}
+        <Reveal delay={240}>
+          <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-panel/60">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-5 sm:px-7">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-teal-400 dark:text-teal-300/80">
+                  {t("alert.eyebrow")}
+                </p>
+                <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
+                  {t("alert.title")}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAlertFormOpen((v) => !v)}
+                className="inline-flex items-center gap-2 rounded-xl border border-teal-400/40 bg-teal-400/10 px-4 py-2 text-xs font-semibold text-teal-200 transition-colors hover:bg-teal-400/15"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {t("alert.formTitle")}
+              </button>
+            </div>
+
+            <div className="px-6 py-5 sm:px-7">
+              <AlertsPanel alerts={alerts} onDismiss={handleDismissAlert} />
+              {alertFormOpen && <div className="mt-4"><AlertRuleForm onSaved={handleAddAlert} /></div>}
+            </div>
           </div>
         </Reveal>
 

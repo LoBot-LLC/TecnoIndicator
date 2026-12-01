@@ -4,6 +4,8 @@ import { parseLanguage, type ApiLanguage } from "../_shared/language";
 import { translateStructured } from "../_shared/translate";
 import type { Factor, ForecastPoint, RegionId, CommodityId } from "../_shared/types";
 import { generateForecast, FACTORS as MODEL_FACTORS, REGIONS as MODEL_REGIONS, COMMODITIES as MODEL_COMMODITIES } from "../../../src/lib/model";
+import { evaluateAlerts, type AlertRule } from "../../../src/lib/alerts";
+import { createClient } from "../../../src/lib/supabase";
 
 export const VALID_REGIONS: RegionId[] = ["global", "asia", "europe", "africa", "americas", "oceania"];
 export const VALID_COMMODITIES: CommodityId[] = ["oil", "electricity", "water"];
@@ -125,8 +127,34 @@ export async function handleForecast(req: Request): Promise<Response> {
     const envelope = await localizeEnvelope(built.envelope, params.lang);
     const etag = built.etag;
     if (req.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers: headers(etag) });
+
+    // Evaluate alerts
+    const client = await createClient();
+    const { data: alerts, error } = await client
+      .from("alert_rules")
+      .select("*")
+      .eq("dismissed", false);
+
+    let alertsTriggeredCount = 0;
+    if (!error) {
+      const activeAlerts = (alerts as AlertRule[]) || [];
+      const alertsResult = await evaluateAlerts({
+        region: params.region,
+        horizon: params.horizon,
+        envelope: built.envelope,
+        alerts: activeAlerts,
+      });
+      alertsTriggeredCount = alertsResult.length;
+    }
+
+    // Modify response payload to include alertsTriggered
+    const responseBody = {
+      ...envelope,
+      alertsTriggered: alertsTriggeredCount,
+    };
+
     try { await setCache(key, envelope, FORECAST_CACHE_MS); } catch {}
-    return Response.json(envelope, { status: 200, headers: headers(etag) });
+    return Response.json(responseBody, { status: 200, headers: headers(etag) });
   } catch (e) {
     try { const p = parseForecastParams(new URL(req.url, "http://localhost").searchParams); const { envelope, etag } = buildEnvelope(p, buildFallbackForecast(p.region, p.horizon), buildFallbackFactors(p.region), "fallback", false); return Response.json(await localizeEnvelope(envelope, p.lang), { status: 200, headers: headers(etag) }); } catch { return err(500, "INTERNAL", "Internal error"); }
   }

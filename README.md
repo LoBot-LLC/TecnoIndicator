@@ -553,8 +553,9 @@ A new page at `/positions` provides:
 
 **Files:**
 - `src/lib/mtm.ts` — Position/MTMRecord types, CSV parser, MTM engine, history storage.
-- `app/positions/page.tsx` — Grid UI + CSV import + MTM run + history view.
-- Nav link added in `src/components/Navbar.tsx`.
+- `app/positions/page.tsx` — Grid UI + CSV import + MTM run + history view (includes Back to Home exit button + language selector).
+- `src/components/Navbar.tsx` — Positions nav link.
+- `src/i18n/dictionaries.ts` — Multilingual position-page strings (en/es/vi).
 
 ## 🛠️ Tech Stack
 
@@ -632,6 +633,7 @@ A new page at `/positions` provides:
 │   ├── globals.css                      # Global styles + Tailwind CSS 4 imports + @custom-variant dark
 │   ├── layout.tsx                       # Root layout (providers, fonts, metadata, inline theme pre-hydration script)
 │   ├── page.tsx                         # Main single-page application entry
+│   ├── positions/page.tsx               # Positions & MTM page (grid, CSV import, MTM run, history, Back to Home, language selector)
 │   ├── robots.ts                        # robots.txt generation
 │   └── sitemap.ts                       # sitemap.xml generation
 │
@@ -708,6 +710,7 @@ A new page at `/positions` provides:
 │   │   ├── fonts.ts                     # Font definitions & loading
 │   │   ├── markdown.ts                  # Markdown report generation
 │   │   ├── model.ts                     # Forecast engine + static FACTORS/REGIONAL_FACTORS
+│   │   ├── mtm.ts                       # Positions/MTM types, CSV parser, MTM engine, history storage
 │   │   ├── truncate.ts                  # Sentence-boundary truncation helper (truncateAtSentence)
 │   │   └── units.ts                     # Unit conversion & display
 │   └── utils/                           # Shared frontend utilities

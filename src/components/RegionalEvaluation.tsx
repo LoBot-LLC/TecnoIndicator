@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
   BarController,
@@ -500,6 +501,7 @@ export default function RegionalEvaluation({
   const { theme } = useTheme();
   const { t, language } = useLanguage();
   const { lengthUnit, energyUnit } = useUnit();
+  const router = useRouter();
   const evals = useMemo(
     () => evaluateRegions(prices, horizon, jitter),
     [prices, horizon, jitter],
@@ -1132,7 +1134,10 @@ export default function RegionalEvaluation({
                       <td className="px-5 py-3 sm:px-6">
                         <button
                           type="button"
-                          onClick={() => onRegion(e.region.id)}
+                          onClick={() => {
+                            onRegion(e.region.id);
+                            router.push(`/region/${e.region.id}`);
+                          }}
                           className="flex items-center gap-2.5 text-left"
                         >
                           <span className="text-lg">{e.region.flag}</span>

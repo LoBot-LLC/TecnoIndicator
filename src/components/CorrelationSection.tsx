@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import Reveal from "./Reveal";
 import {
   COMMODITIES,
@@ -49,6 +50,7 @@ function factorPool(props: CorrelationSectionProps): Factor[] {
 
 export default function CorrelationSection(props: CorrelationSectionProps) {
   const { horizon, region, onRegion } = props;
+  const router = useRouter();
   const prices = props.prices ?? DEFAULT_PRICES;
   const { t } = useLanguage();
 
@@ -156,7 +158,10 @@ export default function CorrelationSection(props: CorrelationSectionProps) {
                           <div key={c.id} role="gridcell" className="px-2 py-1.5 text-center">
                             <button
                               type="button"
-                              onClick={() => setSelectedId(f.id)}
+                              onClick={() => {
+                                setSelectedId(f.id);
+                                router.push(`/region/${region}`);
+                              }}
                               aria-label={t("correlation.cellAria", { factor: f.name, commodity: c.short, r: formatR(r) })}
                               aria-pressed={active}
                               className={`w-full rounded-lg px-2 py-1.5 font-display text-xs font-bold tabular-nums transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60 ${

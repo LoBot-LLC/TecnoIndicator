@@ -363,6 +363,19 @@ const en = {
   "hero.electricity": "Electricity",
   "hero.water": "Water",
   "hero.floatBadge": "Model runs 100% in-browser · Americas → Oceania",
+  "regionalDetail.factors": "Factors",
+  "regionalDetail.analytics": "Analytics",
+  "regionalDetail.forecastChart": "Region Forecast Chart",
+  "regionalDetail.chart.spot": "Spot {year}",
+  "regionalDetail.chart.forecast": "Forecast {year}",
+  "regionalDetail.chart.aria": "Regional price comparison chart",
+  "regionalDetail.exportChartPNG": "Export Chart as PNG",
+  "regionalDetail.exportCSV": "Export as CSV",
+  "regionalDetail.exportMd": "Export as Markdown",
+  "regionalDetail.loading": "Loading…",
+  "regionalDetail.error": "Error",
+  "regionalDetail.noFactors": "No factors available",
+  "regionalDetail.commodities": "Commodities",
 } as const;
 
 export type Dictionary = Record<keyof typeof en, string>;
@@ -723,6 +736,19 @@ const es: Dictionary = {
   "hero.electricity": "Electricidad",
   "hero.water": "Agua",
   "hero.floatBadge": "El modelo funciona 100 % en el navegador · América → Oceanía",
+  "regionalDetail.factors": "Factores",
+  "regionalDetail.analytics": "Analítica",
+  "regionalDetail.forecastChart": "Gráfico de pronóstico de región",
+  "regionalDetail.chart.spot": "Spot {year}",
+  "regionalDetail.chart.forecast": "Pronóstico {year}",
+  "regionalDetail.chart.aria": "Gráfico de precios regionales",
+  "regionalDetail.exportChartPNG": "Exportar gráfico como PNG",
+  "regionalDetail.exportCSV": "Exportar como CSV",
+  "regionalDetail.exportMd": "Exportar como Markdown",
+  "regionalDetail.loading": "Cargando…",
+  "regionalDetail.error": "Error",
+  "regionalDetail.noFactors": "No hay factores disponibles",
+  "regionalDetail.commodities": "Materias primas",
 };
 
 const vi: Dictionary = {
@@ -1081,6 +1107,19 @@ const vi: Dictionary = {
   "hero.electricity": "Điện",
   "hero.water": "Nước",
   "hero.floatBadge": "Mô hình chạy 100% trên trình duyệt · Châu Mỹ → Châu Đại Dương",
+  "regionalDetail.factors": "Các yếu tố",
+  "regionalDetail.analytics": "Phân tích",
+  "regionalDetail.forecastChart": "Biểu đồ dự báo khu vực",
+  "regionalDetail.chart.spot": "Spot {year}",
+  "regionalDetail.chart.forecast": "Dự báo {year}",
+  "regionalDetail.chart.aria": "Biểu đồ giá khu vực",
+  "regionalDetail.exportChartPNG": "Xuất biểu đồ dưới dạng PNG",
+  "regionalDetail.exportCSV": "Xuất dữ liệu dưới dạng CSV",
+  "regionalDetail.exportMd": "Xuất dữ liệu dưới dạng Markdown",
+  "regionalDetail.loading": "Đang tải…",
+  "regionalDetail.error": "Lỗi",
+  "regionalDetail.noFactors": "Không có yếu tố nào",
+  "regionalDetail.commodities": "Hàng hóa",
 };
 
 export const dictionaries: Record<Language, Dictionary> = {

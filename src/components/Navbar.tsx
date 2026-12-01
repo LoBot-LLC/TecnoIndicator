@@ -11,6 +11,7 @@ const LINKS: ReadonlyArray<{ href: string; labelKey: TranslationKey }> = [
   { href: "#forecast", labelKey: "nav.forecast" },
   { href: "#regions", labelKey: "nav.regions" },
   { href: "#factors", labelKey: "nav.factors" },
+  { href: "/positions", labelKey: "nav.positions" },
   { href: "#about", labelKey: "nav.about" },
 ];
 

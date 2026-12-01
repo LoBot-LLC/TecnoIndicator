@@ -539,6 +539,19 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 
 ---
 
+## 💼 Position Capture + MTM Engine (NEW)
+
+A new page at `/positions` provides:
+- **Grid UI** for captured positions (commodity, contract, qty, counterparty, entity).
+- **Bulk CSV import** of positions via file upload (RFC 4180-aware parser).
+- **Daily MTM** computed using TecnoIndicator forward curves (`deriveForwardPrice`/`forwardPriceFromCurve`), FX rates, and discount factors (`computeMTM`).
+- **Append-only MTM history** per position stored in `localStorage` (`mtm:history:<positionId>`).
+
+**Files:**
+- `src/lib/mtm.ts` — Position/MTMRecord types, CSV parser, MTM engine, history storage.
+- `app/positions/page.tsx` — Grid UI + CSV import + MTM run + history view.
+- Nav link added in `src/components/Navbar.tsx`.
+
 ## 🛠️ Tech Stack
 
 ### Frontend

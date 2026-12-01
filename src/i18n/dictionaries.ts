@@ -86,7 +86,7 @@ const en = {
   "nav.download.png": "Download chart as PNG",
   "nav.download.csv": "Download data as CSV",
   "nav.download.md": "Download data as Markdown",
-  "page.backToHome": "Back to Home",
+
   "page.importHint": "Import a CSV file above to get started.",
   "page.importPositions": "Import Positions from CSV",
   "page.chooseCsvFile": "Choose CSV File",
@@ -488,11 +488,11 @@ const es: Dictionary = {
   "nav.download.png": "Descargar gráfico como PNG",
   "nav.download.csv": "Descargar datos como CSV",
   "nav.download.md": "Descargar datos como Markdown",
-  "page.backToHome": "Volver al inicio",
+
   "page.importHint": "Importa un archivo CSV arriba para comenzar.",
   "page.importPositions": "Importar posiciones desde CSV",
   "page.chooseCsvFile": "Elegir archivo CSV",
-  "page.language": "Idioma",
+
   "page.noPositions": "Aún no hay posiciones",
   // --- N-Z block ---
   "ticker.globalPower": "ENERGÍA GLOBAL",
@@ -775,7 +775,7 @@ const es: Dictionary = {
   "page.positions.title": "Posiciones y MTM",
   "page.positions.subtitle": "Gestionar posiciones de mercancías y ejecutar evaluaciones de marca a mercado contra la curva de referencia TecnoIndicator.",
   "page.backToHome": "← Volver al inicio",
-  "page.language": "Idioma",
+
   "page.import.csv.title": "Importar posiciones desde CSV",
   "page.import.csv.required": "Columnas obligatorias:",
   "page.import.csv.optional": "commodity, contract, qty, counterparty, entity",
@@ -864,11 +864,11 @@ const vi: Dictionary = {
   "nav.download.png": "Tải biểu đồ dạng PNG",
   "nav.download.csv": "Tải dữ liệu dạng CSV",
   "nav.download.md": "Tải dữ liệu dạng Markdown",
-  "page.backToHome": "Quay về trang chủ",
+
   "page.importHint": "Nhập tệp CSV ở trên để bắt đầu.",
   "page.importPositions": "Nhập vị trí từ CSV",
   "page.chooseCsvFile": "Chọn tệp CSV",
-  "page.language": "Ngôn ngữ",
+
   "page.noPositions": "Chưa có vị trí",
   // --- N-Z block ---
   "ticker.globalPower": "ĐIỆN TOÀN CẦU",
@@ -1151,7 +1151,7 @@ const vi: Dictionary = {
   "page.positions.title": "Vị thế & MTM",
   "page.positions.subtitle": "Quản lý vị thế hàng hóa và thực hiện đánh giá mark-to-market so với đường cong TecnoIndicator.",
   "page.backToHome": "← Quay về trang chủ",
-  "page.language": "Ngôn ngữ",
+
   "page.import.csv.title": "Nhập vị thế từ CSV",
   "page.import.csv.required": "Cột bắt buộc:",
   "page.import.csv.optional": "commodity, contract, qty, counterparty, entity",

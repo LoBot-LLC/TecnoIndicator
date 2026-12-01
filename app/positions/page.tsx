@@ -185,7 +185,7 @@ export default function PositionsPage() {
               >
                 {LANGUAGES.map((lang) => (
                   <option key={lang.code} value={lang.code}>
-                    {t(`page.language.${lang.code}`, { label: lang.label })}
+                    {lang.label}
                   </option>
                 ))}
               </select>

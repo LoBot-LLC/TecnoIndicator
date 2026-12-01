@@ -271,7 +271,7 @@ export default function RegionDetailPage({ regionId }: RegionDetailProps) {
           <h2 className="text-xl font-semibold text-slate-900 dark:text-white mb-3">
             {t("regionalDetail.analytics")}
           </h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
             {Object.entries(analytics ?? {}).map(([key, value]) => (
               <div key={key} className="rounded-lg border border-line bg-panel/60 p-4">
                 <p className="text-[10px] font-semibold uppercase text-slate-700 dark:text-slate-400">

@@ -128,7 +128,7 @@ export default function CorrelationSection(props: CorrelationSectionProps) {
                   aria-label={t("correlation.gridAria")}
                   aria-rowcount={topFactors.length + 1}
                   aria-colcount={COMMODITIES.length + 1}
-                  className="w-full min-w-[560px]"
+                  className="w-full min-w-0"
                 >
                   <div role="row" className="grid grid-cols-[repeat(4,1fr)] min-w-0 border-b border-line bg-base/40">
                     <div role="columnheader" className="min-w-0 px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-600">

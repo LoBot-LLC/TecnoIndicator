@@ -105,7 +105,7 @@ function FactorCard({
               {t(MAGNITUDE_KEY[factor.magnitude])}
             </span>
           </div>
-          <h3 className="mt-3 font-display text-base font-semibold text-slate-900 dark:text-white">
+          <h3 className="mt-3 min-w-0 font-display text-base font-semibold text-slate-900 dark:text-white truncate">
             {factor.name}
             {isNew && (
               <span className="ml-2 inline-flex items-center rounded-full bg-teal-500 px-1.5 py-0.5 text-[10px] font-semibold text-slate-900 dark:text-white">
@@ -126,7 +126,7 @@ function FactorCard({
         </div>
       </div>
 
-      <p className="mt-3 flex-1 text-xs leading-relaxed text-slate-600 dark:text-slate-500">{displayText}</p>
+      <p className="mt-3 flex-1 overflow-hidden max-h-48 md:max-h-none text-xs leading-relaxed text-slate-600 dark:text-slate-500">{displayText}</p>
       {shouldTruncate && (
         <button
           type="button"
@@ -377,7 +377,7 @@ export default function FactorsSection({
           </div>
         </Reveal>
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {activeFactors.length > 0 ? (
             sorted.map((f, i) => (
               <Reveal key={f.id} delay={Math.min(i * 40, 280)}>

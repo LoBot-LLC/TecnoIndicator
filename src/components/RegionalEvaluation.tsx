@@ -1103,7 +1103,7 @@ export default function RegionalEvaluation({
               </p>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] text-left text-sm">
+              <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-line bg-base/40 text-[11px] uppercase tracking-wider text-slate-700 dark:text-slate-400">
                     <th className="px-5 py-3 font-semibold sm:px-6">{t("regionalEvaluation.table.region")}</th>

@@ -1182,7 +1182,7 @@ export default function ForecastTool({
               </div>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-left text-sm">
+              <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-line bg-base/40 text-[11px] uppercase tracking-wider text-slate-700 dark:text-slate-400">
                     <th className="px-5 py-3 font-semibold sm:px-6" rowSpan={2}>
@@ -1321,7 +1321,7 @@ export default function ForecastTool({
                   ))}
                 </div>
                 <div className="mt-5 overflow-x-auto">
-                  <table className="w-full min-w-[520px] text-left text-xs">
+                  <table className="w-full text-left text-xs">
 <thead>
                       <tr className="border-b border-line text-slate-700 dark:text-slate-400">
                         <th className="py-2 pr-4 font-semibold">{t("forecast.thCommodity")}</th>

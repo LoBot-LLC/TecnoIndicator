@@ -1,7 +1,10 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import { ChevronDown, FileText, Play, ChevronUp, Trash2 } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { LANGUAGES } from "@/i18n/dictionaries";
 import {
   parsePositionsCSV,
   forwardPriceFromCurve,
@@ -53,6 +56,7 @@ function savePositionsToStorage(positions: Position[]): void {
 }
 
 export default function PositionsPage() {
+  const { language, setLanguage, t } = useLanguage();
   const [positions, setPositions] = useState<Position[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [runningIds, setRunningIds] = useState<Set<string>>(new Set());
@@ -166,11 +170,29 @@ export default function PositionsPage() {
       <div className="mx-auto max-w-7xl">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
-            Positions & MTM
-          </h1>
+          <div className="flex items-center justify-between">
+            <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
+              {t('page.positions.title')}
+            </h1>
+            <div className="flex items-center gap-4">
+              <Link href="/" className="text-slate-600 hover:text-slate-800 dark:hover:text-slate-300">
+                {t('page.backToHome')}
+              </Link>
+              <select
+                className="rounded-lg border border-line bg-panel/50 dark:bg-panel/30 px-2 py-1 text-sm"
+                value={language}
+                onChange={(e) => setLanguage(e.target.value as any)}
+              >
+                {LANGUAGES.map((lang) => (
+                  <option key={lang.code} value={lang.code}>
+                    {t(`page.language.${lang.code}`, { label: lang.label })}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
           <p className="mt-2 text-slate-600 dark:text-slate-300">
-            Manage commodity positions and run mark-to-market valuations against the TecnoIndicator forward curve.
+            {t('page.positions.subtitle')}
           </p>
         </div>
 
@@ -178,12 +200,12 @@ export default function PositionsPage() {
         <section className="mb-8 rounded-xl border border-line bg-panel/50 dark:bg-panel/30 p-6 shadow-sm">
           <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-50 mb-4 flex items-center gap-2">
             <FileText className="h-5 w-5 text-teal-600 dark:text-teal-300" />
-            Import Positions from CSV
+            {t('page.import.csv.title')}
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">
-            Required columns: <code className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-teal-600 dark:text-teal-300 font-mono text-xs">commodity, contract, qty, counterparty, entity</code>.
-            Optional: <code className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-teal-600 dark:text-teal-300 font-mono text-xs">id</code>.
-            Commodity values: oil, electricity, water (or short names: Oil, Elec, Water).
+            {t('page.import.csv.required')} <code className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-teal-600 dark:text-teal-300 font-mono text-xs">{t('page.import.csv.optional')}</code>
+            <br />
+            {t('page.import.csv.commodities')}
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
@@ -197,7 +219,7 @@ export default function PositionsPage() {
               />
               <span className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-4 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-100 transition-all hover:border-teal-400/50 hover:bg-teal-400/5 dark:hover:bg-teal-400/10">
                 <FileText className="h-4 w-4 text-teal-600 dark:text-teal-300" />
-                Choose CSV File
+                {t('page.import.csv.chooseFile')}
               </span>
             </label>
 
@@ -220,8 +242,8 @@ export default function PositionsPage() {
           {positions.length === 0 ? (
             <div className="py-16 px-6 text-center">
               <FileText className="mx-auto h-12 w-12 text-slate-300 dark:text-slate-600 mb-4" />
-              <h3 className="text-lg font-medium text-slate-900 dark:text-slate-50 mb-2">No positions yet</h3>
-              <p className="text-slate-600 dark:text-slate-400">Import a CSV file above to get started.</p>
+              <h3 className="text-lg font-medium text-slate-900 dark:text-slate-50 mb-2">{t('page.positions.empty.title')}</h3>
+              <p className="text-slate-600 dark:text-slate-400">{t('page.positions.empty.hint')}</p>
             </div>
           ) : (
             <div className="overflow-x-auto">

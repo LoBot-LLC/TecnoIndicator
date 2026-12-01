@@ -541,6 +541,10 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 
 ## 💼 Position Capture + MTM Engine (NEW)
 
+### Exit Point & Language Support
+- **Back to Home** button on `/positions` page for easy navigation back to the main dashboard.
+- **Language selector** on the positions page supports English, Español, and Tiếng Việt, persisting choice to `localStorage`.
+
 A new page at `/positions` provides:
 - **Grid UI** for captured positions (commodity, contract, qty, counterparty, entity).
 - **Bulk CSV import** of positions via file upload (RFC 4180-aware parser).

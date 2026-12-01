@@ -57,6 +57,157 @@ import { useLanguage } from "../i18n/LanguageContext";
 import { localizeRegion } from "../i18n/regionText";
 import type { TranslateFn } from "../i18n/LanguageContext";
 
+/* ------------------------------------------------------------------ */
+// Mobile Chart Interactions: pinch-to-zoom, horizontal pan, tap-tooltip
+// Self-contained Chart.js v4 plugin — no external dependencies.
+// Handles single-finger horizontal pan, two-finger pinch-to-zoom
+// (x-axis only), clamps to the data range, and works alongside
+// the tap-to-show-tooltip behaviour below.
+/* ------------------------------------------------------------------ */
+
+const MobileChartInteractionsPlugin = {
+  id: "mobileChartInteractions",
+
+  afterInit(chart: Chart) {
+    const canvas = chart.canvas;
+    if (!canvas) return;
+
+    const xScale = chart.scales.x;
+    if (!xScale) return;
+
+    const labels = chart.data.labels as string[] | undefined;
+    const lastIndex = (labels?.length ?? 1) - 1;
+    const minRange = 2; // never show fewer than 2 year-categories
+
+    (chart as any).$mobileChartInteractions = { justPanned: false };
+
+    let isPanning = false;
+    let isPinching = false;
+    let panStartX = 0;
+    let panStartMin = 0;
+    let panStartMax = 0;
+    let pinchStartDist = 0;
+    let pinchStartCenterX = 0;
+    let pinchStartMin = 0;
+    let pinchStartMax = 0;
+    let tapStartX = 0;
+    let tapStartY = 0;
+
+    const rect = () => canvas.getBoundingClientRect();
+
+    const posFromTouch = (t: Touch) => {
+      const r = rect();
+      return { x: t.clientX - r.left, y: t.clientY - r.top };
+    };
+
+    const clamp = (v: number, lo: number, hi: number) =>
+      Math.min(Math.max(v, lo), hi);
+
+    const setRange = (min: number, max: number) => {
+      if (xScale.options.min === min && xScale.options.max === max) return;
+      xScale.options.min = min;
+      xScale.options.max = max;
+      chart.update("none");
+    };
+
+    canvas.addEventListener(
+      "touchstart",
+      (e: TouchEvent) => {
+        if (e.touches.length === 2) {
+          isPinching = true;
+          isPanning = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          pinchStartDist = Math.hypot(dx, dy);
+          pinchStartCenterX =
+            (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect().left;
+          pinchStartMin = (xScale.options.min ?? 0) as number;
+          pinchStartMax = (xScale.options.max ?? lastIndex) as number;
+        } else if (e.touches.length === 1) {
+          isPanning = true;
+          isPinching = false;
+          (chart as any).$mobileChartInteractions.justPanned = false;
+          const p = posFromTouch(e.touches[0]);
+          panStartX = p.x;
+          tapStartX = p.x;
+          tapStartY = p.y;
+          panStartMin = (xScale.options.min ?? 0) as number;
+          panStartMax = (xScale.options.max ?? lastIndex) as number;
+        }
+      },
+      { passive: false },
+    );
+
+    canvas.addEventListener(
+      "touchmove",
+      (e: TouchEvent) => {
+        e.preventDefault(); // stop page scroll while interacting with chart
+        if (isPinching && e.touches.length === 2) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          const ratio = dist / pinchStartDist;
+          const range = pinchStartMax - pinchStartMin;
+          const centerIndex =
+            (pinchStartCenterX / canvas.width) * range + pinchStartMin;
+          const newRange = range / ratio;
+          setRange(
+            clamp(centerIndex - newRange / 2, 0, lastIndex - minRange),
+            clamp(centerIndex + newRange / 2, minRange, lastIndex),
+          );
+        } else if (isPanning && e.touches.length === 1) {
+          const p = posFromTouch(e.touches[0]);
+          const deltaX = p.x - panStartX;
+          const range = panStartMax - panStartMin;
+          const indexDelta = (deltaX / canvas.width) * range;
+          let newMin = panStartMin - indexDelta;
+          let newMax = panStartMax - indexDelta;
+          if (newMin < 0) {
+            newMax -= newMin;
+            newMin = 0;
+          }
+          if (newMax > lastIndex) {
+            newMin -= newMax - lastIndex;
+            newMax = lastIndex;
+          }
+          newMin = clamp(newMin, 0, lastIndex - minRange);
+          newMax = clamp(newMax, minRange, lastIndex);
+          setRange(newMin, newMax);
+          panStartX = p.x;
+          if (Math.hypot(p.x - tapStartX, p.y - tapStartY) > 10) {
+            (chart as any).$mobileChartInteractions.justPanned = true;
+          }
+        }
+      },
+      { passive: false },
+    );
+
+    canvas.addEventListener(
+      "touchend",
+      (e: TouchEvent) => {
+        const p = posFromTouch(e.changedTouches[0]);
+        const moved = Math.hypot(p.x - tapStartX, p.y - tapStartY);
+        if (isPinching || moved > 10) {
+          (chart as any).$mobileChartInteractions.justPanned = true;
+          e.preventDefault(); // suppress synthesized click after pan/pinch
+        }
+        isPanning = false;
+        isPinching = false;
+        setTimeout(() => {
+          (chart as any).$mobileChartInteractions.justPanned = false;
+        }, 150);
+      },
+      { passive: false },
+    );
+
+    canvas.addEventListener("touchcancel", () => {
+      isPanning = false;
+      isPinching = false;
+      (chart as any).$mobileChartInteractions.justPanned = false;
+    });
+  },
+};
+
 // Chart.js is only ever instantiated inside useEffect against a real canvas,
 // so registering here is safe even while the tree is server-rendered.
 if (typeof window !== "undefined") {
@@ -69,6 +220,7 @@ if (typeof window !== "undefined") {
     LineController,
     LineElement,
     LinearScale,
+    MobileChartInteractionsPlugin,
     PointElement,
     Tooltip,
   );
@@ -270,6 +422,26 @@ function buildConfig(
       maintainAspectRatio: false,
       animation: { duration: 420, easing: "easeOutQuart" },
       interaction: { mode: "index", intersect: false },
+      // Tap-to-show tooltip on touch devices (desktop hover is unchanged).
+      onClick: (e: MouseEvent, elements: { datasetIndex: number; index: number }[], chart: Chart) => {
+        const isTouch =
+          typeof window !== "undefined" &&
+          ("ontouchstart" in window || (navigator as any).maxTouchPoints > 0);
+        if (!isTouch) return;
+        // A pan/pinch just finished — don't open the tooltip.
+        if ((chart as any).$mobileChartInteractions?.justPanned) return;
+        if (!chart.tooltip) return;
+        if (elements.length > 0) {
+          const el = elements[0];
+          chart.tooltip.setActiveElements(
+            [{ datasetIndex: el.datasetIndex, index: el.index }],
+            { x: (e as any).x ?? 0, y: (e as any).y ?? 0 },
+          );
+        } else {
+          chart.tooltip.setActiveElements([], { x: 0, y: 0 });
+        }
+        chart.update("none");
+      },
       plugins: {
         legend: {
           position: "bottom",
@@ -302,6 +474,7 @@ function buildConfig(
             },
           },
         },
+        mobileChartInteractions: {},
       },
       scales: {
         x: {

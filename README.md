@@ -31,6 +31,7 @@ A commodity price forecasting dashboard for **oil**, **electricity**, and **wate
 - **Correlation Matrix** — Pearson-r heatmap of factors × commodities (see [Correlation Matrix](#-correlation-matrix)). Click a factor for its per-region correlation breakdown with region click-through; `null` when a factor has no exposure or zero variance.
 - **Export Options** — Download the chart as PNG or the forecast table as CSV or Markdown (`.md`). In **Regional Intelligence**, select a region then open the **Export region** menu to download that region as a CSV table or a Markdown (`.md`) report.
 - **View all global continents** — One click to explore data for all continents: the Americas, Europe, Asia, Africa, Oceania.
+- **Interactive Drill-Down by Region** — Click a factor cell in the Correlation Matrix or a region card in Regional Intelligence to navigate to a dedicated region detail page (`/region/[regionId]`) showing region-specific factors, regional analytics indices (fuel levy, electricity tariff, water scarcity), a region-only forecast chart (Chart.js), and PNG / CSV / Markdown export options.
 - **Technical Transparency** — Collapsible "Show underlying assumptions" section.
 - **Theming / Color theme** — Light / Dark / System modes, switchable from the Settings menu. The choice is persisted in `localStorage` under `tecno.theme`; "System" follows `prefers-color-scheme`. The theme is applied via a `.dark` class on `<html>` plus an inline pre-hydration script in `app/layout.tsx` (no flash of the wrong theme), with Tailwind v4 dark mode wired through `@custom-variant dark (&:where(.dark, .dark *))` in `app/globals.css`.
 - **Production Polish**
@@ -615,6 +616,7 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 │   ├── globals.css                      # Global styles + Tailwind CSS 4 imports + @custom-variant dark
 │   ├── layout.tsx                       # Root layout (providers, fonts, metadata, inline theme pre-hydration script)
 │   ├── page.tsx                         # Main single-page application entry
+│   ├── region/[regionId]/page.tsx       # Region detail page — factors, regional analytics, region-only forecast chart, PNG/CSV/Markdown export
 │   ├── robots.ts                        # robots.txt generation
 │   └── sitemap.ts                       # sitemap.xml generation
 │

@@ -623,6 +623,8 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 
 The UI is fully responsive across desktop, tablet, and mobile devices (iPhone/Android). Key fixes applied:
 
+- **Impact score inside card** (`FactorsSection.tsx`): Added `min-w-0` to left column and `shrink-0` to right column in `FactorCard` so the impact score never overflows outside the card on narrow screens.
+- **Regional factor impact overflow** (`RegionalEvaluation.tsx`): Added `overflow-hidden` and `whitespace-nowrap` to the impact/direction row in `RegionalFactorCard` to keep text inside the card boundary.
 - **Region cards grid** (`RegionalEvaluation.tsx`): Changed from implicit mobile grid to explicit `grid-cols-1` on mobile, `md:grid-cols-2`, `xl:grid-cols-3` so cards stack vertically on narrow screens instead of overflowing.
 - **Deep dive commodity stats** (`RegionalEvaluation.tsx`): Replaced fixed-width `flex items-end justify-between` with `grid grid-cols-3 gap-2` on mobile so SPOT / HORIZON AVG / VS WORLD statistics fit side-by-side without horizontal scrolling on a 360px screen.
 - **Region cards commodity grid** (`RegionalEvaluation.tsx`): Added `min-w-0` to commodity data cells and adjusted gaps (`gap-1.5 sm:gap-2`) to prevent overflow on narrow cards.

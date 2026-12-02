@@ -369,9 +369,9 @@ function RegionalFactorCard({
           ))}
       </div>
 
-      <div className="mt-2 flex items-center justify-between text-[10px]">
-        <span className="font-semibold text-teal-400 dark:text-teal-300">{t("regionalEvaluation.impact", { score: factor.importanceScore })}</span>
-        <span className="font-semibold text-slate-700 dark:text-slate-400 capitalize">
+      <div className="mt-2 flex items-center justify-between text-[10px] overflow-hidden whitespace-nowrap">
+        <span className="font-semibold text-teal-400 dark:text-teal-300 overflow-hidden">{t("regionalEvaluation.impact", { score: factor.importanceScore })}</span>
+        <span className="font-semibold text-slate-700 dark:text-slate-400 capitalize overflow-hidden">
           {factor.direction} · {factor.bias}
         </span>
       </div>

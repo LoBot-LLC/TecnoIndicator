@@ -54,77 +54,118 @@ export function validateAlertPayload(body: unknown): AlertPayload | null {
   return { commodity: commodityId, region: regionId, horizonYear, lowerThreshold, upperThreshold, direction };
 }
 
+const SUPABASE_NOT_CONFIGURED =
+  "Supabase not configured — set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local";
+
+/**
+ * Returns true when the Supabase environment variables are missing or look
+ * like placeholder/dummy values (e.g. "https://placeholder.supabase.co" or a
+ * fake JWT). In that state any Supabase call will fail at the network layer,
+ * so callers should surface a clear configuration error instead.
+ */
+export function isSupabaseNotConfigured(): boolean {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
+  if (!url || !anonKey) return true;
+  const lowered = `${url} ${anonKey}`.toLowerCase();
+  return lowered.includes("placeholder") || lowered.includes("example");
+}
+
 export async function handleAlerts(method: string, context: { userId: string | null }, body: any): Promise<{ alerts?: AlertRule[]; error?: string; alert?: AlertRule; success?: boolean; dismissed?: string[] }> {
   const userId = context.userId;
+
+  // Guard every method: fail fast with a clear message when Supabase is not
+  // configured (placeholder credentials) instead of hitting the network and
+  // crashing silently.
+  if (isSupabaseNotConfigured()) {
+    return { error: SUPABASE_NOT_CONFIGURED };
+  }
+
   const supabase = await createClient();
 
   if (method === "GET") {
-    const { data, error } = await supabase
-      .from("alert_rules")
-      .select("*")
-      .eq("dismissed", false)
-      .order("created_at", { ascending: false });
-    
-    if (error) return { error: error.message };
-    return { alerts: data as unknown as AlertRule[] };
+    try {
+      const { data, error } = await supabase
+        .from("alert_rules")
+        .select("*")
+        .eq("dismissed", false)
+        .order("created_at", { ascending: false });
+
+      if (error) return { error: error.message };
+      return { alerts: data as unknown as AlertRule[] };
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : "Unexpected error fetching alerts" };
+    }
   }
 
   if (method === "POST") {
     const payload = validateAlertPayload(body);
     if (!payload) return { error: "Invalid alert payload" };
-    
-    const { data, error } = await supabase
-      .from("alert_rules")
-      .insert([
-        {
-          user_id: userId ?? null,
-          commodity: payload.commodity,
-          region: payload.region,
-          lower_threshold: payload.lowerThreshold,
-          upper_threshold: payload.upperThreshold,
-          horizon_year: payload.horizonYear,
-          direction: payload.direction,
-          created_at: new Date().toISOString(),
-          dismissed: false,
-        },
-      ])
-      .select()
-      .single();
-    
-    if (error) return { error: error.message };
-    return { alert: data as unknown as AlertRule };
+
+    try {
+      const { data, error } = await supabase
+        .from("alert_rules")
+        .insert([
+          {
+            user_id: userId ?? null,
+            commodity: payload.commodity,
+            region: payload.region,
+            lower_threshold: payload.lowerThreshold,
+            upper_threshold: payload.upperThreshold,
+            horizon_year: payload.horizonYear,
+            direction: payload.direction,
+            created_at: new Date().toISOString(),
+            dismissed: false,
+          },
+        ])
+        .select()
+        .single();
+
+      if (error) return { error: error.message };
+      return { alert: data as unknown as AlertRule };
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : "Unexpected error creating alert" };
+    }
   }
 
   if (method === "PUT") {
-    const { data } = await supabase
-      .from("alert_rules")
-      .select("id")
-      .eq("user_id", userId)
-      .maybeSingle();
-    
-    if (data?.id) {
-      const { error: updError } = await supabase
+    try {
+      const { data } = await supabase
         .from("alert_rules")
-        .update({ updated_at: new Date().toISOString() })
-        .eq("id", data.id);
-      if (updError) return { error: updError.message };
-    } else {
-      return handleAlerts("POST", context, body);
+        .select("id")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (data?.id) {
+        const { error: updError } = await supabase
+          .from("alert_rules")
+          .update({ updated_at: new Date().toISOString() })
+          .eq("id", data.id);
+        if (updError) return { error: updError.message };
+      } else {
+        return handleAlerts("POST", context, body);
+      }
+      return { success: true };
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : "Unexpected error updating alert" };
     }
-    return { success: true };
   }
 
   if (method === "DELETE") {
     const ruleId = body?.ruleId;
     if (!ruleId) return { error: "ruleId required" };
-    
-    const { error } = await supabase
-      .from("alert_rules")
-      .update({ dismissed: true })
-      .eq("id", ruleId);
-    
-    if (error) return { error: error.message };
-    return { success: true, dismissed: [ruleId] };
+
+    try {
+      const { error } = await supabase
+        .from("alert_rules")
+        .update({ dismissed: true })
+        .eq("id", ruleId);
+
+      if (error) return { error: error.message };
+      return { success: true, dismissed: [ruleId] };
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : "Unexpected error deleting alert" };
+    }
   }
 
   return { error: "Method not allowed" };

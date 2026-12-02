@@ -6,8 +6,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export async function GET(_request: Request): Promise<Response> {
-  const userId = await getUserId();
-  const { alerts, error } = await handleAlerts("GET", { userId }, {});
+  const { alerts, error } = await handleAlerts("GET", { userId: null }, {});
   if (error) {
     return NextResponse.json({ error }, { status: 500 });
   }
@@ -16,7 +15,7 @@ export async function GET(_request: Request): Promise<Response> {
 
 export async function POST(request: Request): Promise<Response> {
   const body = await request.json();
-  const { alert, error } = await handleAlerts("POST", { userId: await getUserId() }, body);
+  const { alert, error } = await handleAlerts("POST", { userId: null }, body);
   if (error) {
     return NextResponse.json({ error }, { status: 400 });
   }
@@ -25,7 +24,7 @@ export async function POST(request: Request): Promise<Response> {
 
 export async function PUT(request: Request): Promise<Response> {
   const body = await request.json();
-  const { alert, error } = await handleAlerts("PUT", { userId: await getUserId() }, body);
+  const { alert, error } = await handleAlerts("PUT", { userId: null }, body);
   if (error) {
     return NextResponse.json({ error }, { status: 400 });
   }
@@ -34,7 +33,7 @@ export async function PUT(request: Request): Promise<Response> {
 
 export async function DELETE(request: Request): Promise<Response> {
   const body = await request.json();
-  const { success, dismissed, error } = await handleAlerts("DELETE", { userId: await getUserId() }, body);
+  const { success, dismissed, error } = await handleAlerts("DELETE", { userId: null }, body);
   if (!success) {
     return NextResponse.json({ error }, { status: 500 });
   }

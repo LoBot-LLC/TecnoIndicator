@@ -64,21 +64,20 @@ export async function handleAlerts(method: string, context: { userId: string | n
       .select("*")
       .eq("dismissed", false)
       .order("created_at", { ascending: false });
-
+    
     if (error) return { error: error.message };
     return { alerts: data as unknown as AlertRule[] };
   }
 
   if (method === "POST") {
-    if (!userId) return { error: "Authentication required" };
     const payload = validateAlertPayload(body);
     if (!payload) return { error: "Invalid alert payload" };
-
+    
     const { data, error } = await supabase
       .from("alert_rules")
       .insert([
         {
-          user_id: userId,
+          user_id: userId ?? null,
           commodity: payload.commodity,
           region: payload.region,
           lower_threshold: payload.lowerThreshold,
@@ -91,34 +90,39 @@ export async function handleAlerts(method: string, context: { userId: string | n
       ])
       .select()
       .single();
-
+    
     if (error) return { error: error.message };
     return { alert: data as unknown as AlertRule };
   }
 
   if (method === "PUT") {
-    if (!userId) return { error: "Authentication required" };
-    const { error } = await supabase
+    const { data } = await supabase
       .from("alert_rules")
       .select("id")
       .eq("user_id", userId)
-      .single();
-
-    if (error) return { error: error.message };
+      .maybeSingle();
+    
+    if (data?.id) {
+      const { error: updError } = await supabase
+        .from("alert_rules")
+        .update({ updated_at: new Date().toISOString() })
+        .eq("id", data.id);
+      if (updError) return { error: updError.message };
+    } else {
+      return handleAlerts("POST", context, body);
+    }
     return { success: true };
   }
 
   if (method === "DELETE") {
-    if (!userId) return { error: "Authentication required" };
     const ruleId = body?.ruleId;
     if (!ruleId) return { error: "ruleId required" };
-
+    
     const { error } = await supabase
       .from("alert_rules")
       .update({ dismissed: true })
-      .eq("id", ruleId)
-      .eq("user_id", userId);
-
+      .eq("id", ruleId);
+    
     if (error) return { error: error.message };
     return { success: true, dismissed: [ruleId] };
   }

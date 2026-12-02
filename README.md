@@ -4,7 +4,7 @@
 
 <img width="1984" height="992" alt="image" src="https://github.com/user-attachments/assets/ceaff96a-4022-4f32-9a8b-d194ffd9e484" />
 
-A commodity price forecasting dashboard for **oil**, **electricity**, and **water** that delivers interactive 10-year forecasts with scenario analysis, regional breakdowns, and **AI-curated factor insights** — every factor grounded in live dashboard statistics and linked to the exact source URLs the AI analyzed. Built with **Next.js 16 (App Router)** and deployed on Vercel: the UI is a React 19 client application, while market data, AI curation, and forecasting live in Next.js route handlers under `app/api/`.
+A commodity price forecasting dashboard for **oil**, **electricity**, and **water** that delivers interactive 10-year forecasts with scenario analysis, regional breakdowns, and **AI-curated factor insights** — every factor grounded in live dashboard statistics and linked to the exact source URLs the AI analyzed. Built with **Next.js 16.4.6 (App Router)** and deployed on Vercel: the UI is a React 19 client application, while market data, AI curation, and forecasting live in Next.js route handlers under `app/api/`.
 
 **Live demo:** [https://lobotllc.vercel.app](https://lobotllc.vercel.app)
 
@@ -549,7 +549,7 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 ## 🛠️ Tech Stack
 
 ### Frontend
-- **Next.js 16.4.3** (App Router) — React framework with server components
+- **Next.js 16.4.6** (App Router) — React framework with server components
 - **React / React DOM 19.2.6** — UI library (concurrent features)
 - **TypeScript 5.9.3** (`@types/node` 22.19.17, `@types/react` 19.2.7, `@types/react-dom` 19.2.3) — Static type checking across the entire codebase
 - **Tailwind CSS 4.1.17** (`tailwindcss` + `@tailwindcss/postcss`) — Utility-first styling; dark mode via `@custom-variant dark` (`.dark` class strategy)
@@ -594,6 +594,25 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 - **Vercel** — Native Next.js hosting, edge functions, cron jobs
 - **Vercel Cron** (`vercel.json`) — Nightly factor re-curation (`0 2 * * *` UTC)
 - **Environment Variables** — Secure secret management (`.env.local` locally, Vercel dashboard in prod)
+
+---
+
+## 📱 Mobile Responsiveness
+
+The UI is fully responsive across desktop, tablet, and mobile devices (iPhone/Android). Key fixes applied:
+
+- **Region cards grid** (`RegionalEvaluation.tsx`): Changed from implicit mobile grid to explicit `grid-cols-1` on mobile, `md:grid-cols-2`, `xl:grid-cols-3` so cards stack vertically on narrow screens instead of overflowing.
+- **Deep dive commodity stats** (`RegionalEvaluation.tsx`): Replaced fixed-width `flex items-end justify-between` with `grid grid-cols-3 gap-2` on mobile so SPOT / HORIZON AVG / VS WORLD statistics fit side-by-side without horizontal scrolling on a 360px screen.
+- **Region cards commodity grid** (`RegionalEvaluation.tsx`): Added `min-w-0` to commodity data cells and adjusted gaps (`gap-1.5 sm:gap-2`) to prevent overflow on narrow cards.
+- **AI-curated factors grid** (`RegionalEvaluation.tsx`, `FactorsSection.tsx`): Explicit `grid-cols-1` on mobile, `sm:grid-cols-2`, `xl:grid-cols-3` so factor cards stack instead of compressing beyond readability.
+- **Factor titles & text** (`FactorsSection.tsx`): Added `truncate` to factor names and `overflow-hidden max-h-48 md:max-h-none` to expanded explanations to prevent clipping.
+- **Commodity cards grid** (`ForecastTool.tsx`): Changed from `md:grid-cols-3` to `sm:grid-cols-2 md:grid-cols-3` so cards stack in pairs on small phones rather than forcing 3 columns on a 360px width.
+- **Price min/max grid** (`ForecastTool.tsx`): Changed from fixed `grid-cols-2` to `grid-cols-1 sm:grid-cols-2` so low/high price boxes stack vertically on mobile.
+- **Commodity name & price** (`ForecastTool.tsx`): Added `min-w-0 truncate` to commodity names and `whitespace-nowrap overflow-hidden text-ellipsis` to live prices to prevent name/badge collision and price overflow.
+- **Live summary** (`ForecastTool.tsx`): Wrapped source/range text in `min-w-0 block truncate` so long URLs and timestamps don't push content off-screen.
+- **Correlation matrix** (`CorrelationSection.tsx`): Removed `min-w-[560px]` minimum width on the grid wrapper and replaced with `min-w-0` so the heatmap grid shrinks within the `overflow-x-auto` wrapper instead of forcing horizontal scroll.
+
+All tables already use `overflow-x-auto` wrappers and remain scrollable rather than clipped.
 
 ---
 
@@ -725,7 +744,7 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 ├── .gitignore
 ├── LICENSE                              # MIT License
 ├── next.config.ts                       # Next.js configuration
-├── next-env.d.ts                        # Next.js TypeScript declarations
+├── next-env.d.ts                        # Next.js TypeScript declarations (auto-generated)
 ├── package.json                         # Root dependencies & scripts
 ├── package-lock.json                    # npm lockfile
 ├── pnpm-lock.yaml                       # pnpm lockfile

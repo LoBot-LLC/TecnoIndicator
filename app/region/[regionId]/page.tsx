@@ -232,7 +232,7 @@ export default function RegionDetailPage({ regionId }: RegionDetailProps) {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {factorList.map((f, i) => (
               <div key={f.id} className="rounded-lg border border-line bg-panel/60 p-3 hover:border-line-strong">
-                <div className="flex items-start justify-between">
+                <div className="flex items-start justify-between flex-wrap">
                   <div className="flex items-center gap-2">
                     <span className="rounded-full border border-line bg-base/50 px-2 py-1 text-[9px] font-semibold text-slate-600 dark:text-slate-400">
                       {f.category}
@@ -271,7 +271,7 @@ export default function RegionDetailPage({ regionId }: RegionDetailProps) {
           <h2 className="text-xl font-semibold text-slate-900 dark:text-white mb-3">
             {t("regionalDetail.analytics")}
           </h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
             {Object.entries(analytics ?? {}).map(([key, value]) => (
               <div key={key} className="rounded-lg border border-line bg-panel/60 p-4">
                 <p className="text-[10px] font-semibold uppercase text-slate-700 dark:text-slate-400">
@@ -303,7 +303,7 @@ export default function RegionDetailPage({ regionId }: RegionDetailProps) {
             </div>
           </div>
 
-          <div className="mt-6 flex gap-3">
+          <div className="mt-6 flex flex-wrap gap-3">
             <button
               onClick={exportCSV}
               className="rounded-lg bg-teal-500/50 hover:bg-teal-600/50 text-white px-4 py-2.5"

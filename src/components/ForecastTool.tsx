@@ -578,7 +578,7 @@ function CommodityCard({
             <Icon className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{commodity.name}</p>
+            <p className="min-w-0 truncate text-sm font-semibold text-slate-900 dark:text-slate-100">{commodity.name}</p>
             <p className="text-[11px] text-slate-700 dark:text-slate-400">
               {selectedCurrency}/{unitSuffix} · {regionLabel}
             </p>
@@ -591,7 +591,7 @@ function CommodityCard({
         )}
       </div>
 
-      <p className={`relative mt-5 font-display text-3xl font-bold tabular-nums text-slate-900 dark:text-white ${flashCls}`}>
+      <p className={`relative mt-5 min-w-0 font-display text-3xl font-bold tabular-nums text-slate-900 dark:text-white whitespace-nowrap overflow-hidden text-ellipsis ${flashCls}`}>
         {formatPrice(conv(band.avg), selectedCurrency)}
       </p>
       <p className="mt-1 text-xs text-slate-700 dark:text-slate-400">
@@ -601,7 +601,7 @@ function CommodityCard({
         </span>
       </p>
 
-      <div className="relative mt-4 grid grid-cols-2 gap-2">
+      <div className="relative mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div className="rounded-xl border border-line bg-base/40 px-3 py-2.5">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-400">{t("forecast.low")}</p>
           <p className="mt-0.5 font-display text-sm font-semibold text-slate-800 dark:text-slate-100">
@@ -651,7 +651,7 @@ function CommodityCard({
         </button>
         {live && (
           <p className="mt-2 text-[11px] leading-relaxed text-slate-700 dark:text-slate-400">
-            <span className={livePriceTextClass}>
+            <span className={`min-w-0 block truncate ${livePriceTextClass}`}>
               {formatPrice(conv(live.price), selectedCurrency)}/{unitSuffix}
             </span>{" "}
             · {live.asOf} · {live.source} · {live.range}
@@ -1048,7 +1048,7 @@ export default function ForecastTool({
         </Reveal>
 
         {/* commodity cards */}
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
           {COMMODITIES.map((c, i) => {
             const liveByCommodity: Record<CommodityId, LiveCommodityQuote | null> = {
               oil: oilLive,
@@ -1182,7 +1182,7 @@ export default function ForecastTool({
               </div>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-left text-sm">
+              <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-line bg-base/40 text-[11px] uppercase tracking-wider text-slate-700 dark:text-slate-400">
                     <th className="px-5 py-3 font-semibold sm:px-6" rowSpan={2}>
@@ -1321,7 +1321,7 @@ export default function ForecastTool({
                   ))}
                 </div>
                 <div className="mt-5 overflow-x-auto">
-                  <table className="w-full min-w-[520px] text-left text-xs">
+                  <table className="w-full text-left text-xs">
 <thead>
                       <tr className="border-b border-line text-slate-700 dark:text-slate-400">
                         <th className="py-2 pr-4 font-semibold">{t("forecast.thCommodity")}</th>

@@ -128,17 +128,17 @@ export default function CorrelationSection(props: CorrelationSectionProps) {
                   aria-label={t("correlation.gridAria")}
                   aria-rowcount={topFactors.length + 1}
                   aria-colcount={COMMODITIES.length + 1}
-                  className="min-w-[560px]"
+                  className="w-full min-w-0"
                 >
-                  <div role="row" className="grid grid-cols-[1.4fr_repeat(3,1fr)] border-b border-line bg-base/40">
-                    <div role="columnheader" className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-600">
+                  <div role="row" className="grid grid-cols-[repeat(4,1fr)] min-w-0 border-b border-line bg-base/40">
+                    <div role="columnheader" className="min-w-0 px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-600">
                       {t("correlation.colFactor")}
                     </div>
                     {COMMODITIES.map((c) => (
                       <div
                         key={c.id}
                         role="columnheader"
-                        className="px-4 py-3 text-center text-[11px] font-semibold uppercase tracking-wider"
+                        className="min-w-0 px-4 py-3 text-center text-[11px] font-semibold uppercase tracking-wider"
                         style={{ color: c.color }}
                       >
                         {c.short}
@@ -146,8 +146,8 @@ export default function CorrelationSection(props: CorrelationSectionProps) {
                     ))}
                   </div>
                   {topFactors.map((f) => (
-                    <div key={f.id} role="row" className="grid grid-cols-[1.4fr_repeat(3,1fr)] border-b border-line/60 last:border-0">
-                      <div role="rowheader" className="truncate px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100" title={f.name}>
+                    <div key={f.id} role="row" className="grid grid-cols-[repeat(4,1fr)] border-b border-line/60 last:border-0">
+                      <div role="rowheader" className="min-w-0 truncate px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100" title={f.name}>
                         {f.name}
                       </div>
                       {COMMODITIES.map((c) => {
@@ -155,7 +155,7 @@ export default function CorrelationSection(props: CorrelationSectionProps) {
                         const r = cell?.r ?? null;
                         const active = selectedFactor?.id === f.id;
                         return (
-                          <div key={c.id} role="gridcell" className="px-2 py-1.5 text-center">
+                          <div key={c.id} role="gridcell" className="min-w-0 px-2 py-1.5 text-center">
                             <button
                               type="button"
                               onClick={() => {

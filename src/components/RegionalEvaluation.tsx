@@ -215,13 +215,13 @@ const outlookColor =
 
       <p className="mt-3 text-xs leading-relaxed text-slate-700 dark:text-slate-400 line-clamp-2">{localizeRegion(ev.region, language).blurb}</p>
 
-      <div className="mt-4 grid grid-cols-3 gap-2">
+      <div className="mt-4 grid grid-cols-3 gap-1.5 sm:gap-2">
         {COMMODITIES.map((c) => {
           const meta = COMM_META[c.id];
           return (
             <div
               key={c.id}
-              className="rounded-xl border border-line bg-base/40 px-2.5 py-2.5"
+              className="min-w-0 rounded-xl border border-line bg-base/40 px-2.5 py-2.5"
             >
               <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-400">
                 {t(meta.label)}
@@ -907,7 +907,7 @@ export default function RegionalEvaluation({
         </Reveal>
 
         {/* region cards */}
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {evals.map((ev, i) => (
             <Reveal key={ev.region.id} delay={80 + i * 50}>
               <RegionCard
@@ -921,7 +921,7 @@ export default function RegionalEvaluation({
         </div>
 
         {/* comparison chart + detail */}
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.2fr_0.8fr]">
           <Reveal delay={140}>
             <div className="rounded-2xl border border-line bg-panel/60 p-5 sm:p-6">
               <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -984,9 +984,9 @@ export default function RegionalEvaluation({
                       key={c.id}
                       className="rounded-xl border border-line bg-base/40 px-3.5 py-3"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-400">
-                            <Icon className="h-3.5 w-3.5" style={{ color: meta.color }} />
+                      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+                            <Icon className="h-3.5 w-3.5 shrink-0" style={{ color: meta.color }} />
                             {t(meta.label)}
                             <span className="font-normal text-slate-600 dark:text-slate-400">
                               {selectedCurrency}/{unitFor(c.id, lengthUnit, energyUnit)}
@@ -994,25 +994,25 @@ export default function RegionalEvaluation({
                           </span>
                         <DeltaBadge value={selected.deltaPct[c.id]} />
                       </div>
-                      <div className="mt-2 flex items-end justify-between gap-2">
-                        <div>
-                          <p className="text-[10px] uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                      <div className="mt-2 grid grid-cols-3 gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-[10px] uppercase tracking-wider text-slate-600 dark:text-slate-400">
                             {t("regionalEvaluation.spot")}
                           </p>
-                          <p className="font-display text-base font-bold tabular-nums text-slate-900 dark:text-white">
+                          <p className="font-display text-sm font-bold tabular-nums text-slate-900 dark:text-white sm:text-base">
                             {formatPrice(convertFor(c.id, selected.spots[c.id], lengthUnit, energyUnit), selectedCurrency)}
                           </p>
                         </div>
-                        <div className="text-right">
-                          <p className="text-[10px] uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                        <div className="min-w-0 text-right">
+                          <p className="truncate text-[10px] uppercase tracking-wider text-slate-600 dark:text-slate-400">
                             {t("regionalEvaluation.horizonAvg", { year: horizonYear })}
                           </p>
-                          <p className="font-display text-base font-bold tabular-nums text-slate-800 dark:text-slate-100">
+                          <p className="font-display text-sm font-bold tabular-nums text-slate-800 dark:text-slate-100 sm:text-base">
                             {formatPrice(convertFor(c.id, selected.horizon[c.id].avg, lengthUnit, energyUnit), selectedCurrency)}
                           </p>
                         </div>
-                        <div className="text-right">
-                          <p className="text-[10px] uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                        <div className="min-w-0 text-right">
+                          <p className="truncate text-[10px] uppercase tracking-wider text-slate-600 dark:text-slate-400">
                             {t("regionalEvaluation.vsWorld")}
                           </p>
                           <p className="font-display text-sm font-semibold tabular-nums text-slate-600 dark:text-slate-400">
@@ -1058,7 +1058,7 @@ export default function RegionalEvaluation({
                      {isLoading ? t("regionalEvaluation.loading") : t("regionalEvaluation.factorsCount", { count: activeRegionalFactors.length })}
                    </span>
                  </div>
-                   <div className="grid gap-2 sm:grid-cols-2">
+                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                      {activeRegionalFactors.length > 0 ? (
                        activeRegionalFactors.map((f, i) => (
                          <RegionalFactorCard key={f.id} factor={f} index={i} />
@@ -1103,7 +1103,7 @@ export default function RegionalEvaluation({
               </p>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] text-left text-sm">
+              <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-line bg-base/40 text-[11px] uppercase tracking-wider text-slate-700 dark:text-slate-400">
                     <th className="px-5 py-3 font-semibold sm:px-6">{t("regionalEvaluation.table.region")}</th>

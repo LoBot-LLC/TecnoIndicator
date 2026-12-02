@@ -20,7 +20,7 @@
   },
   "crons": [
     { "path": "/api/cron/curate-factors", "schedule": "0 2 * * *" },
-    { "path": "/api/cron/evaluate-alerts", "schedule": "*/15 * * * *" }
+    { "path": "/api/cron/evaluate-alerts", "schedule": "0 3 * * *" }
   ],
   "git": {
     "deploymentEnabled": true,

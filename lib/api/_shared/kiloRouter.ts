@@ -476,7 +476,7 @@ await this.refreshKiloModels(true, abortSignal);
     // Auto-shutdown gate: when no users (0 public IPs) are browsing the
     // platform, shut down Kilo Gateway AI inference until at least one user
     // (one IP address) is detected browsing.
-    const hasActiveUsers = userActivityTracker.hasActiveUsers();
+    const hasActiveUsers = await userActivityTracker.hasActiveUsers();
     if (!hasActiveUsers) {
       throw new Error("No active users detected. Kilo Gateway AI inference is shut down.");
     }
@@ -671,7 +671,7 @@ const result: KiloResponse = {
     // Auto-shutdown gate: when no users (0 public IPs) are browsing the
     // platform, report Kilo Gateway as unavailable until at least one user
     // (one IP address) is detected browsing.
-    const hasActiveUsers = userActivityTracker.hasActiveUsers();
+    const hasActiveUsers = await userActivityTracker.hasActiveUsers();
     if (!hasActiveUsers && !quick) {
       return {
         available: false,

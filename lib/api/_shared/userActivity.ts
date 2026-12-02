@@ -4,9 +4,9 @@ import { getCache, setCache } from "./cache";
  * Tracks active users by public IP address within a time window.
  * This helps determine if there are any users browsing the platform.
  *
- * The system tracks IPs within a 5-minute window. If no users are detected
- * for this window, the system will auto-shutdown Kilo Gateway AI models
- * and Tinyfish web search.
+ * The system tracks unique IPs within a 5-minute window. If no users are
+ * detected for this window, the system will auto-shutdown Kilo Gateway AI
+ * models and Tinyfish web search until at least one IP is seen again.
  */
 export interface UserActivityStatus {
   activeUsers: number;
@@ -15,13 +15,25 @@ export interface UserActivityStatus {
 }
 
 /**
+ * Serialized record persisted in the shared cache (in-memory + optional Redis).
+ * `ips` maps a public IP address to the epoch-ms timestamp it was last seen.
+ */
+interface UserActivityRecord {
+  ips: Record<string, number>;
+  totalTracked: number;
+}
+
+/** How long an IP stays "active" after its last heartbeat. */
+const ACTIVITY_WINDOW_MS = 5 * 60 * 1000;
+
+/**
  * In-memory cache for user activity tracking.
- * Uses Redis-backed cache for persistence across instances.
+ * Uses the Redis-backed cache for persistence across serverless instances.
  */
 class UserActivityTracker {
   private static instance: UserActivityTracker | null = null;
   private key = "user:activity";
-  private ttlMs = 5 * 60 * 1000; // 5 minutes
+  private ttlMs = ACTIVITY_WINDOW_MS;
 
   private constructor() {}
 
@@ -33,49 +45,49 @@ class UserActivityTracker {
   }
 
   /**
-   * Register a user (IP address) as active.
-   * @param _ip The public IP address (kept for future per-IP tracking)
+   * Register a user (public IP address) as active.
+   * Upserts the IP with the current timestamp and prunes expired IPs.
+   * @param ip The public IP address of the browsing user
    * @returns Current activity status
    */
-  public async registerUser(_ip: string): Promise<UserActivityStatus> {
-    const cache = await this.getCachedStatus();
+  public async registerUser(ip: string): Promise<UserActivityStatus> {
+    const record = await this.readRecord();
+    const now = Date.now();
+    const ips = this.prune(record.ips, now);
+    const isNewIp = !(ip in ips);
+    ips[ip] = now;
 
-    const updatedCache: UserActivityStatus = {
-      activeUsers: (cache?.activeUsers ?? 0) + 1,
-      lastActive: new Date().toISOString(),
-      totalTracked: (cache?.totalTracked ?? 0) + 1,
+    const updated: UserActivityRecord = {
+      ips,
+      totalTracked: record.totalTracked + (isNewIp ? 1 : 0),
     };
-
-    await this.setCachedStatus(updatedCache);
-    return updatedCache;
+    await this.writeRecord(updated);
+    return this.toStatus(updated, now);
   }
 
   /**
-   * Deregister a user (IP address) - called when user activity times out.
-   * @param _ip The public IP address
+   * Deregister a user (public IP address) - e.g. when a user leaves.
+   * @param ip The public IP address
    * @returns Current activity status
    */
-  public async deregisterUser(_ip: string): Promise<UserActivityStatus> {
-    const cache = await this.getCachedStatus();
+  public async deregisterUser(ip: string): Promise<UserActivityStatus> {
+    const record = await this.readRecord();
+    const now = Date.now();
+    const ips = this.prune(record.ips, now);
+    delete ips[ip];
 
-    const updatedActiveUsers = Math.max(0, (cache?.activeUsers ?? 0) - 1);
-    const updatedCache: UserActivityStatus = {
-      activeUsers: updatedActiveUsers,
-      lastActive: updatedActiveUsers > 0 ? (cache?.lastActive ?? null) : null,
-      totalTracked: (cache?.totalTracked ?? 0) + 1,
-    };
-
-    await this.setCachedStatus(updatedCache);
-    return updatedCache;
+    const updated: UserActivityRecord = { ips, totalTracked: record.totalTracked };
+    await this.writeRecord(updated);
+    return this.toStatus(updated, now);
   }
 
   /**
-   * Check if there are any active users.
+   * Check if there are any active users (at least one unexpired public IP).
    * @returns Boolean indicating if there are active users
    */
   public async hasActiveUsers(): Promise<boolean> {
-    const cache = await this.getCachedStatus();
-    return !!cache && cache.activeUsers > 0;
+    const record = await this.readRecord();
+    return Object.keys(this.prune(record.ips, Date.now())).length > 0;
   }
 
   /**
@@ -83,17 +95,41 @@ class UserActivityTracker {
    * @returns UserActivityStatus object
    */
   public async getStatus(): Promise<UserActivityStatus> {
-    const cached = await this.getCachedStatus();
-    return cached ?? { activeUsers: 0, lastActive: null, totalTracked: 0 };
+    return this.toStatus(await this.readRecord(), Date.now());
   }
 
-  // Private methods for cache management
-  private async getCachedStatus(): Promise<UserActivityStatus | null> {
-    return getCache<UserActivityStatus>(this.key, this.ttlMs);
+  /** Drop IPs whose last heartbeat is older than the activity window. */
+  private prune(ips: Record<string, number>, now: number): Record<string, number> {
+    const result: Record<string, number> = {};
+    for (const [ip, lastSeen] of Object.entries(ips)) {
+      if (now - lastSeen < this.ttlMs) {
+        result[ip] = lastSeen;
+      }
+    }
+    return result;
   }
 
-  private async setCachedStatus(status: UserActivityStatus): Promise<void> {
-    await setCache(this.key, status, this.ttlMs);
+  private toStatus(record: UserActivityRecord, now: number): UserActivityStatus {
+    const lastSeenValues = Object.values(this.prune(record.ips, now));
+    const activeUsers = lastSeenValues.length;
+    const lastActiveMs = activeUsers > 0 ? Math.max(...lastSeenValues) : null;
+    return {
+      activeUsers,
+      lastActive: lastActiveMs !== null ? new Date(lastActiveMs).toISOString() : null,
+      totalTracked: record.totalTracked,
+    };
+  }
+
+  private async readRecord(): Promise<UserActivityRecord> {
+    const cached = await getCache<UserActivityRecord>(this.key, this.ttlMs);
+    if (cached && typeof cached === "object" && cached.ips) {
+      return cached;
+    }
+    return { ips: {}, totalTracked: 0 };
+  }
+
+  private async writeRecord(record: UserActivityRecord): Promise<void> {
+    await setCache(this.key, record, this.ttlMs);
   }
 }
 

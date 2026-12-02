@@ -697,6 +697,7 @@ All tables already use `overflow-x-auto` wrappers and remain scrollable rather t
 │           ├── translate.ts             # Best-effort Kilo Gateway translation of web-searched content (cached)
 │           ├── tinyfishRouter.ts        # TinyFish search (+ include_domains) + single/batch scrape routing
 │           ├── types.ts                 # Shared TypeScript interfaces
+│           ├── userActivity.ts          # Active-user tracking by public IP (TTL cache) driving auto-shutdown
 │           └── validation.ts            # Request validation helpers
 │
 ├── src/                                  # Frontend source code

@@ -87,7 +87,6 @@ function buildSearchUrl(
 export class TinyFishRouter {
   private keyStates: TinyFishKeyState[] = [];
   private initialized: boolean = false;
-  private userActivityChecked: boolean = false;
 
   async refreshTinyfishStatus(force: boolean = false, abortSignal?: AbortSignal): Promise<void> {
     if (!force && this.initialized && this.keyStates.length > 0) return;
@@ -220,12 +219,9 @@ export class TinyFishRouter {
   ): Promise<TinyFishSearchResponse> {
     // Auto-shutdown gate: when no users (0 public IPs) are browsing the
     // platform, return empty search results instead of making expensive TinyFish API calls.
-    if (!this.userActivityChecked) {
-      this.userActivityChecked = true;
-      if (!userActivityTracker.hasActiveUsers()) {
-        console.log("No active users detected. TinyFish web search is shut down.");
-        return { results: [], total: 0, keyIndex: -1 };
-      }
+    if (!(await userActivityTracker.hasActiveUsers())) {
+      console.log("No active users detected. TinyFish web search is shut down.");
+      return { results: [], total: 0, keyIndex: -1 };
     }
 
     if (!this.initialized) {
@@ -602,17 +598,14 @@ const response = await fetch(buildSearchUrl(`${regionPrefix}${query}`, options.l
     // Auto-shutdown gate: when no users (0 public IPs) are browsing the
     // platform, report TinyFish as unavailable until at least one user
     // (one IP address) is detected browsing.
-    if (!this.userActivityChecked) {
-      this.userActivityChecked = true;
-      if (!userActivityTracker.hasActiveUsers()) {
-        console.log("No active users detected. TinyFish status is shut down.");
-        return {
-          available: false,
-            configuredKeys: this.keyStates.length,
-            usableKeys: 0,
-            rateLimitedKeys: [],
-        };
-      }
+    if (!(await userActivityTracker.hasActiveUsers())) {
+      console.log("No active users detected. TinyFish status is shut down.");
+      return {
+        available: false,
+        configuredKeys: this.keyStates.length,
+        usableKeys: 0,
+        rateLimitedKeys: [],
+      };
     }
 
     if (!quick && !this.initialized) {

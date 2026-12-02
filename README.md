@@ -174,7 +174,7 @@ The backend runs as Next.js route handlers. The client calls these relative path
 | `/api/telemetry` | Active user tracking via periodic heartbeat; returns `activeUsers`, `hasActiveUsers`; IP extracted from `x-forwarded-for` header; triggers auto-shutdown when 0 active users |
 | `/api/forecast` | Public, dashboard/BI-friendly forecast envelope (`version`, `bands`, `factors`, `sources`, `meta`) — see [Forecast API](#forecast-api-get-apiforecast) |
 | `/api/alerts` | CRUD for price threshold alerts (anonymous `user_key` identity); lists alerts with their recent events |
-| `/api/alerts/evaluate` | Evaluates a user's active alerts against the current forecast and fires in-app / email notifications |
+| `/api/alerts/evaluate` | Evaluates a user's active alerts against the current forecast and fires in-app notifications |
 | `/api/cron/evaluate-alerts` | Daily Vercel cron (`0 3 * * *` UTC) evaluating all active alerts |
 | `CorrelationSection` (client-side) | Pearson-r correlation matrix (factors × commodities + per-region breakdown) computed in-browser from the forecast engine — see [Correlation Matrix](#-correlation-matrix) |
 

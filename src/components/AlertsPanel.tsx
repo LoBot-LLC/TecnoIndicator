@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Bell, BellRing, Mail, Plus, Trash2, X } from "lucide-react";
+import { Bell, BellRing, Plus, Trash2, X } from "lucide-react";
 import Reveal from "./Reveal";
 import { COMMODITIES, START_YEAR, EVAL_REGIONS } from "../lib/model";
 import { useLanguage } from "../i18n/LanguageContext";
@@ -83,9 +83,6 @@ export default function AlertsPanel() {
     if (yearFrom > yearTo) {
       errs.yearFrom = t("alerts.error.yearRange");
     }
-    if (channel === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      errs.email = t("alerts.error.email");
-    }
     setFormErrors(errs);
     if (Object.keys(errs).length > 0) return null;
     return {
@@ -96,7 +93,7 @@ export default function AlertsPanel() {
       year_from: yearFrom,
       year_to: yearTo,
       channel,
-      email: channel === "email" ? email.trim() : null,
+      email: null,
     };
   };
 
@@ -298,12 +295,11 @@ export default function AlertsPanel() {
                       className={inputClass}
                     >
                       <option value="in_app">{t("alerts.channel.inApp")}</option>
-                      <option value="email">{t("alerts.channel.email")}</option>
                     </select>
                   </div>
 
                   {channel === "email" && (
-                    <div>
+                    <div className="sm:col-span-2">
                       <label htmlFor="alert-email" className={labelClass}>
                         {t("alerts.form.email")}
                       </label>
@@ -312,7 +308,7 @@ export default function AlertsPanel() {
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="you@example.com"
+                        placeholder={t("alerts.form.emailPlaceholder")}
                         className={inputClass}
                         aria-invalid={!!formErrors.email}
                       />
@@ -323,6 +319,8 @@ export default function AlertsPanel() {
                       )}
                     </div>
                   )}
+
+                  
                 </div>
 
                 <button

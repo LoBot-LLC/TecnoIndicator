@@ -1,39 +1,73 @@
 import { track } from '@vercel/analytics/server';
 import { reportValue } from 'flags';
+import { userActivityTracker } from '../../../lib/api/_shared/userActivity';
 
 /**
- * Server-side analytics endpoint.
+ * Server-side telemetry endpoint for tracking active users.
  *
- * Demonstrates the Vercel Flags + Web Analytics integration pattern:
+ * This endpoint receives periodic heartbeat pings from the frontend
+ * to track active users via their public IP address. If no users are
+ * detected browsing the platform (0 public IPs), the system will
+ * auto-shut down Kilo Gateway AI models and Tinyfish web search.
  *
- * 1. `reportValue` records the resolved feature-flag value so the flag is
- *    visible in Runtime Logs and can be attached to server-side events.
- * 2. `track` records a custom Web Analytics event and, via the `flags`
- *    option, automatically resolves the flag value from the request context
- *    and enriches the event with it.
+ * The frontend should call this endpoint periodically (e.g., every 60 seconds)
+ * to maintain accurate user activity tracking.
  *
- * IMPORTANT FIX vs. the reference example: the `track` function from
- * `@vercel/analytics/server` requires session context (request headers). It
- * throws `No session context found. Pass \`request\` or \`headers\` to the
- * \`track\` function.` when none is provided. This implementation passes the
- * full `request` object so the SDK can extract the origin and headers.
+ * The IP address is extracted from the request's x-forwarded-for header
+ * or the connection remoteAddress.
  */
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-/** Name of the sample feature flag used for this demo. */
-export const ANALYTICS_FLAG = 'tecnoindicator-server-tracking';
-
 export async function GET(request: Request): Promise<Response> {
-  // Report the feature flag value for observability (Runtime Logs + Web Analytics).
-  reportValue(ANALYTICS_FLAG, true);
+  // Extract the public IP address from the request
+  // Vercel and other platforms use x-forwarded-for; fall back to remoteAddress
+  const forwardedFor = request.headers.get('x-forwarded-for');
+  const remoteAddr = request.headers.get('x-real-ip') || request.headers.get('remote-address');
 
-  // Track a custom server-side event, enriched with the flag value.
-  // `request` supplies the required session context (origin/headers).
-  await track('telemetry_sample_event', { endpoint: '/api/telemetry' }, {
-    flags: [ANALYTICS_FLAG],
-    request,
-  });
+  let ipAddress = remoteAddr;
+  if (forwardedFor) {
+    // Take the first IP from the chain (the original client IP)
+    ipAddress = forwardedFor.split(',')[0].trim();
+  }
 
-  return Response.json({ ok: true });
+  if (!ipAddress) {
+    return Response.json(
+      { error: "Cannot determine IP address", ok: false },
+      { status: 400 }
+    );
+  }
+
+  // Register this user's IP as active
+  // The userActivityTracker will update the in-memory/Redis cache
+  // with a 5-minute TTL
+  try {
+    const status = await userActivityTracker.registerUser(ipAddress);
+    const hasActiveUsers = await userActivityTracker.hasActiveUsers();
+
+    // Report analytics
+    reportValue('tecnoindicator-active-users', hasActiveUsers ? 1 : 0);
+
+    // Track a custom event for Web Analytics
+    await track('active_user', { endpoint: '/api/telemetry', hasActiveUsers }, { request });
+
+    return Response.json({
+      ok: true,
+      ipAddress,
+      activeUsers: status.activeUsers ?? 0,
+      totalTracked: status.totalTracked ?? 0,
+      lastActive: status.lastActive,
+      hasActiveUsers,
+    });
+  } catch (error) {
+    console.error("Telemetry tracking failed:", error);
+    return Response.json(
+      { error: "Telemetry tracking temporarily unavailable", ok: false },
+      { status: 500 }
+    );
+  }
 }
+
+export const POST = GET;
+export const PUT = GET;
+export const DELETE = GET;

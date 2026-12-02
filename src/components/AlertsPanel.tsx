@@ -66,7 +66,6 @@ export default function AlertsPanel() {
   const [yearFrom, setYearFrom] = useState(MIN_YEAR);
   const [yearTo, setYearTo] = useState(Math.min(MIN_YEAR + 5, MAX_YEAR));
   const [channel, setChannel] = useState<AlertChannel>("in_app");
-  const [email, setEmail] = useState("");
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -93,7 +92,6 @@ export default function AlertsPanel() {
       year_from: yearFrom,
       year_to: yearTo,
       channel,
-      email: null,
     };
   };
 
@@ -298,28 +296,6 @@ export default function AlertsPanel() {
                     </select>
                   </div>
 
-                  {channel === "email" && (
-                    <div className="sm:col-span-2">
-                      <label htmlFor="alert-email" className={labelClass}>
-                        {t("alerts.form.email")}
-                      </label>
-                      <input
-                        id="alert-email"
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder={t("alerts.form.emailPlaceholder")}
-                        className={inputClass}
-                        aria-invalid={!!formErrors.email}
-                      />
-                      {formErrors.email && (
-                        <p className="mt-1 text-[10px] font-medium text-rose-500 dark:text-rose-400">
-                          {formErrors.email}
-                        </p>
-                      )}
-                    </div>
-                  )}
-
                   
                 </div>
 
@@ -436,15 +412,7 @@ function AlertRow({ alert, onDelete }: { alert: PriceAlert; onDelete: (id: strin
           <span className="tabular-nums">
             {alert.year_from}–{alert.year_to}
           </span>
-          <span className="inline-flex items-center gap-1">
-            {alert.channel === "email" ? (
-              <>
-                <Mail className="h-3 w-3" /> {alert.email}
-              </>
-            ) : (
-              t("alerts.channel.inApp")
-            )}
-          </span>
+          <span className="inline-flex items-center gap-1">{t("alerts.channel.inApp")}</span>
           <span
             className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${
               alert.active

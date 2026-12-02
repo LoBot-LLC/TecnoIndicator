@@ -21,8 +21,7 @@ create table if not exists public.price_alerts (
   threshold numeric not null check (threshold > 0),
   year_from int not null,
   year_to int not null,
-  channel text not null default 'in_app' check (channel in ('in_app', 'email')),
-  email text,
+  channel text not null default 'in_app' check (channel = 'in_app'),
   active boolean not null default true,
   created_at timestamptz not null default now(),
   constraint price_alerts_year_range_check
@@ -42,8 +41,7 @@ create table if not exists public.alert_events (
   user_key text not null,
   triggered_at timestamptz not null default now(),
   price numeric,
-  message text,
-  delivered_email boolean not null default false
+  message text
 );
 
 create index if not exists alert_events_alert_id_idx on public.alert_events (alert_id, triggered_at desc);

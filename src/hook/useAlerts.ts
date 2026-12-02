@@ -16,7 +16,7 @@ export type AlertRegion =
   | "africa"
   | "oceania";
 export type AlertDirection = "above" | "below";
-export type AlertChannel = "in_app" | "email";
+export type AlertChannel = "in_app";
 
 export interface AlertInput {
   commodity: AlertCommodity;
@@ -26,7 +26,6 @@ export interface AlertInput {
   year_from: number;
   year_to: number;
   channel: AlertChannel;
-  email?: string | null;
 }
 
 export interface PriceAlert extends AlertInput {
@@ -41,7 +40,6 @@ export interface AlertEvent {
   triggered_at: string;
   price: number;
   message: string;
-  delivered_email: boolean;
 }
 
 interface AlertsResponse {
@@ -86,7 +84,6 @@ function toEvent(n: TriggeredAlertNotice): AlertEvent | null {
     triggered_at: new Date().toISOString(),
     price: typeof n.price === "number" ? n.price : 0,
     message: n.message ?? "",
-    delivered_email: false,
   };
 }
 

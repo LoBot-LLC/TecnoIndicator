@@ -31,6 +31,10 @@ export async function POST(request: Request): Promise<Response> {
       if (e.field === "supabase") return Response.json({ ok: true, reason: "supabase_not_configured" }, { status: 200 });
       return err(400, "INVALID_PARAM", e.message, e.field);
     }
+    if (e instanceof Error) {
+      console.error("POST /api/alerts error:", e.message);
+      return err(500, "INTERNAL", e.message);
+    }
     console.error("POST /api/alerts error:", String(e));
     return err(500, "INTERNAL", "Failed to create alert");
   }

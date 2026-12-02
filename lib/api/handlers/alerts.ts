@@ -5,7 +5,7 @@ import type { CommodityId, RegionId } from "../_shared/types";
 export const ALERT_REGIONS: RegionId[] = ["global", "asia", "europe", "africa", "americas", "oceania"];
 export const ALERT_COMMODITIES: CommodityId[] = ["oil", "electricity", "water"];
 export const ALERT_DIRECTIONS = ["above", "below"] as const;
-export const ALERT_CHANNELS = ["in_app", "email"] as const;
+export const ALERT_CHANNELS = ["in_app"] as const;
 const DEDUPE_WINDOW_MS = 6 * 60 * 60 * 1000; // one event per alert per 6 hours
 
 export type AlertDirection = (typeof ALERT_DIRECTIONS)[number];
@@ -21,7 +21,6 @@ export interface PriceAlert {
   year_from: number;
   year_to: number;
   channel: AlertChannel;
-  email: string | null;
   active: boolean;
   created_at: string;
 }
@@ -33,7 +32,6 @@ export interface AlertEvent {
   triggered_at: string;
   price: number | null;
   message: string | null;
-  delivered_email: boolean;
 }
 
 export class AlertValidationError extends Error {
@@ -45,7 +43,6 @@ export class AlertValidationError extends Error {
 }
 
 const CURRENT_YEAR = new Date().getFullYear();
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function requireSupabase() {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return null;
@@ -93,14 +90,7 @@ export function validateAlertInput(raw: unknown): Omit<PriceAlert, "id" | "creat
 
   const channel = (typeof b.channel === "string" && b.channel.trim().toLowerCase()) || "in_app";
   if (!ALERT_CHANNELS.includes(channel as AlertChannel)) {
-    throw new AlertValidationError("channel", "channel must be 'in_app' or 'email'");
-  }
-
-  let email: string | null = null;
-  if (channel === "email") {
-    email = typeof b.email === "string" ? b.email.trim() : "";
-    if (!email) throw new AlertValidationError("email", "email is required when channel is 'email'");
-    if (!EMAIL_RE.test(email)) throw new AlertValidationError("email", "email is not a valid address");
+    throw new AlertValidationError("channel", "channel must be 'in_app'");
   }
 
   return {
@@ -112,7 +102,6 @@ export function validateAlertInput(raw: unknown): Omit<PriceAlert, "id" | "creat
     year_from: yearFrom,
     year_to: yearTo,
     channel: channel as AlertChannel,
-    email,
   };
 }
 
@@ -238,32 +227,6 @@ function buildMessage(t: TriggeredAlert): string {
   return `${alert.commodity} price ${dir} ${price.toFixed(2)} ${UNITS[alert.commodity]} in ${year} (${alert.region}) — threshold ${alert.direction} ${alert.threshold} ${UNITS[alert.commodity]}`;
 }
 
-async function maybeSendEmail(alert: PriceAlert, message: string): Promise<boolean> {
-  if (alert.channel !== "email" || !alert.email) return false;
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) return false;
-  try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from: process.env.EMAIL_FROM || "TecnoIndicator <onboarding@resend.dev>",
-        to: [alert.email],
-        subject: `TecnoIndicator alert: ${alert.commodity} ${alert.direction} ${alert.threshold}`,
-        text: message,
-      }),
-    });
-    if (!res.ok) {
-      console.error("Resend send failed:", res.status, await res.text().catch(() => ""));
-      return false;
-    }
-    return true;
-  } catch (e) {
-    console.error("Resend send error (ignored):", String(e));
-    return false;
-  }
-}
-
 async function insertEvents(triggered: TriggeredAlert[]): Promise<AlertEvent[]> {
   const supabase = await requireSupabase();
   if (!supabase || triggered.length === 0) return [];
@@ -281,7 +244,6 @@ async function insertEvents(triggered: TriggeredAlert[]): Promise<AlertEvent[]> 
       if (existing && existing.length > 0) continue;
 
       const message = buildMessage(t);
-      const delivered = await maybeSendEmail(t.alert, message);
       const { data, error } = await supabase
         .from("alert_events")
         .insert({
@@ -289,7 +251,6 @@ async function insertEvents(triggered: TriggeredAlert[]): Promise<AlertEvent[]> 
           user_key: t.alert.user_key,
           price: t.price,
           message,
-          delivered_email: delivered,
         })
         .select()
         .single();

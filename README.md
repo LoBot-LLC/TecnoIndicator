@@ -113,16 +113,44 @@ npm start       # next start
 | `npm run build` | Build for production (`next build`) |
 | `npm start` | Serve the production build (`next start`) |
 | `npm run typecheck` | Run `tsc --noEmit` for strict type checking |
+| `npm test` | Run all unit, handler, correlation and embedded PostgreSQL/RLS tests |
+| `npm run test:e2e:alerts` | Run desktop/mobile browser tests against the local Supabase-compatible fixture |
 
 ### Tests
 
-Pure-logic tests run with `tsx`:
+The root test suite is reproducible without hosted credentials:
 
 ```bash
-npx tsx --test src/lib/__tests__/correlation.test.mjs
-npx tsx --test lib/api/handlers/__tests__/language.test.mjs
-npx tsx --test lib/api/handlers/__tests__/forecast.test.mjs
+npm ci
+npm run typecheck
+npm test
+npm run build
 ```
+
+The Node test runner uses the lockfile-managed `tsx` dependency. Alerts tests include strict comparison/band/year validation, partial-data safety, auth/CSRF checks, private cache behavior (including 304), user-scoped evaluation, email requests/idempotency/retries, and execution of the **actual migration SQL** against **PGlite PostgreSQL** with Supabase-compatible Auth roles. The database tests verify RLS across owners, column grants, the rule quota, atomic latches/revisions, leases, retry limits, recipient changes and cascaded deletion. Existing forecast, language and correlation tests also run.
+
+For the browser suite, use **test credentials only** and an isolated local server. It exercises the real Next.js handlers and SSR pages against a local Supabase-compatible Auth/PostgREST fixture backed by the same PostgreSQL migration, not a production project:
+
+```bash
+npx playwright install --with-deps chromium
+npm run build
+# Terminal 1: fake Supabase/Auth service (OTP is 123456; never deploy this fixture)
+node tests/fixtures/supabase.mjs
+# Terminal 2: app with fake credentials (without real secrets in .env.local)
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 \
+NEXT_PUBLIC_SUPABASE_ANON_KEY=test-anon-key \
+SUPABASE_SERVICE_ROLE_KEY=test-service-role \
+CRON_SECRET=test-cron-secret \
+npm start -- --hostname 0.0.0.0
+# Terminal 3:
+npm run test:e2e:alerts
+```
+
+`TEST_BASE_URL` defaults to `http://localhost:3000`; `ALERTS_FIXTURE_URL` defaults to `http://127.0.0.1:54321`. Optional `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` selects an existing compatible Chromium. Use no real Supabase public variables during this test build, as Next.js can inline `NEXT_PUBLIC_*` values. Real `.env.local` values can override/complicate fixture configuration: use an isolated test checkout/environment. The fixture holds only fake users and ephemeral in-memory data; **never expose it on a production deployment**.
+
+Desktop (1440px) and mobile (390px) scenarios cover OTP sign-in, rule creation, threshold evaluation, duplicate suppression, private API responses, persisted rules/history in SSR HTML before hydration, session-cookie refresh, reloads, read acknowledgements, edits, pause/resume, Settings language, deletion, secret-protected cron evaluation while no browser scope is watching, and sign-out. Other market APIs/fonts are stubbed to avoid unrelated external services. Live Supabase Auth mail, Resend delivery, and real hosted cron scheduling still need deployment smoke tests with your own service configuration; local tests cannot certify those external systems or guarantee 100% uptime. The standalone `sandbox-quickstart/` package retains its original placeholder test script and is not an application test suite.
+
+**Verification for this implementation:** clean `npm ci`, strict typecheck, all **50** automated tests, a production build, frozen pnpm lockfile validation, and both desktop/mobile browser scenarios passed. The protected cron was also exercised against the local PostgreSQL-backed fixture. External service provisioning and production email delivery have not been performed.
 
 ### API endpoints
 
@@ -148,6 +176,75 @@ The backend runs as Next.js route handlers. The client calls these relative path
 All factor producers and consumers share a single canonical cache key,
 `dynamic-factors:{global|region}`, so the reasons shown in the UI are exactly
 the reasons the solutions were generated from.
+
+---
+
+## 🔔 Price threshold alerts (Supabase SSR + cron)
+
+The **Alerts** panel is on the main dashboard at `/#alerts`, directly after the forecast tool, with desktop/mobile navigation links. All form, history, and email text supports English, Español, and Tiếng Việt.
+
+### What users can configure
+
+- Commodity: oil, electricity, or water; global scope or any of the five world regions.
+- Forecast value: lower (`min`), average (`avg`), or upper (`max`) band.
+- Strict conditions: **price exceeds X** (`>`), or **drops below Y** (`<`). Equality is not a crossing.
+- A single calendar year or an **inclusive year range**, within the current year through current year + 10.
+- In-app notifications are always persisted. Optional email goes only to the signed-in account's verified address; users cannot supply another recipient. The email language is captured when the rule is saved; re-save a rule after changing Settings if you want to change its email language.
+- Create, edit, pause/resume, and delete up to **50 rules per account**; mark notifications read. Deleting a rule deletes its history and queued email too.
+
+**Crossing behavior:** a notification is created when *any* selected year first satisfies the condition, including the first evaluation of a newly created rule. While the condition stays true, repeated polls/cron runs do not notify again. The rule re-arms only once *all* selected years stop satisfying it. Editing a rule or resuming it resets the latch and can produce a new notification. Past years roll out of evaluation; a rule with no remaining forecast years is expired. Missing, partial, non-finite, duplicate-year, or unordered band data never clears an existing latch.
+
+**Forecast contract:** alerts evaluate the complete canonical `/api/forecast` 10-year server envelope in **USD/bbl**, **USD/MWh**, or **USD/m³**, independently of the chart's current horizon, selected display currency/units, or animation jitter. This uses the existing server forecast engine and its benchmark/fallback inputs; it does **not** turn that API into a guaranteed live-market feed. In particular, chart forecasts anchored to a newly fetched spot price can differ from the cached server forecast. Every notification records the matched year/value, threshold, forecast timestamp, and `model`/`fallback` provenance; fallback notifications are explicitly labeled.
+
+### Supabase and email setup
+
+1. Create a Supabase project. In its SQL editor, apply **once**:
+   `supabase/migrations/202611280001_price_alerts.sql`.
+   Alternatively, initialize/link the Supabase CLI to your project and run `supabase db push`. The migration creates rules, notifications/outbox, indexes, RLS policies, restricted column grants, quota/revision triggers, and service-role-only evaluator/email RPCs. Do not grant public execution on those RPCs or broaden the table grants.
+2. Copy `.env.example` to `.env.local`. Configure `NEXT_PUBLIC_SUPABASE_URL`, **one** of `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and the server-only `SUPABASE_SERVICE_ROLE_KEY`. Public keys do not bypass RLS. Never put the service-role key in a `NEXT_PUBLIC_*` variable.
+3. In Supabase Auth, enable email sign-in and set the Site URL to your canonical app origin. Add `<origin>/auth/callback` to allowed redirect URLs (and the corresponding localhost/preview URL if needed). Set `NEXT_PUBLIC_SITE_URL` to that same origin. Configure production Auth email delivery/custom SMTP in Supabase; these settings are separate from alert emails.
+4. The default magic-link email is supported through the PKCE callback, returning to `/#alerts` with cookie authentication. To also use the panel's numeric-code form, include `{{ .Token }}` in the Supabase **Magic Link** email template. Keep `{{ .ConfirmationURL }}` if you want both link and code. Open a PKCE magic link in the same browser that requested it. Supabase's Auth rate limits still apply.
+5. Set a random `CRON_SECRET` (for example `openssl rand -hex 32`). Deploy `vercel.json` on a plan supporting the configured **10-minute** schedule, or invoke `GET /api/cron/evaluate-alerts` from an external scheduler with `Authorization: Bearer <CRON_SECRET>`. Vercel automatically sends that header when the environment variable is configured. The new cron endpoint fails closed if the secret is missing or incorrect. Vercel Hobby's daily-only cron allowance does not support this schedule: change the schedule or use a suitable plan/external scheduler.
+6. For optional alert email, configure `RESEND_API_KEY` and `ALERT_EMAIL_FROM` using a **verified Resend sending domain**. Without both, users can still use in-app alerts and the UI disables email selection. No email recipient is accepted from the browser. Email delivery is queued; it normally runs on the next successful cron invocation, not synchronously with a forecast request.
+
+Without Supabase configuration, the Alerts panel displays a setup/unavailable state, while the existing public dashboard continues working. A database outage does not silently replace persisted rules with localStorage-only rules.
+
+### Persistence, isolation, and scheduling
+
+- `app/page.tsx` is a dynamic Server Component that loads the verified user's rules and latest 50 notifications before rendering `src/components/Dashboard.tsx`. The interactive dashboard and all existing sections remain client-side on the same page. The new page is not publicly cached.
+- `lib/supabase/server.ts` uses `await cookies()` with `@supabase/ssr`'s `getAll`/`setAll` adapter. `proxy.ts` refreshes sessions and propagates refreshed cookies to both the server request and browser response. Cookies are HttpOnly, SameSite=Lax, and Secure in production. User identity is verified with `auth.getUser()`, never trusted from an unverified session payload.
+- Signed-in users poll full 10-year `/api/forecast` envelopes for their enabled rules' regions every **120 seconds**, then refresh the Alerts panel. This adds polling that the previous client-only chart did not perform. Forecast GETs piggyback evaluation even on cache hits, conditional **304** responses, and partial-horizon/commodity requests. They evaluate only the authenticated owner's rules, using server-generated data, never client-supplied prices.
+- Public forecast envelopes and cache behavior are unchanged. Cookie-bearing forecast responses are `private, no-store` with `Vary: Cookie`; no per-user state is added to the shared forecast cache. `/api/alerts*` responses are private/no-store. Same-origin mutation checks account for the browser-facing Host behind a preview reverse proxy.
+- Cron selects at most **200** due enabled rules, oldest check first; browser-triggered evaluation selects at most **50** owned rules. There is a database-enforced 60-second minimum evaluation interval per unchanged rule. Full forecasts are reused per region during a run. Rule revisions, row locks, snapshot ordering, and atomic latch + event writes prevent overlapping poll/cron runs from producing duplicate notifications. Short execution budgets defer remaining work to subsequent polls/cron runs.
+- Cron drains at most **20** queued email jobs per run, with a 35-second processing budget. A five-minute lease prevents parallel workers from sending the same job concurrently; budget-deferred jobs release their leases without consuming an attempt. Provider sends are paced for the default Resend rate limit and use `price-alert/<event-id>` idempotency keys. Failures retry on later cron invocations (up to five attempts); jobs older than 23 hours expire before the provider's 24-hour idempotency window. A send accepted by the provider is shown as **Email accepted**, not claimed as inbox delivery. There is no delivery-webhook/inbox confirmation in this version.
+- Pending email is skipped if a rule was edited/paused or the verified account address changed. Already accepted/in-flight mail cannot be recalled. In-app notifications remain even if email fails. No recipient addresses or provider secrets are returned in notification API responses.
+- RLS and explicit owner filters isolate accounts. Authenticated clients can change only allowlisted rule fields and notification `read_at`; they cannot alter ownership, latches, revisions, recipient addresses, delivery state, or evaluator RPC results. Direct Data API writes are also subject to column privileges and the 50-rule database quota.
+
+### Alert endpoints
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/alerts` | SSR-equivalent session status, owned rules, latest 50 notifications, email capability |
+| `POST /api/alerts` | Create an owned rule (server validates schema and year range) |
+| `PATCH /api/alerts/:id` | Replace allowlisted configuration, or `{ "enabled": false/true }` to pause/resume |
+| `DELETE /api/alerts/:id` | Delete own rule and associated history/outbox |
+| `PATCH /api/alerts/events/:id` | Mark own notification read |
+| `POST /api/alerts/auth` | `send-code`, `verify-code`, or `sign-out` using SSR cookies |
+| `GET /auth/callback` | Exchange Supabase PKCE code; redirect only to the canonical main-page Alerts panel |
+| `GET /api/cron/evaluate-alerts` | Secret-protected evaluation + email outbox processing |
+
+Example creation body (replace the years with the current forecast's years):
+
+```json
+{
+  "commodity": "oil", "region": "asia", "band": "max",
+  "comparison": "above", "threshold": 120,
+  "year_start": 2026, "year_end": 2030,
+  "enabled": true, "email_enabled": false, "language": "en"
+}
+```
+
+Mutation requests require the authenticated session cookies and a same-origin `Origin` header. `user_id`, `email_to`, and evaluator state are deliberately not accepted.
 
 ---
 
@@ -543,7 +640,7 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 ## 🛠️ Tech Stack
 
 ### Frontend
-- **Next.js 16.4.3** (App Router) — React framework with server components
+- **Next.js 16.4.3** (App Router) — Dynamic Server Component bootstrap for user-specific Alerts, with the interactive dashboard in `src/components/Dashboard.tsx`
 - **React / React DOM 19.2.6** — UI library (concurrent features)
 - **TypeScript 5.9.3** (`@types/node` 22.19.17, `@types/react` 19.2.7, `@types/react-dom` 19.2.3) — Static type checking across the entire codebase
 - **Tailwind CSS 4.1.17** (`tailwindcss` + `@tailwindcss/postcss`) — Utility-first styling; dark mode via `@custom-variant dark` (`.dark` class strategy)
@@ -551,10 +648,13 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 - **lucide-react 1.45.0** — Clean, consistent icon system
 - **clsx 2.1.1** + **tailwind-merge 3.4.0** — Conditional className utilities
 - **flags 4.3.1** — Feature flag / feature gating support
-- **@vercel/analytics 1.5.0 + @vercel/speed-insights 2.0.0** — Production analytics & performance
+- **@vercel/analytics 1.6.1 + @vercel/speed-insights 2.0.0** — Production analytics & performance
 
 ### Backend / API Layer
-- **Next.js Route Handlers** (`app/api/*`) — Serverless API endpoints
+- **Next.js Route Handlers** (`app/api/*`) — Serverless API endpoints, including authenticated alert CRUD/OTP and secret-protected evaluation cron
+- **Supabase Auth + PostgreSQL** — Durable rules, notifications/outbox, RLS/column grants, and atomic evaluator/lease RPCs (`supabase/migrations/202611280001_price_alerts.sql`)
+- **@supabase/ssr 0.12.7 + @supabase/supabase-js 2.120.0** — Cookie-backed SSR sessions; awaited Next.js cookies, request-scoped server clients and Next.js 16 `proxy.ts` refresh
+- **Resend REST API** — Optional, queued price-alert emails with retries and per-event idempotency keys (native `fetch`, no email SDK dependency)
 - **Node.js 22** (`@types/node` 22.19.17) — Runtime environment (via Next.js on Vercel); strict `tsconfig.json` (`strict`, `noUnusedLocals`, bundler module resolution, `@/*` → `src/*`)
 - **Kilo AI Gateway** — OpenAI-compatible inference API at `api.kilo.ai/api/gateway` (price extraction, factor curation, solutions, forecasting)
 - **TinyFish API** — Live web research via `api.search.tinyfish.ai` (search with `include_domains` restriction and `recency_minutes` for both factor curation and the live-prices pipeline) and `api.fetch.tinyfish.ai` (single + batch URL scraping, up to 10 URLs per request via `tinyfishScrapeBatch`); each scrape uses `ttl: 0` for live (non-cached) fetches, returns markdown-format responses for clean downstream parsing, and carries a `purpose` statement to tailor extraction to price-relevance.
@@ -580,154 +680,211 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 ### Development & Build Tooling
 - **TypeScript Compiler (`tsc`)** — Strict type checking (`npm run typecheck` / `npm run build`)
 - **PostCSS** — Tailwind CSS 4 processing pipeline
-- **Playwright 1.64.0** — End-to-end testing (`playwright` dev dependency)
+- **Playwright 1.64.0** — Desktop/mobile Alerts end-to-end tests (`tests/e2e/alerts.mjs`)
+- **tsx 4.23.15** — TypeScript-aware Node test runner (`npm test`)
+- **@electric-sql/pglite 0.6.1** — Embedded PostgreSQL for real migration/RLS tests and the local-only Supabase-compatible integration fixture
 - **dotenv 18.0.7** — Local environment loading
 - **@vercel/sandbox 3.7.0** — Used in the standalone `sandbox-quickstart/` dev environment
 
 ### Deployment & Infrastructure
 - **Vercel** — Native Next.js hosting, edge functions, cron jobs
-- **Vercel Cron** (`vercel.json`) — Nightly factor re-curation (`0 2 * * *` UTC)
+- **Vercel Cron** (`vercel.json`) — Nightly factor re-curation (`0 2 * * *` UTC), plus authenticated price-alert evaluation/outbox delivery (`*/10 * * * *`; plan must support sub-daily cron)
 - **Environment Variables** — Secure secret management (`.env.local` locally, Vercel dashboard in prod)
 
 ---
 
 ## 📁 Project Structure
 
-```
-.
-├── AGENT_PROMPT.md                       # Agent instructions (if present)
-├── PRICES_PIPELINE_REPORT.md             # Pipeline documentation
-├── app/                                  # Next.js App Router (frontend + API)
-│   ├── api/                             # API route handlers (serverless functions)
-│   │   ├── ai-forecast/route.ts         # 11-year global forecast band
-│   │   ├── analytics/route.ts           # Global fuel/electricity/water indices
+Source inventory refreshed for the Alerts implementation. Generated dependencies/builds, `next-env.d.ts`, `*.tsbuildinfo`, temporary test binaries and secrets are intentionally omitted. `app/` holds SSR pages and route adapters; `lib/alerts/` holds authentication/CRUD/evaluation/outbox logic; `lib/supabase/` holds server clients; `src/` holds the same-page dashboard, contexts, i18n and math; `supabase/migrations/` defines durable storage/security; `tests/` contains the browser suite and local-only fixture.
+
+```text
+lobot-tecnoindicator-free/
+├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   │   ├── bug_report.md
+│   │   └── feature_request.md
+│   └── workflows/
+│       ├── nextjs.yml
+│       └── nodejs.yml
+├── app/
+│   ├── api/
+│   │   ├── ai-forecast/
+│   │   │   └── route.ts
+│   │   ├── alerts/
+│   │   │   ├── [id]/
+│   │   │   │   └── route.ts
+│   │   │   ├── auth/
+│   │   │   │   └── route.ts
+│   │   │   ├── events/
+│   │   │   │   └── [id]/
+│   │   │   │       └── route.ts
+│   │   │   └── route.ts
+│   │   ├── analytics/
+│   │   │   └── route.ts
 │   │   ├── cron/
-│   │   │   └── curate-factors/route.ts  # Nightly AI factor re-curation (Vercel cron)
-│   │   ├── dynamic-factors/route.ts     # 8 curated global price factors
-│   │   ├── forecast/route.ts            # Public dashboard/BI forecast envelope (CORS/ETag/cache)
-│   │   ├── health/route.ts              # Gateway/key/cache status
-│   │   ├── prices/route.ts              # Live commodity spot prices via TinyFish search + batch scrape (ttl:0 for live fetches, maxDuration 120s)
-│   │   ├── rates/route.ts               # Exchange rates for currency conversion
-│   │   ├── regional-analytics/route.ts  # Regional fuel/electricity/water indices
-│   │   ├── regional-factors/route.ts    # 8 curated factors for a region
-│   │   ├── regional-forecast/route.ts   # 11-year region-specific forecast
-│   │   ├── solutions/route.ts           # Up to 3 AI-curated strategy recommendations
-│   │   └── telemetry/route.ts           # Client-side analytics ingestion
-│   ├── globals.css                      # Global styles + Tailwind CSS 4 imports + @custom-variant dark
-│   ├── layout.tsx                       # Root layout (providers, fonts, metadata, inline theme pre-hydration script)
-│   ├── page.tsx                         # Main single-page application entry
-│   ├── region/[regionId]/page.tsx       # Region detail page — factors, regional analytics, region-only forecast chart, PNG/CSV/Markdown export
-│   ├── robots.ts                        # robots.txt generation
-│   └── sitemap.ts                       # sitemap.xml generation
-│
-├── lib/                                  # Backend API implementation layer
-│   └── api/
-│       ├── handlers/                    # Endpoint business logic
-│       │   ├── __tests__/
-│       │   │   ├── forecast.test.mjs    # Forecast envelope unit tests
-│       │   │   └── language.test.mjs    # `lang` parsing and translation tests
-│       │   ├── ai-forecast.ts           # Forecast band generation
-│       │   ├── analytics.ts             # Global indices computation
-│       │   ├── cron-curate-factors.ts   # Nightly curation job
-│       │   ├── dynamic-factors.ts       # Global factor curation
-│       │   ├── factor-analysis.ts       # Factor curation pipeline (TinyFish → Kilo → grounding → cache), including `sanitizeExplanation`, `sanitizeFactorTitle`, `deriveFactorNameFromExplanation`, `validateExplanationQuality`, `validateAndRepairWindow`, and deterministic fallback builders (`buildFactorsFromCandidates`, `clauseQualityCheck`)
-│       │   ├── forecast.ts                # Public /api/forecast envelope (bands/factors/sources/meta, CSV, ETag)
-│       │   ├── health.ts                # Health check implementation
-│       │   ├── prices.ts                # Live prices: TinyFish search + batch scrape (ttl:0, markdown format) + Kilo extraction + fallbacks
-│       │   ├── regional-analytics.ts    # Regional indices computation
-│       │   ├── regional-factors.ts      # Regional factor curation
-│       │   ├── regional-forecast.ts     # Regional forecast generation
-│       │   └── solutions.ts             # AI solution generation
-│       └── _shared/                     # Cross-cutting utilities
-│           ├── cache.ts                 # In-memory + optional Redis cache with TTLs
-│           ├── deterministicAnalytics.ts# Fuel/grid/water math + getScopePriceDefaults
-│           ├── http.ts                  # Constants, key utilities, shared HTTP helpers
-│           ├── kiloRouter.ts            # Kilo Gateway model routing
-│           ├── language.ts              # `lang` parsing (en|es|vi, default en) from query/body
-│           ├── redis.ts                 # Upstash Redis client (optional)
-│           ├── regions.ts               # Region definitions & metadata
-│           ├── textUtils.ts             # Word/sentence-boundary truncation utilities
-│           ├── translate.ts             # Best-effort Kilo Gateway translation of web-searched content (cached)
-│           ├── tinyfishRouter.ts        # TinyFish search (+ include_domains) + single/batch scrape routing
-│           ├── types.ts                 # Shared TypeScript interfaces
-│           └── validation.ts            # Request validation helpers
-│
-├── src/                                  # Frontend source code
-│   ├── components/                      # React UI components
-│   │   ├── AboutSection.tsx             # Project description & mission — includes "Web-grounded factor correlation" and "Reason–price correlation" methodology cards
-│   │   ├── CorrelationSection.tsx       # NEW factor×commodity correlation heatmap + per-region breakdown
-│   │   ├── CurrencySelector.tsx         # Multi-currency picker
-│   │   ├── FactorsSection.tsx           # 8 dynamic factors grid
-│   │   ├── Footer.tsx                   # Site footer
-│   │   ├── ForecastTool.tsx             # Main prediction UI (slider, cards, chart, table)
-│   │   ├── Hero.tsx                     # Landing hero with CTA
-│   │   ├── icons.tsx                    # Custom SVG icon components
-│   │   ├── Logo.tsx                     # Brand logo
-│   │   ├── MarketIndexStrip.tsx         # Live market ticker
-│   │   ├── Navbar.tsx                   # Top navigation + export menu
-│   │   ├── RegionalEvaluation.tsx       # Regional intelligence panel
-│   │   ├── Reveal.tsx                   # Scroll/fade animations
-│   │   ├── SettingsMenu.tsx             # Units, theme, currency preferences
-│   │   ├── SolutionsSection.tsx         # AI strategy recommendations
-│   │   ├── Ticker.tsx                   # Animated price ticker
-│   │   └── VercelAnalytics.tsx          # Analytics consent + init
-│   ├── context/                         # React Context providers
-│   │   ├── CurrencyContext.tsx          # Currency state & formatting
-│   │   ├── FontContext.tsx              # Font loading & selection
-│   │   ├── ThemeContext.tsx             # Light/dark/system color theme (persisted to localStorage `tecno.theme`)
-│   │   └── UnitContext.tsx              # Unit system (metric/imperial)
-│   ├── hook/                            # Custom React hooks
-│   │   ├── useFlash.ts                  # Toast/flash notifications
-│   │   └── useLiveMarket.ts             # Live market data polling
-│   ├── i18n/                            # Client i18n (English, Español, Tiếng Việt)
-│   │   ├── dictionaries.ts              # Language codes + UI string dictionaries
-│   │   ├── LanguageContext.tsx          # LanguageProvider / useLanguage (persisted to localStorage `tecno.language`)
-│   │   ├── regionText.ts                # localizeRegion — translated region names, blurbs and drivers
-│   │   └── withLang.ts                  # Appends `lang=` to API URLs
-│   ├── lib/                             # Frontend business logic
-│   │   ├── currencies.ts                # Currency codes, symbols, formatting
-│   │   ├── correlation.ts               # Pearson-r series builders + matrix computation (derivedDrift fix for TinyFish factors)
-│   │   ├── __tests__/                   # Correlation matrix pure-logic tests (15 tests, 6 suites; run via `npx tsx`)
-│   │   │   └── correlation.test.mjs
-│   │   ├── events.ts                    # Event bus for cross-component comms
-│   │   ├── fonts.ts                     # Font definitions & loading
-│   │   ├── markdown.ts                  # Markdown report generation
-│   │   ├── model.ts                     # Forecast engine + static FACTORS/REGIONAL_FACTORS
-│   │   ├── truncate.ts                  # Sentence-boundary truncation helper (truncateAtSentence)
-│   │   └── units.ts                     # Unit conversion & display
-│   └── utils/                           # Shared frontend utilities
-│       └── cn.ts                        # clsx + tailwind-merge helper
-│
-├── images/                              # Brand assets
-│   ├── lobotlogoonly.svg                # LoBot logo mark (SVG)
-│   ├── lobottecnoindicator.svg          # TecnoIndicator waveform mark (SVG)
-│   └── LoBot-Trademark.png              # LoBot brand wordmark (PNG)
-├── sandbox-quickstart/                  # Standalone dev sandbox (separate package.json)
+│   │   │   ├── curate-factors/
+│   │   │   │   └── route.ts
+│   │   │   └── evaluate-alerts/
+│   │   │       └── route.ts
+│   │   ├── dynamic-factors/
+│   │   │   └── route.ts
+│   │   ├── forecast/
+│   │   │   └── route.ts
+│   │   ├── health/
+│   │   │   └── route.ts
+│   │   ├── prices/
+│   │   │   └── route.ts
+│   │   ├── rates/
+│   │   │   └── route.ts
+│   │   ├── regional-analytics/
+│   │   │   └── route.ts
+│   │   ├── regional-factors/
+│   │   │   └── route.ts
+│   │   ├── regional-forecast/
+│   │   │   └── route.ts
+│   │   ├── solutions/
+│   │   │   └── route.ts
+│   │   └── telemetry/
+│   │       └── route.ts
+│   ├── auth/
+│   │   └── callback/
+│   │       └── route.ts
+│   ├── region/
+│   │   └── [regionId]/
+│   │       └── page.tsx
+│   ├── globals.css
+│   ├── layout.tsx
+│   ├── page.tsx
+│   ├── robots.ts
+│   └── sitemap.ts
+├── images/
+│   ├── LoBot-Trademark.png
+│   ├── lobotlogoonly.svg
+│   └── lobottecnoindicator.svg
+├── lib/
+│   ├── alerts/
+│   │   ├── __tests__/
+│   │   │   ├── database.test.mjs
+│   │   │   ├── evaluation.test.mjs
+│   │   │   └── handlers.test.mjs
+│   │   ├── auth.ts
+│   │   ├── cron.ts
+│   │   ├── evaluate.ts
+│   │   ├── forecast-hook.ts
+│   │   ├── handlers.ts
+│   │   ├── service.ts
+│   │   ├── store.ts
+│   │   ├── types.ts
+│   │   └── validation.ts
+│   ├── api/
+│   │   ├── _shared/
+│   │   │   ├── cache.ts
+│   │   │   ├── deterministicAnalytics.ts
+│   │   │   ├── http.ts
+│   │   │   ├── kiloRouter.ts
+│   │   │   ├── language.ts
+│   │   │   ├── redis.ts
+│   │   │   ├── regions.ts
+│   │   │   ├── textUtils.ts
+│   │   │   ├── tinyfishRouter.ts
+│   │   │   ├── translate.ts
+│   │   │   ├── types.ts
+│   │   │   └── validation.ts
+│   │   └── handlers/
+│   │       ├── __tests__/
+│   │       │   ├── forecast.test.mjs
+│   │       │   └── language.test.mjs
+│   │       ├── ai-forecast.ts
+│   │       ├── analytics.ts
+│   │       ├── cron-curate-factors.ts
+│   │       ├── dynamic-factors.ts
+│   │       ├── factor-analysis.ts
+│   │       ├── forecast.ts
+│   │       ├── health.ts
+│   │       ├── prices.ts
+│   │       ├── regional-analytics.ts
+│   │       ├── regional-factors.ts
+│   │       ├── regional-forecast.ts
+│   │       └── solutions.ts
+│   └── supabase/
+│       ├── admin.ts
+│       ├── config.ts
+│       └── server.ts
+├── sandbox-quickstart/
 │   ├── .gitignore
 │   ├── index.ts
 │   ├── package.json
 │   └── pnpm-lock.yaml
-│
-├── .env.example                         # Environment variable template
-├── .github/
-│   ├── ISSUE_TEMPLATE/
-│   │   ├── bug_report.md                # Bug report template
-│   │   └── feature_request.md           # Feature request template
-│   └── workflows/                       # CI/CD workflows
-│       ├── nextjs.yml
-│       └── nodejs.yml
+├── src/
+│   ├── components/
+│   │   ├── AboutSection.tsx
+│   │   ├── AlertsPanel.tsx
+│   │   ├── CorrelationSection.tsx
+│   │   ├── CurrencySelector.tsx
+│   │   ├── Dashboard.tsx
+│   │   ├── FactorsSection.tsx
+│   │   ├── Footer.tsx
+│   │   ├── ForecastTool.tsx
+│   │   ├── Hero.tsx
+│   │   ├── icons.tsx
+│   │   ├── Logo.tsx
+│   │   ├── MarketIndexStrip.tsx
+│   │   ├── Navbar.tsx
+│   │   ├── RegionalEvaluation.tsx
+│   │   ├── Reveal.tsx
+│   │   ├── SettingsMenu.tsx
+│   │   ├── SolutionsSection.tsx
+│   │   ├── Ticker.tsx
+│   │   └── VercelAnalytics.tsx
+│   ├── context/
+│   │   ├── CurrencyContext.tsx
+│   │   ├── FontContext.tsx
+│   │   ├── ThemeContext.tsx
+│   │   └── UnitContext.tsx
+│   ├── hook/
+│   │   ├── useFlash.ts
+│   │   └── useLiveMarket.ts
+│   ├── i18n/
+│   │   ├── alerts.ts
+│   │   ├── dictionaries.ts
+│   │   ├── LanguageContext.tsx
+│   │   ├── regionText.ts
+│   │   └── withLang.ts
+│   ├── lib/
+│   │   ├── __tests__/
+│   │   │   └── correlation.test.mjs
+│   │   ├── correlation.ts
+│   │   ├── currencies.ts
+│   │   ├── events.ts
+│   │   ├── fonts.ts
+│   │   ├── markdown.ts
+│   │   ├── model.ts
+│   │   ├── truncate.ts
+│   │   └── units.ts
+│   └── utils/
+│       └── cn.ts
+├── supabase/
+│   └── migrations/
+│       └── 202611280001_price_alerts.sql
+├── tests/
+│   ├── e2e/
+│   │   └── alerts.mjs
+│   └── fixtures/
+│       └── supabase.mjs
+├── .env.example
 ├── .gitignore
-├── LICENSE                              # MIT License
-├── next.config.ts                       # Next.js configuration
-├── next-env.d.ts                        # Next.js TypeScript declarations
-├── package.json                         # Root dependencies & scripts
-├── package-lock.json                    # npm lockfile
-├── pnpm-lock.yaml                       # pnpm lockfile
-├── postcss.config.mjs                   # PostCSS + Tailwind CSS 4 config
-├── README.md                            # This file
-├── tsconfig.json                        # TypeScript configuration
-├── tsconfig.tsbuildinfo                 # TypeScript incremental build info
-└── vercel.json                          # Vercel deployment config (crons, headers)
+├── AGENT_PROMPT.md
+├── LICENSE
+├── next.config.ts
+├── package-lock.json
+├── package.json
+├── pnpm-lock.yaml
+├── postcss.config.mjs
+├── PRICES_PIPELINE_REPORT.md
+├── proxy.ts
+├── README.md
+├── tsconfig.json
+└── vercel.json
 ```
 
 ---
@@ -783,10 +940,16 @@ these as project environment variables.
 | `GRID_LOSS_FACTOR` | Optional | Override the electricity grid-loss factor. |
 | `WATER_SCARCITY_MULTIPLIER` | Optional | Override the water scarcity multiplier. |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Optional | Upstash Redis REST credentials for a shared cache across serverless instances. `REDIS_URL` / `REDIS_TOKEN` are accepted as aliases. Without Redis an in-memory per-instance cache is used. |
+| `NEXT_PUBLIC_SUPABASE_URL` | Required for alerts | Supabase project URL (public). |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | One public key required for alerts | Preferred public API key; the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` is accepted instead. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Alternative | Legacy public anon key; used when the publishable key is unset. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Required for evaluation | **Server-only** Supabase service-role key. Never expose it or prefix with `NEXT_PUBLIC_`. |
+| `NEXT_PUBLIC_SITE_URL` | Required for deployed magic links; recommended for email | Canonical app origin, such as `https://your-app.example`. Allowed Supabase redirect: `<origin>/auth/callback`. |
+| `CRON_SECRET` | Required for scheduled alerts | Random bearer secret for `/api/cron/evaluate-alerts`. Vercel supplies the Authorization header automatically. |
+| `RESEND_API_KEY` | Optional (email alerts) | Server-only Resend credential; independent of Supabase Auth email/SMTP settings. |
+| `ALERT_EMAIL_FROM` | Optional (email alerts) | Sender on a verified Resend domain, e.g. `TecnoIndicator <alerts@your-domain.example>`. Both email variables are needed; otherwise use in-app alerts. |
 
-The site degrades gracefully: with no keys configured every endpoint still
-returns a response, backed by public benchmark defaults, and the health endpoint
-reports `onlineModelConnected: false`.
+The public market dashboard degrades gracefully to benchmark defaults without market keys, and health reports `onlineModelConnected: false`. Alerts require the separate Supabase setup above; unconfigured alert mutations return 503, unauthenticated mutations return 401, and the new cron returns 401 without its secret. No database changes or external deployment setup are performed automatically.
 
 ---
 

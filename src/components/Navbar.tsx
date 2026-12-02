@@ -3,6 +3,7 @@ import { ChevronDown, Download, FileCode2, FileImage, FileText, Menu, X } from "
 import Logo from "./Logo";
 import { GithubIcon } from "./icons";
 import { EVENTS, emit } from "../lib/events";
+import { alertCopy } from "../i18n/alerts";
 import SettingsMenu from "./SettingsMenu";
 import { useLanguage } from "../i18n/LanguageContext";
 import type { TranslationKey } from "../i18n/dictionaries";
@@ -17,7 +18,7 @@ const LINKS: ReadonlyArray<{ href: string; labelKey: TranslationKey }> = [
 const REPO_URL = "https://github.com/LoBot-LLC/TecnoIndicator";
 
 export default function Navbar() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [scrolled, setScrolled] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -85,6 +86,7 @@ export default function Navbar() {
               {t(l.labelKey)}
             </a>
           ))}
+          <a href="/#alerts" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:text-teal-600 dark:text-slate-400 dark:hover:text-teal-300" onClick={() => setMobileOpen(false)}>{alertCopy[language].nav}</a>
         </nav>
 
         <div className="hidden items-center gap-2.5 md:flex">
@@ -174,6 +176,7 @@ export default function Navbar() {
                 {t(l.labelKey)}
               </a>
             ))}
+            <a href="/#alerts" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:text-teal-600 dark:text-slate-400 dark:hover:text-teal-300" onClick={() => setMobileOpen(false)}>{alertCopy[language].nav}</a>
           </nav>
           <div className="mt-3 flex items-center justify-end gap-2">
             <SettingsMenu />

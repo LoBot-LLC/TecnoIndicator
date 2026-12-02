@@ -15,10 +15,13 @@
     "app/api/ai-forecast/route.ts": { "maxDuration": 60 },
     "app/api/regional-forecast/route.ts": { "maxDuration": 60 },
     "app/api/cron/curate-factors/route.ts": { "maxDuration": 300 },
-    "app/api/telemetry/route.ts": { "maxDuration": 60 }
+    "app/api/telemetry/route.ts": { "maxDuration": 60 },
+    "app/api/forecast/route.ts": { "maxDuration": 60 },
+    "app/api/cron/evaluate-alerts/route.ts": { "maxDuration": 120 }
   },
   "crons": [
-    { "path": "/api/cron/curate-factors", "schedule": "0 2 * * *" }
+    { "path": "/api/cron/curate-factors", "schedule": "0 2 * * *" },
+    { "path": "/api/cron/evaluate-alerts", "schedule": "*/10 * * * *" }
   ],
   "git": {
     "deploymentEnabled": true,

@@ -27,6 +27,7 @@ import {
 
 const SITE_URL = "https://tecnoindicator.vercel.app";
 
+const TELEMETRY_POLL_MS = 60_000;
 const ANALYTICS_POLL_MS = 60_000;
 const FACTORS_POLL_MS = 120_000;
 const SOLUTIONS_POLL_MS = 120_000;
@@ -137,6 +138,30 @@ export default function HomePage() {
     const id = setInterval(pollHealth, HEALTH_POLL_MS);
     return () => {
       active = false;
+      clearInterval(id);
+    };
+  }, []);
+
+  // Poll telemetry endpoint for active user tracking
+  useEffect(() => {
+    const pollTelemetry = async () => {
+      try {
+        const res = await fetch("/api/telemetry");
+        if (!res.ok) {
+          console.error("Telemetry endpoint unavailable");
+          return;
+        }
+        await res.json();
+        // The telemetry endpoint itself handles IP tracking and user activity
+        // The frontend just needs to ping it regularly to keep tracking alive
+        // No additional processing needed here
+      } catch (error) {
+        console.error("Telemetry polling failed:", error);
+      }
+    };
+    pollTelemetry();
+    const id = setInterval(pollTelemetry, TELEMETRY_POLL_MS);
+    return () => {
       clearInterval(id);
     };
   }, []);

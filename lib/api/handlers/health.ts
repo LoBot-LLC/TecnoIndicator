@@ -3,6 +3,7 @@ import { kiloRouter } from "../_shared/kiloRouter";
 import { tinyfishRouter } from "../_shared/tinyfishRouter";
 import { analyticsCacheKey } from "../_shared/http";
 import { peekCache } from "../_shared/cache";
+import { userActivityTracker } from "../_shared/userActivity";
 import { readFactorWindow } from "./factor-analysis";
 import { getGlobalAnalytics, getRegionalAnalytics } from "../_shared/deterministicAnalytics";
 import type { AnalyticsSnapshot, RegionalAnalyticsSnapshot } from "../_shared/types";
@@ -23,6 +24,12 @@ interface HealthResponse {
     available: boolean;
     usableKeys: number;
     configuredKeys: number;
+  };
+  userActivity: {
+    activeUsers: number;
+    hasActiveUsers: boolean;
+    lastActive: string | null;
+    windowMs: number;
   };
   onlineModelConnected: boolean;
   analytics: {
@@ -133,7 +140,12 @@ export async function handleHealth(_req: Request): Promise<Response> {
         Promise.all(REGIONS.map((region) => readFactorStatus(region))),
       ]);
 
+    // Check if there are any active users browsing the platform
+    const userActivityStatus = await userActivityTracker.getStatus();
+    const hasActiveUsers = await userActivityTracker.hasActiveUsers();
+
     const onlineModelConnected =
+      hasActiveUsers &&
       kiloStatus.available &&
       kiloStatus.usableKeys > 0 &&
       kiloStatus.zeroCostModels.length > 0 &&
@@ -151,6 +163,12 @@ export async function handleHealth(_req: Request): Promise<Response> {
         available: tinyfishStatus.available,
         usableKeys: tinyfishStatus.usableKeys,
         configuredKeys: tinyfishStatus.configuredKeys,
+      },
+      userActivity: {
+        activeUsers: userActivityStatus.activeUsers ?? 0,
+        hasActiveUsers,
+        lastActive: userActivityStatus.lastActive,
+        windowMs: 5 * 60 * 1000, // 5 minutes
       },
       onlineModelConnected,
       analytics: {
@@ -176,6 +194,7 @@ export async function handleHealth(_req: Request): Promise<Response> {
         onlineModelConnected: false,
         kiloGateway: { available: false, usableKeys: 0, configuredKeys: 0, keyFormats: { jwt: 0, opaque: 0, unrecognized: 0 } },
         tinyfish: { available: false, usableKeys: 0, configuredKeys: 0 },
+        userActivity: { activeUsers: 0, hasActiveUsers: false, lastActive: null, windowMs: 5 * 60 * 1000 },
       },
       { status: 200 },
     );

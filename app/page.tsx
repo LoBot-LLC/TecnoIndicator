@@ -9,9 +9,11 @@ import ForecastTool from "@/components/ForecastTool";
 import SolutionsSection from "@/components/SolutionsSection";
 import FactorsSection from "@/components/FactorsSection";
 import RegionalEvaluation from "@/components/RegionalEvaluation";
+import AlertsPanel from "@/components/AlertsPanel";
 import AboutSection from "@/components/AboutSection";
 import Footer from "@/components/Footer";
 import { useLiveMarket } from "@/hook/useLiveMarket";
+import { useAlerts } from "@/hook/useAlerts";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { withLang } from "@/i18n/withLang";
 import {
@@ -57,6 +59,16 @@ export default function HomePage() {
     fetchElectricity,
     toggleLive,
   } = useLiveMarket();
+
+  // Alerts: piggyback evaluation on the same 2-minute poll cadence as factors.
+  const { evaluate: evaluateAlerts } = useAlerts();
+
+  useEffect(() => {
+    const run = () => void evaluateAlerts();
+    run(); // evaluate once shortly after mount
+    const id = setInterval(run, FACTORS_POLL_MS);
+    return () => clearInterval(id);
+  }, [evaluateAlerts]);
 
   const [healthStatus, setHealthStatus] = useState<HealthStatus>("Initializing AI");
   const [globalFactors, setGlobalFactors] = useState<Factor[]>([]);
@@ -373,6 +385,7 @@ export default function HomePage() {
             aiCurated={regionalFactorsAiCurated[scope] ?? false}
             factorsLoaded={regionalFactorsLoaded[scope] ?? false}
           />
+          <AlertsPanel />
           <AboutSection />
         </main>
         <Footer lastUpdated={lastUpdated} />

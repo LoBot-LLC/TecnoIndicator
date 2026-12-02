@@ -19,6 +19,12 @@ A commodity price forecasting dashboard for **oil**, **electricity**, and **wate
   - Three commodity cards: **Brent Crude Oil (USD/barrel)**, **Global Water (USD/M³)**, and **Global Electricity (USD/MWh)**
   - Three scenarios per commodity: Average, Optimistic (Min), Pessimistic (Max)
   - Interactive line chart (Chart.js) + clean data table
+- **Mobile Chart Interactions** — Touch-friendly chart controls built into the Chart.js forecast visualization:
+  - **Pinch-to-zoom** — Two-finger pinch gesture to zoom the ~10-year forecast horizon (x-axis only, vertical/band scales stay fixed).
+  - **Horizontal pan** — Single-finger horizontal drag to pan across the 10-year forecast window; clamped to the original data range with a minimum visible range so the chart never becomes unreadable.
+  - **Tap-to-show tooltip** — On touch devices, a tap selects the nearest forecast point and shows the tooltip; tap-away clears it. Desktop hover behavior is unchanged.
+  - Implemented as a self-contained Chart.js v4 plugin (`mobileChartInteractions`) registered in `src/components/ForecastTool.tsx` — no external zoom plugin required.
+
 - **Real-time Feel** — Live-updating timestamp + "Refresh Data" button. Each commodity card in the **Interactive price forecasts** has its own "Re-fetch Live … Price" button that re-fetches the live TinyFish source and displays the live price next to its source URL and search timestamp (alongside the live/benchmark range). The Hero "Market Snapshot" / "Live global feed" rows show only the live number — no raw URL or timestamp.
 - **Key Factors & Drivers** — Dynamic grid of 8 major price influencers with:
   - Factor name + explanation (reasons summarized from TinyFish-fetched source URLs, not hard-coded)
@@ -644,7 +650,7 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 - **React / React DOM 19.2.6** — UI library (concurrent features)
 - **TypeScript 5.9.3** (`@types/node` 22.19.17, `@types/react` 19.2.7, `@types/react-dom` 19.2.3) — Static type checking across the entire codebase
 - **Tailwind CSS 4.1.17** (`tailwindcss` + `@tailwindcss/postcss`) — Utility-first styling; dark mode via `@custom-variant dark` (`.dark` class strategy)
-- **Chart.js 4.5.1** — Interactive data visualization (used directly, no React wrapper)
+- **Chart.js 4.5.1** — Interactive data visualization (used directly, no React wrapper); mobile pinch-to-zoom, horizontal pan across the 10-year horizon, and tap-to-show-tooltip implemented as a self-contained plugin in `src/components/ForecastTool.tsx` — no external zoom dependency required
 - **lucide-react 1.45.0** — Clean, consistent icon system
 - **clsx 2.1.1** + **tailwind-merge 3.4.0** — Conditional className utilities
 - **flags 4.3.1** — Feature flag / feature gating support

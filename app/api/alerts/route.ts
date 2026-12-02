@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { handleAlerts } from "../../../lib/api/handlers/alerts";
-import { createClient } from "../../../src/lib/supabase";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -40,8 +39,4 @@ export async function DELETE(request: Request): Promise<Response> {
   return NextResponse.json({ success, dismissed });
 }
 
-async function getUserId(): Promise<string | null> {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  return data?.user?.id ?? null;
-}
+

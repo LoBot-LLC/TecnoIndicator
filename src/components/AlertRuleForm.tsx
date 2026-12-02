@@ -123,6 +123,7 @@ export default function AlertRuleForm({ onSaved }: { onSaved?: (alert: PriceAler
             value={year}
             onChange={(e) => setYear(e.target.value)}
             min="1"
+            max="10"
             required
             className="mt-1.5 w-full rounded-xl border border-line bg-base/40 px-3 py-2 text-sm font-medium text-slate-800 dark:text-slate-100"
           />

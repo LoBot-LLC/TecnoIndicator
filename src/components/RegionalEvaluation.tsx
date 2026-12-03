@@ -98,6 +98,10 @@ const OUTLOOK_KEYS: Record<RegionEvaluation["outlook"], TranslationKey> = {
   bearish: "regionalEvaluation.outlook.bearish",
 };
 
+// The server caps the factor window too; this is the display guarantee that
+// the "AI Factors" section shows at most 8 dynamic reasons per continent.
+const MAX_AI_FACTORS = 8;
+
 function unitFor(id: CommodityId, lengthUnit: "m" | "ft", energyUnit: "mwh" | "kwh" | "joule") {
   if (id === "electricity") return energyLabel(energyUnit);
   if (id === "water") return waterLabel(lengthUnit);
@@ -526,7 +530,9 @@ export default function RegionalEvaluation({
   const isLoading = !factorsLoaded;
   const activeRegionalFactors: Factor[] = isLoading
     ? []
-    : (dynamicFactors[selected.region.id] ?? []).filter((f) => isHttpUrl(f.source));
+    : (dynamicFactors[selected.region.id] ?? [])
+        .filter((f) => isHttpUrl(f.source))
+        .slice(0, MAX_AI_FACTORS);
 
   // Close the export menu on outside click or Escape, returning focus to the
   // trigger so keyboard users never lose their place (WAI-ARIA menu button).

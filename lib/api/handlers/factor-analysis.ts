@@ -1,6 +1,12 @@
 import { kiloRouter } from "../_shared/kiloRouter";
 import { tinyfishRouter } from "../_shared/tinyfishRouter";
-import { REGION_NAMES, type Region } from "../_shared/regions";
+import {
+  REGION_LABELS,
+  REGION_NAMES,
+  REGION_SEARCH_META,
+  isContinentRelevant,
+  type Region,
+} from "../_shared/regions";
 import { getGlobalAnalytics, getRegionalAnalytics } from "../_shared/deterministicAnalytics";
 import {
   FACTOR_COUNT,
@@ -54,15 +60,36 @@ export function toFactorsPayload(
   aiCurated: boolean,
   extra: { updatedAt: string; error?: string } = { updatedAt: new Date().toISOString() },
 ): FactorsPayload {
+  // Hard payload-level cap at FACTOR_COUNT (8) for every route (global +
+  // regional): a stale cached window written by an older deployment could hold
+  // more than 8 factors, and the "AI Factors" section must show at most 8
+  // dynamic reasons per continent. `count` is derived from the capped array.
+  const capped = factors.slice(0, FACTOR_COUNT);
   return {
-    factors,
+    factors: capped,
     scope,
-    count: factors.length,
+    count: capped.length,
     aiCurated,
     cacheKey: factorKeyForScope(scope),
     updatedAt: extra.updatedAt,
     ...(extra.error ? { error: extra.error } : {}),
   };
+}
+
+/**
+ * Curates the TinyFish candidate list down to URLs whose content (title,
+ * snippet, and URL) is relevant to `region`, preserving the original order.
+ * Used for regional scopes only — the global scope keeps its unfiltered
+ * candidates. Callers must fall back to the unfiltered list when this returns
+ * zero candidates so a relevance miss never starves the pipeline.
+ */
+export function filterContinentRelevant<T extends { url: string; title?: string; snippet?: string }>(
+  candidates: T[],
+  region: Region,
+): T[] {
+  return candidates.filter((c) =>
+    isContinentRelevant(`${c.title ?? ""} ${c.snippet ?? ""} ${c.url}`, region),
+  );
 }
 
 /**
@@ -966,6 +993,12 @@ The response must contain up to eight validated global factors matching the requ
 
 const SYSTEM_PROMPT_REGIONAL = (regionName: string) =>
 `You are a Senior Commodity Risk Analyst specializing in ${regionName} energy and water markets. You are provided with current ${regionName}-specific market analytics, an existing list of ${regionName} price factors, and fresh validated news excerpts collected through TinyFish that are relevant to ${regionName}.
+
+=== REGIONAL RELEVANCE (MANDATORY) ===
+- Every candidate URL below was collected by a web search scoped to ${regionName}; every reason you output MUST be derived from facts stated in those candidate URLs.
+- Every reason MUST be relevant to ${regionName} — it must describe a concrete oil, electricity, or water price driver affecting ${regionName} (local supply, demand, grid, tariff, drought, policy, or trade explicitly linked to ${regionName}).
+- NEVER use a candidate whose content is not relevant to ${regionName}.
+- Return AT MOST EIGHT factors (fewer is fine when fewer valid reasons exist).
 
 === STEPS (follow in order) ===
 1. Read EVERY candidate's title, snippet, and full text carefully.
@@ -2192,11 +2225,44 @@ export async function runFactorAnalysis(
   const now = new Date().toISOString();
   let candidates: Array<{ url: string; title?: string; snippet?: string; text?: string }> = [];
 
+  // Regional scrape purposes additionally demand continent relevance from the
+  // scraped page; the global scope keeps its existing purpose string verbatim.
+  const scrapePurpose = (noun: "article" | "page"): string => {
+    const base = `Identify concrete reasons this ${noun} gives for ${scopeLabel(scope)} oil, electricity, or water price movements in ${RECENT_MONTH()}.`;
+    return region ? `${base} Its content must be relevant to ${REGION_LABELS[region]}.` : base;
+  };
+
   try {
     const queries = scope === "global" ? GLOBAL_QUERIES : REGION_QUERIES[scope as Region];
+
+    // Regional scopes only: geo-target the TinyFish search, expand the domain
+    // whitelist with region-relevant hosts, and pass a region-tailored purpose.
+    // The global scope keeps its original options exactly (no `location`, no
+    // region domains, no new purpose).
+    const meta = region ? REGION_SEARCH_META[region] : null;
+    const regionPurpose =
+      region && meta
+        ? `Find recent URLs whose content is relevant to ${REGION_LABELS[region]} and explains why oil, electricity, or water prices are moving in ${REGION_LABELS[region]}.`
+        : undefined;
+    const primarySearchOptions =
+      region && meta && regionPurpose
+        ? {
+            limit: 8,
+            region,
+            recencyMinutes: 10080,
+            includeDomains: [...FACTOR_SEARCH_DOMAINS, ...meta.domains],
+            location: meta.location,
+            purpose: regionPurpose,
+          }
+        : { limit: 8, region: region ?? undefined, recencyMinutes: 10080, includeDomains: FACTOR_SEARCH_DOMAINS };
+    const retrySearchOptions =
+      region && meta && regionPurpose
+        ? { limit: 8, region, recencyMinutes: 10080, location: meta.location, purpose: regionPurpose }
+        : { limit: 8, region: region ?? undefined, recencyMinutes: 10080 };
+
     const searches = await Promise.all(
       queries.map((q) =>
-        tinyfishRouter.tinyfishSearch(`${q} ${RECENT_MONTH()}`, { limit: 8, region: region ?? undefined, recencyMinutes: 10080, includeDomains: FACTOR_SEARCH_DOMAINS }, signal),
+        tinyfishRouter.tinyfishSearch(`${q} ${RECENT_MONTH()}`, primarySearchOptions, signal),
       ),
     );
 
@@ -2211,10 +2277,25 @@ export async function runFactorAnalysis(
     if (allResults.length === 0 && !signal?.aborted) {
       const unrestricted = await Promise.all(
         queries.map((q) =>
-          tinyfishRouter.tinyfishSearch(`${q} ${RECENT_MONTH()}`, { limit: 8, region: region ?? undefined, recencyMinutes: 10080 }, signal),
+          tinyfishRouter.tinyfishSearch(`${q} ${RECENT_MONTH()}`, retrySearchOptions, signal),
         ),
       );
       allResults = unrestricted.flatMap((r) => flatten(r.results));
+    }
+
+    // Continent-relevance selection (regional scopes only): keep only
+    // candidates whose content is relevant to the continent. If the filter
+    // would remove every candidate (e.g. TinyFish returned only global wires),
+    // fall back to the unfiltered list with a warning so the pipeline is never
+    // starved early. The reputable/recent filtering below then runs on
+    // whichever list won.
+    if (region) {
+      const relevant = filterContinentRelevant(allResults, region);
+      if (relevant.length > 0) {
+        allResults = relevant;
+      } else {
+        console.warn(`Factor analysis: no continent-relevant candidates for scope "${scope}"; using unfiltered recent results`);
+      }
     }
 
     // Prefer results from reputable hosts, but never let the whitelist starve the
@@ -2240,7 +2321,7 @@ export async function runFactorAnalysis(
         KNOWN_REPUTABLE_URLS.map(async (url) => {
           try {
             const scraped = await tinyfishRouter.tinyfishScrape(url, signal, {
-              purpose: `Identify concrete reasons this page gives for ${scopeLabel(scope)} oil, electricity, or water price movements in ${RECENT_MONTH()}.`,
+              purpose: scrapePurpose("page"),
             });
             return scraped ? { url, title: scraped.title || url, snippet: scraped.text?.slice(0, 500) ?? "", text: scraped.text ?? "" } : null;
           } catch {
@@ -2271,7 +2352,7 @@ export async function runFactorAnalysis(
       candidates.map(async (r) => {
         try {
           const scraped = await tinyfishRouter.tinyfishScrape(r.url, signal, {
-            purpose: `Identify concrete reasons this article gives for ${scopeLabel(scope)} oil, electricity, or water price movements in ${RECENT_MONTH()}.`,
+            purpose: scrapePurpose("article"),
           });
           return scraped ? { ...r, text: scraped.text, title: scraped.title || r.title } : r;
         } catch {
@@ -2478,7 +2559,7 @@ Every explanation you output must follow the GOOD format: literal "With <commodi
         candidates.map(async (r) => {
           try {
             const scraped = await tinyfishRouter.tinyfishScrape(r.url, signal, {
-              purpose: `Identify concrete reasons this article gives for ${scopeLabel(scope)} oil, electricity, or water price movements in ${RECENT_MONTH()}.`,
+              purpose: scrapePurpose("article"),
             });
             return scraped ? { ...r, text: scraped.text, title: scraped.title || r.title } : r;
           } catch {
@@ -2502,7 +2583,7 @@ Every explanation you output must follow the GOOD format: literal "With <commodi
         KNOWN_REPUTABLE_URLS.map(async (url) => {
           try {
             const scraped = await tinyfishRouter.tinyfishScrape(url, signal, {
-              purpose: `Identify concrete reasons this page gives for ${scopeLabel(scope)} oil, electricity, or water price movements in ${RECENT_MONTH()}.`,
+              purpose: scrapePurpose("page"),
             });
             return scraped ? { url, title: scraped.title || url, snippet: scraped.text?.slice(0, 500) ?? "", text: scraped.text ?? "" } : null;
           } catch {

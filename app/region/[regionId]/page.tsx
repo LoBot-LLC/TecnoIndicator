@@ -15,6 +15,10 @@ if (typeof window !== "undefined") {
   Chart.register(BarElement, CategoryScale, Legend, LinearScale, Tooltip);
 }
 
+// Server caps the factor window too; display guarantee: show at most 8
+// dynamic AI Factors per continent.
+const MAX_AI_FACTORS = 8;
+
 interface RegionDetailProps {
   regionId: string;
 }
@@ -230,7 +234,7 @@ export default function RegionDetailPage({ regionId }: RegionDetailProps) {
             {t("regionalDetail.factors")}
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {factorList.map((f, i) => (
+            {factorList.slice(0, MAX_AI_FACTORS).map((f, i) => (
               <div key={f.id} className="rounded-lg border border-line bg-panel/60 p-3 hover:border-line-strong">
                 <div className="flex items-start justify-between flex-wrap">
                   <div className="flex items-center gap-2">

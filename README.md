@@ -655,7 +655,7 @@ The UI is fully responsive across desktop, tablet, and mobile devices (iPhone/An
 - **Deep dive commodity stats** (`RegionalEvaluation.tsx`): Replaced fixed-width `flex items-end justify-between` with `grid grid-cols-3 gap-2` on mobile so SPOT / HORIZON AVG / VS WORLD statistics fit side-by-side without horizontal scrolling on a 360px screen.
 - **Region cards commodity grid** (`RegionalEvaluation.tsx`): Added `min-w-0` to commodity data cells and adjusted gaps (`gap-1.5 sm:gap-2`) to prevent overflow on narrow cards.
 - **AI-curated factors grid** (`RegionalEvaluation.tsx`, `FactorsSection.tsx`): Explicit `grid-cols-1` on mobile, `sm:grid-cols-2`, `xl:grid-cols-3` so factor cards stack instead of compressing beyond readability.
-- **Factor titles & text** (`FactorsSection.tsx`): Added `truncate` to factor names and `overflow-hidden max-h-48 md:max-h-none` to expanded explanations to prevent clipping.
+- **Factor titles & text** (`FactorsSection.tsx`): Removed `truncate` class from factor names so they display fully without truncation; `min-w-0` retained for proper width handling. `overflow-hidden max-h-48 md:max-h-none` still applied to expanded explanations.
 - **Commodity cards grid** (`ForecastTool.tsx`): Changed from `md:grid-cols-3` to `sm:grid-cols-2 md:grid-cols-3` so cards stack in pairs on small phones rather than forcing 3 columns on a 360px width.
 - **Price min/max grid** (`ForecastTool.tsx`): Changed from fixed `grid-cols-2` to `grid-cols-1 sm:grid-cols-2` so low/high price boxes stack vertically on mobile.
 - **Commodity name & price** (`ForecastTool.tsx`): Added `min-w-0 truncate` to commodity names and `whitespace-nowrap overflow-hidden text-ellipsis` to live prices to prevent name/badge collision and price overflow.

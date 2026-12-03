@@ -105,7 +105,7 @@ function FactorCard({
               {t(MAGNITUDE_KEY[factor.magnitude])}
             </span>
           </div>
-          <h3 className="mt-3 min-w-0 font-display text-base font-semibold text-slate-900 dark:text-white truncate">
+          <h3 className="mt-3 min-w-0 font-display text-base font-semibold text-slate-900 dark:text-white">
             {factor.name}
             {isNew && (
               <span className="ml-2 inline-flex items-center rounded-full bg-teal-500 px-1.5 py-0.5 text-[10px] font-semibold text-slate-900 dark:text-white">

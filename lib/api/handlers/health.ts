@@ -145,7 +145,6 @@ export async function handleHealth(_req: Request): Promise<Response> {
     const hasActiveUsers = await userActivityTracker.hasActiveUsers();
 
     const onlineModelConnected =
-      hasActiveUsers &&
       kiloStatus.available &&
       kiloStatus.usableKeys > 0 &&
       kiloStatus.zeroCostModels.length > 0 &&

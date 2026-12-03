@@ -15,7 +15,6 @@ import {
 } from "./http";
 import { getCache, setCache } from "./cache";
 import { KiloResponse, KiloStatus } from "./types";
-import { userActivityTracker } from "./userActivity";
 
 function combineAbortSignals(...signals: AbortSignal[]): AbortSignal {
   const controller = new AbortController();
@@ -473,14 +472,6 @@ await this.refreshKiloModels(true, abortSignal);
   }
 
   async kiloInfer(payload: KiloInferPayload, abortSignal?: AbortSignal): Promise<KiloResponse> {
-    // Auto-shutdown gate: when no users (0 public IPs) are browsing the
-    // platform, shut down Kilo Gateway AI inference until at least one user
-    // (one IP address) is detected browsing.
-    const hasActiveUsers = await userActivityTracker.hasActiveUsers();
-    if (!hasActiveUsers) {
-      throw new Error("No active users detected. Kilo Gateway AI inference is shut down.");
-    }
-
     if (!this.initialized) {
       await this.initKiloRouter(abortSignal);
     } else if (this.initializing) {
@@ -668,30 +659,6 @@ const result: KiloResponse = {
   }
 
   async getKiloStatus(abortSignal?: AbortSignal, quick: boolean = false): Promise<KiloStatus> {
-    // Auto-shutdown gate: when no users (0 public IPs) are browsing the
-    // platform, report Kilo Gateway as unavailable until at least one user
-    // (one IP address) is detected browsing.
-    const hasActiveUsers = await userActivityTracker.hasActiveUsers();
-    if (!hasActiveUsers && !quick) {
-      return {
-        available: false,
-        zeroCostModels: [],
-        defaultModel: DEFAULT_KILO_MODEL_ID,
-        activeModel: null,
-        configuredKeys: this.keyStates.length,
-        usableKeys: 0,
-        rateLimitedKeys: [],
-        rateLimitedModels: [],
-        globalRateLimited: false,
-        catalogLastRefresh: this.catalogLastRefresh,
-        keyFormats: {
-          jwt: this.keyStates.filter(k => isJwtApiKey(k.keyValue)).length,
-          opaque: this.keyStates.filter(k => isOpaqueApiKey(k.keyValue)).length,
-          unrecognized: this.keyStates.filter(k => !isRecognizedKiloGatewayKeyFormat(k.keyValue)).length,
-        },
-      };
-    }
-
     if (!quick && !this.initialized) {
       await this.initKiloRouter(abortSignal);
     } else if (this.initializing) {

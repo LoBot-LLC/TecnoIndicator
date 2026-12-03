@@ -93,7 +93,7 @@ function FactorCard({
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-panel/60 p-5 transition-all duration-300 hover:border-line-strong hover:bg-panel">
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full border border-line bg-base/50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-500">
               {factor.category}
@@ -105,7 +105,7 @@ function FactorCard({
               {t(MAGNITUDE_KEY[factor.magnitude])}
             </span>
           </div>
-          <h3 className="mt-3 min-w-0 font-display text-base font-semibold text-slate-900 dark:text-white truncate">
+          <h3 className="mt-3 min-w-0 font-display text-base font-semibold text-slate-900 dark:text-white">
             {factor.name}
             {isNew && (
               <span className="ml-2 inline-flex items-center rounded-full bg-teal-500 px-1.5 py-0.5 text-[10px] font-semibold text-slate-900 dark:text-white">
@@ -114,7 +114,7 @@ function FactorCard({
             )}
           </h3>
         </div>
-        <div className="flex flex-col items-end">
+        <div className="flex flex-col shrink-0 items-end">
           <span className="font-display text-xs font-bold text-slate-600">
             {String(index + 1).padStart(2, "0")}
           </span>

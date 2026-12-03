@@ -672,6 +672,30 @@ const result: KiloResponse = {
     // platform, report Kilo Gateway as unavailable until at least one user
     // (one IP address) is detected browsing.
     const hasActiveUsers = await userActivityTracker.hasActiveUsers();
+
+    // Ensure keyStates reflects configured keys even in quick/gated mode.
+    // Without this, configuredKeys always reports 0 on a cold start before
+    // initKiloRouter has run, even when keys ARE present in env vars.
+    if (this.keyStates.length === 0) {
+      const keys = readConfiguredKeys(KILO_KEY_ENV_NAMES);
+      this.keyStates = keys.map((key, index) => ({
+        keyIndex: index,
+        envName: key.envName,
+        keyValue: key.value,
+        endpointUrl: KILO_GATEWAY_CHAT_URL,
+        inputPrice: null,
+        outputPrice: null,
+        zeroCostVerified: false,
+        available: false,
+        rateLimited: false,
+        rateLimitScope: null,
+        rateLimitRemaining: null,
+        rateLimitResetAt: null,
+        lastCheckedAt: new Date().toISOString(),
+        lastSuccessAt: null,
+      }));
+    }
+
     if (!hasActiveUsers && !quick) {
       return {
         available: false,

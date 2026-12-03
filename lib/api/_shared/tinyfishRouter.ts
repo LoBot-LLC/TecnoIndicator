@@ -595,6 +595,21 @@ const response = await fetch(buildSearchUrl(`${regionPrefix}${query}`, options.l
     usableKeys: number;
     rateLimitedKeys: number[];
   }> {
+    // Ensure keyStates reflects configured keys even in quick/gated mode.
+    if (this.keyStates.length === 0) {
+      const keys = readConfiguredKeys(TINYFISH_KEY_ENV_NAMES);
+      this.keyStates = keys.map((key, index) => ({
+        keyIndex: index,
+        envName: key.envName,
+        available: false,
+        rateLimited: false,
+        rateLimitRemaining: null,
+        rateLimitResetAt: null,
+        lastCheckedAt: null,
+        lastSuccessAt: null,
+      }));
+    }
+    
     // Auto-shutdown gate: when no users (0 public IPs) are browsing the
     // platform, report TinyFish as unavailable until at least one user
     // (one IP address) is detected browsing.

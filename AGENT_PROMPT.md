@@ -7,7 +7,7 @@ Based on the following repo, can you please implement the following features and
 
 Before you conduct your operations, you need to **websearch + webfetch** so you know what you should be doing next. and after you conduct your operations, update the README.md file to include all the **latest tech stack** and **files and/or directories inside the project** structure once again, test the entire repo if they 100% work before committing to the remote repository. **NEVER** commit locally once every change you made is complete.
 
-Write an _accurate_ plan for your subagents because this plan will become the **foundation** of all the tasks needed for the subagents to complete.
+Implement an _accurate_ plan for your subagents because this plan will become the **foundation** of all the tasks needed for the subagents to complete.
 
 Use the relevant **skills** in your environment to help you and your subagents complete the task _effectively_ and _effortlessly_.
 

@@ -643,10 +643,13 @@ Users can create alerts that fire when a commodity price **rises above** or **dr
 
 ### Development & Build Tooling
 - **TypeScript Compiler (`tsc`)** — Strict type checking (`npm run typecheck` / `npm run build`)
+- **tsx 4.23.15** — Runs the pure-logic test suites (`npx tsx --test …`); `tsx` pulls in `esbuild` + `fsevents` as transitive deps, all recorded in `package-lock.json`
 - **PostCSS** — Tailwind CSS 4 processing pipeline
 - **Playwright 1.64.0** — End-to-end testing (`playwright` dev dependency)
 - **dotenv 18.0.7** — Local environment loading
 - **@vercel/sandbox 3.7.0** — Used in the standalone `sandbox-quickstart/` dev environment
+
+> **Lockfile sync (CI autotester):** `npm ci` requires `package.json` and `package-lock.json` to be in sync. After adding or bumping a dependency, regenerate the lockfile with `npm install --package-lock-only` and commit it alongside `package.json`, otherwise CI fails with `EUSAGE … Missing: <pkg> from lock file`. Both `package-lock.json` (npm) and `pnpm-lock.yaml` (pnpm) are committed.
 
 ### Deployment & Infrastructure
 - **Vercel** — Native Next.js hosting, edge functions, cron jobs

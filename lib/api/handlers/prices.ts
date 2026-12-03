@@ -15,8 +15,8 @@ import { safeParseJson } from "../_shared/validation";
 
 const COMMODITY_QUERIES = [
   { commodity: "oil", queryTemplate: "Brent crude oil price today USD per barrel live" },
-  { commodity: "electricity", queryTemplate: "wholesale electricity price today EUR per MWh live" },
-  { commodity: "water", queryTemplate: "global water prices rose 2026 tariff survey per cubic metre USD" },
+  { commodity: "electricity", queryTemplate: "wholesale electricity price today USD per MWh live" },
+  { commodity: "water", queryTemplate: "global water price per cubic meter today USD live tariff" },
 ];
 
 /**
@@ -140,10 +140,10 @@ async function resolvePrices(req: Request): Promise<Response> {
   // Bounded live-price attempt: TinyFish search + scrape + Kilo extraction.
   // Scraping adds latency, so the budget is larger than the old search-only path.
   const abortController = new AbortController();
-  const timeoutId = setTimeout(() => abortController.abort(), 55000);
+  const timeoutId = setTimeout(() => abortController.abort(), 90000);
 
   try {
-    const searchResults = await getLivePricesFromTinyFish(scope, abortController.signal);
+    const searchResults = await getLivePricesFromTinyFish(scope, abortController.signal, force);
 
     if (searchResults.isLive) {
       await setCache(cacheKey, searchResults, SEARCH_CACHE_MS);
@@ -170,7 +170,9 @@ async function resolvePrices(req: Request): Promise<Response> {
     isLive: false,
   };
 
-  await setCache(cacheKey, fallbackResult, SEARCH_CACHE_MS);
+  // Do NOT cache the static fallback: caching it would block live retries for
+  // up to SEARCH_CACHE_MS (60s) and keep serving stale benchmark numbers as if
+  // they were current. Only genuine live results are cached above.
   return Response.json(await translateStructured(fallbackResult, lang, ["dataSource"]), { status: 200 });
 }
 
@@ -178,11 +180,13 @@ async function resolvePrices(req: Request): Promise<Response> {
  * Plausible per-unit ranges for each commodity. Extracted figures outside these
  * bounds are treated as mis-parsed (e.g. an annual water bill "2,026" or a
  * per-kWh electricity tariff) and rejected so they never reach the live feed.
+ * Ranges are deliberately wide so genuine market spikes (Brent > $200, negative
+ * wholesale electricity, expensive desalinated water) are not discarded.
  */
 const PLAUSIBLE_RANGES: Record<string, { min: number; max: number }> = {
-  oil: { min: 40, max: 200 },
-  electricity: { min: 30, max: 300 },
-  water: { min: 0.5, max: 15 },
+  oil: { min: 10, max: 500 },
+  electricity: { min: 0, max: 1000 },
+  water: { min: 0.01, max: 100 },
 };
 
 /** Unit qualifiers used to prefer the number actually quoted per unit. */
@@ -275,7 +279,7 @@ interface CommodityEvidence {
  * static benchmark defaults. Scraping the top candidate URLs gives the model
  * the full price table (e.g. "$92.64", "153.4 EUR/MWh", "3.47 USD per m3").
  */
-async function getLivePricesFromTinyFish(scope: RegionId, abortSignal: AbortSignal): Promise<PricesPayload> {
+async function getLivePricesFromTinyFish(scope: RegionId, abortSignal: AbortSignal, force: boolean = false): Promise<PricesPayload> {
   // 1. Search every commodity in parallel.
   const searchResults = await Promise.all(
     COMMODITY_QUERIES.map(async ({ commodity, queryTemplate }) => {
@@ -287,6 +291,7 @@ async function getLivePricesFromTinyFish(scope: RegionId, abortSignal: AbortSign
             region: scope === "global" ? undefined : scope,
             purpose: "Find live price pages showing the current price in USD with a dated figure.",
             recencyMinutes: 1440,
+            force,
           },
           abortSignal,
         );
@@ -323,6 +328,7 @@ async function getLivePricesFromTinyFish(scope: RegionId, abortSignal: AbortSign
             {
               purpose:
                 "Extract the current price figure, unit, currency and publication date for this commodity.",
+              force,
             },
           );
           pages = batch.results

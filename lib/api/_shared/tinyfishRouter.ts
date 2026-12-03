@@ -214,12 +214,14 @@ export class TinyFishRouter {
 
   async tinyfishSearch(
     query: string,
-    options: { limit?: number; region?: Region; purpose?: string; recencyMinutes?: number; includeDomains?: string[] } = {},
+    options: { limit?: number; region?: Region; purpose?: string; recencyMinutes?: number; includeDomains?: string[]; force?: boolean } = {},
     abortSignal?: AbortSignal
   ): Promise<TinyFishSearchResponse> {
     // Auto-shutdown gate: when no users (0 public IPs) are browsing the
     // platform, return empty search results instead of making expensive TinyFish API calls.
-    if (!(await userActivityTracker.hasActiveUsers())) {
+    // A manual "Re-fetch Live" (force=true) always bypasses the gate so the user
+    // explicitly asking for fresh data is never silently served stale results.
+    if (!options.force && !(await userActivityTracker.hasActiveUsers())) {
       console.log("No active users detected. TinyFish web search is shut down.");
       return { results: [], total: 0, keyIndex: -1 };
     }
@@ -335,7 +337,7 @@ const response = await fetch(buildSearchUrl(`${regionPrefix}${query}`, options.l
   async tinyfishScrape(
     url: string,
     abortSignal?: AbortSignal,
-    options: { purpose?: string } = {},
+    options: { purpose?: string; force?: boolean } = {},
   ): Promise<ScrapedContent | null> {
     if (!this.initialized) {
       await this.refreshTinyfishStatus(true, abortSignal);
@@ -445,7 +447,7 @@ const response = await fetch(buildSearchUrl(`${regionPrefix}${query}`, options.l
   async tinyfishScrapeBatch(
     urls: string[],
     abortSignal?: AbortSignal,
-    options: { purpose?: string } = {},
+    options: { purpose?: string; force?: boolean } = {},
   ): Promise<TinyFishScrapeBatchResponse> {
     if (!this.initialized) {
       await this.refreshTinyfishStatus(true, abortSignal);

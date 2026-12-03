@@ -91,7 +91,8 @@ export function useLiveMarket(): UseLiveMarketReturn {
       setIsLive(data.isLive);
       setLastUpdated(new Date(data.asOf));
     } catch {
-      setPrices(getDefaultPrices());
+      // Keep the last known prices/quotes on a transient failure instead of
+      // silently resetting to static defaults — the next 60s poll will retry.
       setIsLive(false);
     }
   }, [language]);

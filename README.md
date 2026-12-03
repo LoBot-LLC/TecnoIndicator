@@ -392,7 +392,14 @@ Maximum candidates per scope reduced from 15 to 10, cutting TinyFish scrape call
 
 **`tinyfishScrapeBatch`** (new method in `lib/api/_shared/tinyfishRouter.ts`): batch of up to 10 URLs/request, per-URL isolation, 15s fetch timeout, cache-aware (`tinyfish:scrape:{url}`, `SCRAPE_CACHE_MS` TTL), reuses key rotation/3-retry/backoff. The single-URL `tinyfishScrape` used by factor analysis stays at 10s.
 
-**Timeouts:** internal abort in `resolvePrices` increased 25s → 55s. Vercel `maxDuration` for `app/api/prices/route.ts` increased 60s → 120s.
+**Timeouts:** internal abort in `resolvePrices` raised to 90s to cover the full search + batch-scrape + Kilo inference budget. Vercel `maxDuration` for `app/api/prices/route.ts` is 120s.
+
+**Robustness fixes (live-fetch reliability):**
+- **`force=true` bypasses the auto-shutdown gate** — a manual "Re-fetch Live" click (`/api/prices?force=true`) now always attempts the upstream TinyFish search/scrape even when no active users are detected, so an explicit user request is never silently answered with stale data.
+- **Static fallback is never cached** — only genuine `isLive: true` results are written to the cache. Previously the `isLive: false` benchmark fallback was cached for 60s, blocking live retries and serving stale numbers as if current.
+- **Wider plausibility ranges** — oil 10–500 USD/bbl, electricity 0–1000 USD/MWh, water 0.01–100 USD/m³, so genuine market spikes (Brent > $200, negative wholesale electricity, expensive desalinated water) are no longer discarded as mis-parsed.
+- **Live-targeted queries** — the water query now targets a current per-cubic-metre tariff/price lookup instead of a news survey, and the electricity query targets USD/MWh directly (no fixed EUR→USD approximation).
+- **Client keeps last good data** — `useLiveMarket` no longer resets to static defaults on a transient fetch error; it retains the last known prices/quotes and retries on the next 60s poll.
 
 **Three-tier degradation:** Kilo extraction → deterministic regex (scraped text then snippets) → static benchmark defaults.
 
@@ -615,7 +622,7 @@ Users can create alerts that fire when a commodity price **rises above** or **dr
 - **TinyFish API** — Live web research via `api.search.tinyfish.ai` (search with `include_domains` restriction and `recency_minutes` for both factor curation and the live-prices pipeline) and `api.fetch.tinyfish.ai` (single + batch URL scraping, up to 10 URLs per request via `tinyfishScrapeBatch`); each scrape uses `ttl: 0` for live (non-cached) fetches, returns markdown-format responses for clean downstream parsing, and carries a `purpose` statement to tailor extraction to price-relevance.
 - **Supabase** (`@supabase/supabase-js`, `@supabase/ssr`) — Persistence for price threshold alerts (`price_alerts` / `alert_events` tables with row-level security); `lib/supabase/server.ts` (server client via `@supabase/ssr`) and `lib/supabase/client.ts` (browser client via `@supabase/supabase-js`). See [Price Threshold Alerts](#-price-threshold-alerts).
 
-- **Live Prices Pipeline** (`lib/api/handlers/prices.ts`) — Per-commodity TinyFish search (`include_domains`, `recency_minutes`) → batch Fetch/Scrape (`ttl: 0`, markdown) → Kilo extraction → deterministic regex fallback, with per-commodity plausibility ranges (oil 40–200 USD/bbl, electricity 30–300 USD/MWh, water 0.5–15 USD/m³), comma-aware number parsing, per-unit qualifier preference, annual-bill rejection, and USD/kWh → USD/MWh normalization. Three-tier degradation: Kilo → deterministic regex → static benchmark defaults.
+- **Live Prices Pipeline** (`lib/api/handlers/prices.ts`) — Per-commodity TinyFish search (`include_domains`, `recency_minutes`) → batch Fetch/Scrape (`ttl: 0`, markdown) → Kilo extraction → deterministic regex fallback, with per-commodity plausibility ranges (oil 10–500 USD/bbl, electricity 0–1000 USD/MWh, water 0.01–100 USD/m³), comma-aware number parsing, per-unit qualifier preference, annual-bill rejection, and USD/kWh → USD/MWh normalization. `force=true` bypasses the auto-shutdown gate for manual re-fetches, and the static fallback is never cached so live retries are never blocked. Three-tier degradation: Kilo → deterministic regex → static benchmark defaults.
 - **Single-Source-of-Truth Live Flow** — `src/hook/useLiveMarket.ts` refreshes `liveQuotes` (price + source + asOf) on every fetch/poll, and the Hero "Market Snapshot" / live global feed renders those URL-sourced numbers (matching the Interactive price forecast cards) with no ad-hoc unit conversion.
 - **In-memory cache** (`lib/api/_shared/cache.ts`) — Per-instance cache with TTLs, optionally backed by Upstash Redis REST (`lib/api/_shared/redis.ts`, no SDK dependency) for cross-instance sharing
 - **Text utilities** (`lib/api/_shared/textUtils.ts`) — Shared `truncateAtWordBoundary` and `truncateAtSentenceBoundary` for word-safe truncation of factor explanations.

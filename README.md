@@ -34,6 +34,7 @@ A commodity price forecasting dashboard for **oil**, **electricity**, and **wate
   - Full clickable source URL linking to the exact TinyFish-fetched page the model analyzed (never a bare publication name)
   - Horizon-aware highlighting (longer forecasts emphasize structural drivers)
 - **Regional Intelligence** — The same 8-factor grid scoped to a region, with the same grounding prices and full clickable source URLs on every card.
+- **Per-Continent AI Factors (max 8 per continent)** — For each continent (asia, europe, africa, americas, oceania) the "AI Factors" grid runs a **geo-targeted TinyFish search** (`location` country code bias + region-tailored `purpose` + region-relevant `include_domains` from `REGION_SEARCH_META`), then **filters candidate URLs for continent relevance** (`isContinentRelevant` → `filterContinentRelevant`, applied before scraping and before Kilo — with an unfiltered fallback when nothing matches), so **Kilo Gateway derives every reason only from those continent-relevant URLs**, and the section displays **at most 8 dynamic reasons per continent** (server cap via `toFactorsPayload` → `FACTOR_COUNT = 8`; display cap `MAX_AI_FACTORS = 8` in `RegionalEvaluation.tsx` and `app/region/[regionId]/page.tsx`).
 - **Correlation Matrix** — Pearson-r heatmap of factors × commodities (see [Correlation Matrix](#-correlation-matrix)). Click a factor for its per-region correlation breakdown with region click-through; `null` when a factor has no exposure or zero variance.
 - **Export Options** — Download the chart as PNG or the forecast table as CSV or Markdown (`.md`). In **Regional Intelligence**, select a region then open the **Export region** menu to download that region as a CSV table or a Markdown (`.md`) report.
 - **View all global continents** — One click to explore data for all continents: the Americas, Europe, Asia, Africa, Oceania.
@@ -149,6 +150,8 @@ npx tsx --test src/lib/__tests__/correlation.test.mjs
 npx tsx --test lib/api/handlers/__tests__/language.test.mjs
 npx tsx --test lib/api/handlers/__tests__/forecast.test.mjs
 npx tsx --test lib/api/handlers/__tests__/alerts.test.mjs
+npx tsx --test lib/api/_shared/__tests__/regions.test.mjs
+npx tsx --test lib/api/handlers/__tests__/regionalFactors.test.mjs
 ```
 
 ### API endpoints
@@ -162,7 +165,7 @@ The backend runs as Next.js route handlers. The client calls these relative path
 | `/api/analytics` | Global fuel-levy / electricity / water indices |
 | `/api/regional-analytics?region=` | The same indices for one region |
 | `/api/dynamic-factors` | The 8 curated global price factors (includes `aiCurated` flag; falls back to deterministic URL-backed factors when TinyFish/Kilo curation is unavailable) |
-| `/api/regional-factors?region=` | The 8 curated factors for one region (includes `aiCurated` flag) |
+| `/api/regional-factors?region=` | ≤8 continent-relevant curated factors for one region (includes `aiCurated` flag) |
 | `/api/solutions?region=` | Up to 3 AI-curated strategy recommendations — Kilo Gateway generates from the canonical factor window + fresh TinyFish-scraped evidence; data-driven fallbacks only when AI is unavailable |
 | `/api/health` | Gateway/key availability plus real cache status |
 | `/api/ai-forecast` | 11-year global forecast band |
@@ -284,6 +287,13 @@ The curation flow runs end-to-end whenever factors are requested (on-demand or v
 12. **Final Validation + Repair (Last Line of Defense)** — Before any factors reach the UI, `/api/dynamic-factors` and `/api/regional-factors` run `validateAndRepairWindow` on the complete factor array from every source (cache, fresh curation, deterministic fallback, error fallback). Any factor whose explanation fails `validateExplanationQuality` is repaired with `reSummarizeExplanation` (a second-pass Kilo summarization); static fallback factors are **auto-removed entirely**. If repair still fails for non-static explanations, the explanation is sanitized and re-validated; if it still fails (including the mandatory commodity+price opening), the factor is **dropped entirely** — no generic placeholder is used. No bad explanation ever reaches the UI.
 13. **Cache Write-Back** — Repaired factors from the cached path are written back to the cache (`writeFactorWindow`) so stale bad factors are not re-served on subsequent requests within the freshness window.
 14. **UI Consumption** — The UI consumes factors through `/api/dynamic-factors` (and `/api/regional-factors?region=`), reads the `aiCurated` flag to know whether factors are live or deterministic fallbacks, and renders each card with its grounding prices and clickable source URL. Factor explanations display up to 400 characters with a "Show more" toggle for full text. **NEW: Client-side loading states** — while factors are being fetched, skeleton loaders are shown; when the API returns an empty array after a successful fetch, a "No factors available" message is displayed instead of silently falling back to static publication-name factors. The `factorsLoaded` flag distinguishes "no data yet" from "API confirmed no live factors". **CRITICAL: The AI-Curated sections (both global and regional) now ONLY render factors that have a genuine fetched source URL (http/https). They NEVER fall back to the hard-coded `FACTORS` / `REGIONAL_FACTORS` arrays from `src/lib/model.ts` — those arrays are retained only as internal fallbacks for the forecast engine, not for display in the "AI-Curated" sections.**
+
+**Regional scopes (asia / europe / africa / americas / oceania): geo-targeted search + continent-relevance filter.** For regional scopes the pipeline modifies the search/filter steps as follows; the global scope is unchanged (no `location`, no region domains, no regional prompt):
+
+- **Geo-targeted TinyFish search** — search options add `location` (ISO 3166-1 alpha-2 geo-bias from `REGION_SEARCH_META` in `lib/api/_shared/regions.ts`: `SG` asia, `GB` europe, `NG` africa, `US` americas, `AU` oceania), a region-tailored `purpose` ("Find recent URLs whose content is relevant to …"), `include_domains` widened with the region's reputable hosts (`meta.domains` merged with `FACTOR_SEARCH_DOMAINS`), and `recency_minutes: 10080` (7 days). The unrestricted retry pass keeps `location` + `purpose` but drops the domain restriction.
+- **Continent-relevance filter (before scraping)** — after search results are assembled (domain-restricted pass or unrestricted retry), `filterContinentRelevant()` keeps only candidates whose title/snippet/URL match `isContinentRelevant()` (case-insensitive keyword matching with non-alphanumeric word boundaries over `REGION_SEARCH_META.relevanceKeywords` — "eu" matches "EU ETS" but not "eucalyptus"). If no candidate matches, the pipeline logs a warning and uses the unfiltered list, so it is never starved of candidates. The regional scrape `purpose` additionally demands content relevant to the region, and `SYSTEM_PROMPT_REGIONAL` mandates that every reason be derived from the supplied continent-relevant URLs.
+
+**At-most-8 cap (all scopes).** `toFactorsPayload` slices every factor window to `FACTOR_COUNT = 8` before it reaches a route (this also caps stale cached windows), the regional Kilo prompt mandates "AT MOST EIGHT factors", and the UI defensively caps rendered cards at `MAX_AI_FACTORS = 8` in `src/components/RegionalEvaluation.tsx` and `app/region/[regionId]/page.tsx` — so each continent's AI Factors section shows at most 8 dynamic reasons.
 
 **Mandatory commodity+price opening check:** Every factor explanation must start with either:
 - `"With <commodity> at $<price>/<unit>, ..."` (e.g., `"With oil at $104.86/bbl, OPEC+ members have agreed to extend voluntary production cuts..."`) 
@@ -610,6 +620,7 @@ Users can create alerts that fire when a commodity price **rises above** or **dr
 - **Node.js 22** (`@types/node` 22.19.17) — Runtime environment (via Next.js on Vercel); strict `tsconfig.json` (`strict`, `noUnusedLocals`, bundler module resolution, `@/*` → `src/*`)
 - **Kilo AI Gateway** — OpenAI-compatible inference API at `api.kilo.ai/api/gateway` (price extraction, factor curation, solutions, forecasting)
 - **TinyFish API** — Live web research via `api.search.tinyfish.ai` (search with `include_domains` restriction and `recency_minutes` for both factor curation and the live-prices pipeline) and `api.fetch.tinyfish.ai` (single + batch URL scraping, up to 10 URLs per request via `tinyfishScrapeBatch`); each scrape uses `ttl: 0` for live (non-cached) fetches, returns markdown-format responses for clean downstream parsing, and carries a `purpose` statement to tailor extraction to price-relevance.
+- **TinyFish Search API geo-targeting + region search metadata** — continent-scoped factor curation sends `location` (ISO 3166-1 alpha-2 country bias), a region-tailored `purpose`, region-expanded `include_domains`, and `recency_minutes` (10080 = 7 days) to `api.search.tinyfish.ai`, driven by the region search metadata module `lib/api/_shared/regions.ts` (`REGION_SEARCH_META` with per-region `location` / `relevanceKeywords` / `domains`, plus `isContinentRelevant()` word-boundary relevance matching consumed by `filterContinentRelevant` in `lib/api/handlers/factor-analysis.ts`).
 - **Supabase** (`@supabase/supabase-js`, `@supabase/ssr`) — Persistence for price threshold alerts (`price_alerts` / `alert_events` tables with row-level security); `lib/supabase/server.ts` (server client via `@supabase/ssr`) and `lib/supabase/client.ts` (browser client via `@supabase/supabase-js`). See [Price Threshold Alerts](#-price-threshold-alerts).
 
 - **Live Prices Pipeline** (`lib/api/handlers/prices.ts`) — Per-commodity TinyFish search (`include_domains`, `recency_minutes`) → batch Fetch/Scrape (`ttl: 0`, markdown) → Kilo extraction → deterministic regex fallback, with per-commodity plausibility ranges (oil 40–200 USD/bbl, electricity 30–300 USD/MWh, water 0.5–15 USD/m³), comma-aware number parsing, per-unit qualifier preference, annual-bill rejection, and USD/kWh → USD/MWh normalization. Three-tier degradation: Kilo → deterministic regex → static benchmark defaults.
@@ -670,8 +681,9 @@ All tables already use `overflow-x-auto` wrappers and remain scrollable rather t
 
 ```
 .
-├── AGENT_PROMPT.md                       # Agent instructions (if present)
+├── AGENT_PROMPT.md                       # Agent instructions
 ├── PRICES_PIPELINE_REPORT.md             # Pipeline documentation
+├── REMOVE_EMAIL_NOTIFICATION_PLAN.md     # Plan: email notification removal + alert-creation fix
 ├── app/                                  # Next.js App Router (frontend + API)
 │   ├── api/                             # API route handlers (serverless functions)
 │   │   ├── ai-forecast/route.ts         # 11-year global forecast band
@@ -699,13 +711,18 @@ All tables already use `overflow-x-auto` wrappers and remain scrollable rather t
 │   ├── robots.ts                        # robots.txt generation
 │   └── sitemap.ts                       # sitemap.xml generation
 │
+├── docs/                                 # Implementation plans
+│   └── superpowers/
+│       └── plans/
+│           └── 2026-12-03-continent-ai-factors.md  # Continent-scoped AI Factors implementation plan
 ├── lib/                                  # Backend API implementation layer
 │   └── api/
 │       ├── handlers/                    # Endpoint business logic
 │       │   ├── __tests__/
 │       │   │   ├── alerts.test.mjs      # Alerts handler unit tests
 │       │   │   ├── forecast.test.mjs    # Forecast envelope unit tests
-│       │   │   └── language.test.mjs    # `lang` parsing and translation tests
+│       │   │   ├── language.test.mjs    # `lang` parsing and translation tests
+│       │   │   └── regionalFactors.test.mjs # Continent-relevance curation + 8-factor payload-cap tests
 │       │   ├── ai-forecast.ts           # Forecast band generation
 │       │   ├── alerts.ts                # Price threshold alerts: CRUD + evaluation + email/in-app delivery
 │       │   ├── analytics.ts             # Global indices computation
@@ -720,6 +737,8 @@ All tables already use `overflow-x-auto` wrappers and remain scrollable rather t
 │       │   ├── regional-forecast.ts     # Regional forecast generation
 │       │   └── solutions.ts             # AI solution generation
 │       └── _shared/                     # Cross-cutting utilities
+│           ├── __tests__/
+│           │   └── regions.test.mjs     # Region search metadata + continent-relevance tests
 │           ├── cache.ts                 # In-memory + optional Redis cache with TTLs
 │           ├── deterministicAnalytics.ts# Fuel/grid/water math + getScopePriceDefaults
 │           ├── http.ts                  # Constants, key utilities, shared HTTP helpers
@@ -778,7 +797,7 @@ All tables already use `overflow-x-auto` wrappers and remain scrollable rather t
 │   ├── lib/                             # Frontend business logic
 │   │   ├── currencies.ts                # Currency codes, symbols, formatting
 │   │   ├── correlation.ts               # Pearson-r series builders + matrix computation (derivedDrift fix for TinyFish factors)
-│   │   ├── __tests__/                   # Correlation matrix pure-logic tests (15 tests, 6 suites; run via `npx tsx`)
+│   │   ├── __tests__/                   # Correlation matrix pure-logic tests (14 tests, 6 suites; run via `npx tsx`)
 │   │   │   └── correlation.test.mjs
 │   │   ├── events.ts                    # Event bus for cross-component comms
 │   │   ├── fonts.ts                     # Font definitions & loading
@@ -812,7 +831,7 @@ All tables already use `overflow-x-auto` wrappers and remain scrollable rather t
 ├── .gitignore
 ├── LICENSE                              # MIT License
 ├── next.config.ts                       # Next.js configuration
-├── next-env.d.ts                        # Next.js TypeScript declarations (auto-generated)
+├── next-env.d.ts                        # Next.js TypeScript declarations (auto-generated, git-ignored)
 ├── package.json                         # Root dependencies & scripts
 ├── package-lock.json                    # npm lockfile
 ├── pnpm-lock.yaml                       # pnpm lockfile

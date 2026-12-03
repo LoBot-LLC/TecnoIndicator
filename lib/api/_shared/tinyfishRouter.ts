@@ -68,7 +68,8 @@ function buildSearchUrl(
   limit: number,
   purpose?: string,
   recencyMinutes?: number,
-  includeDomains?: string[]
+  includeDomains?: string[],
+  location?: string
 ): string {
   const params = new URLSearchParams({ query, limit: String(limit) });
   if (purpose && purpose.trim().length > 0) {
@@ -79,6 +80,9 @@ function buildSearchUrl(
   }
   if (includeDomains && includeDomains.length > 0) {
     params.set("include_domains", includeDomains.join(","));
+  }
+  if (location && location.trim().length > 0) {
+    params.set("location", location.trim());
   }
   return `${SEARCH_URL}?${params.toString()}`;
 }
@@ -213,7 +217,7 @@ export class TinyFishRouter {
 
   async tinyfishSearch(
     query: string,
-    options: { limit?: number; region?: Region; purpose?: string; recencyMinutes?: number; includeDomains?: string[] } = {},
+    options: { limit?: number; region?: Region; purpose?: string; recencyMinutes?: number; includeDomains?: string[]; location?: string } = {},
     abortSignal?: AbortSignal
   ): Promise<TinyFishSearchResponse> {
     if (!this.initialized) {
@@ -224,7 +228,7 @@ export class TinyFishRouter {
       options.purpose ??
       "Find recent articles about oil, electricity, or water price movements and their underlying causes.";
     const recencyMinutes = options.recencyMinutes ?? 10080; // Default: last 7 days
-    const cacheKey = `tinyfish:search:${query}:${options.region ?? "global"}:${recencyMinutes}:${options.includeDomains?.join(",") ?? ""}`;
+    const cacheKey = `tinyfish:search:${query}:${options.region ?? "global"}:${recencyMinutes}:${options.includeDomains?.join(",") ?? ""}:${options.location ?? ""}`;
     const cached = await getCache<TinyFishSearchResponse>(cacheKey, SEARCH_CACHE_MS);
     if (cached) return cached;
 
@@ -245,10 +249,7 @@ export class TinyFishRouter {
           continue;
         }
 
-        const region = options.region ?? "global";
-        const regionPrefix = region !== "global" ? `[${region}] ` : "";
-
-const response = await fetch(buildSearchUrl(`${regionPrefix}${query}`, options.limit ?? 10, purpose, recencyMinutes, options.includeDomains), {
+        const response = await fetch(buildSearchUrl(query, options.limit ?? 10, purpose, recencyMinutes, options.includeDomains, options.location), {
             headers: {
               "X-API-Key": testKey,
             },

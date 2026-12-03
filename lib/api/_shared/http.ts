@@ -16,6 +16,7 @@ export const KILO_KEY_ENV_NAMES = [
   "KILO_GATEWAY_KEY_4",
   "KILO_GATEWAY_KEY_5",
   "KILO_GATEWAY_KEY_6",
+  "KILO_GATEWAY_KEY_7",
   "KILO_GATEWAY_KEY",
 ] as const;
 

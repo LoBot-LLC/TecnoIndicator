@@ -17,8 +17,8 @@ import {
   type RegionProfile,
 } from "@/lib/model";
 
-/** The five continents accepted by the regional APIs (never `"global"`). */
-export const CONTINENT_IDS = ["asia", "europe", "africa", "americas", "oceania"] as const;
+/** The continents accepted by the regional APIs, plus `"global"`. */
+export const CONTINENT_IDS = ["global", "asia", "europe", "africa", "americas", "oceania"] as const;
 
 export type ContinentId = (typeof CONTINENT_IDS)[number];
 
@@ -43,8 +43,8 @@ const isContinentId = (value: string): value is ContinentId =>
  * Normalise a Next.js route param into a supported continent.
  *
  * Next.js may hand back `string | string[] | undefined` depending on the catch
- * shape of the segment. `"global"` (and anything else) resolves to `null`,
- * which the page treats as an invalid route and refuses to fetch.
+ * shape of the segment. `"global"` is now accepted; anything else resolves to
+ * `null`, which the page treats as an invalid route and refuses to fetch.
  */
 export function resolveContinentId(
   value: string | string[] | undefined,

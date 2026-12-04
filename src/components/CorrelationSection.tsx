@@ -49,7 +49,7 @@ function factorPool(props: CorrelationSectionProps): Factor[] {
 }
 
 export default function CorrelationSection(props: CorrelationSectionProps) {
-  const { horizon, region, onRegion } = props;
+  const { horizon, region } = props;
   const router = useRouter();
   const prices = props.prices ?? DEFAULT_PRICES;
   const { t } = useLanguage();
@@ -93,18 +93,13 @@ export default function CorrelationSection(props: CorrelationSectionProps) {
     );
   }, [selectedFactor, prices, horizon]);
 
-  const scrollToRegions = (r: RegionId) => {
-    onRegion(r);
-    document.getElementById("regions")?.scrollIntoView({ behavior: "smooth" });
-  };
-
-  // `/region/global` is rejected by the regional APIs. When the matrix is in
-  // global scope, navigate to a continent the clicked factor actually names,
-  // falling back to the top-ranked evaluation region.
-  const detailRegionFor = (factor: Factor): RegionId =>
-    region !== "global"
-      ? region
-      : (factor.regions?.find((r) => r !== "global") ?? EVAL_REGIONS[0].id);
+/** Navigation target for a correlation cell:
+   *  - single-click: select the factor (no navigation)
+   *  - double-click: open the region detail page for the factor's region
+   *    (global scope → /region/global; otherwise stay in the same continent)
+   */
+  const navigateFactor = (): string =>
+    region !== "global" ? `/region/${region}` : `/region/global`;
 
   return (
     <section id="correlations" className="relative scroll-mt-20 border-t border-line py-16 sm:py-20">
@@ -166,10 +161,8 @@ export default function CorrelationSection(props: CorrelationSectionProps) {
                           <div key={c.id} role="gridcell" className="min-w-0 px-2 py-1.5 text-center">
                             <button
                               type="button"
-                              onClick={() => {
-                                setSelectedId(f.id);
-                                router.push(`/region/${detailRegionFor(f)}`);
-                              }}
+                              onClick={() => setSelectedId(f.id)}
+                              onDoubleClick={() => router.push(navigateFactor())}
                               aria-label={t("correlation.cellAria", { factor: f.name, commodity: c.short, r: formatR(r) })}
                               aria-pressed={active}
                               className={`w-full rounded-lg px-2 py-1.5 font-display text-xs font-bold tabular-nums transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60 ${
@@ -207,7 +200,7 @@ export default function CorrelationSection(props: CorrelationSectionProps) {
                       <button
                         key={d.regionId}
                         type="button"
-                        onClick={() => scrollToRegions(d.regionId)}
+                        onClick={() => router.push(`/region/${d.regionId}`)}
                         aria-label={t("correlation.regionAria", { region: meta?.name ?? d.regionId, r: formatR(d.r) })}
                         className="group flex w-full items-center gap-3 rounded-xl border border-line bg-base/40 px-3 py-2 text-left transition-all hover:border-teal-400/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60"
                       >

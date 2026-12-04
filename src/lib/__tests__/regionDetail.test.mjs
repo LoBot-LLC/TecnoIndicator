@@ -45,8 +45,11 @@ describe("resolveContinentId", () => {
     assert.strictEqual(resolveContinentId(["europe", "asia"]), "europe");
   });
 
-  it("rejects global, unknown, empty and undefined params", () => {
-    assert.strictEqual(resolveContinentId("global"), null);
+  it("accepts 'global' as a supported id", () => {
+    assert.strictEqual(resolveContinentId("global"), "global");
+  });
+
+  it("rejects unknown, empty and undefined params", () => {
     assert.strictEqual(resolveContinentId("mars"), null);
     assert.strictEqual(resolveContinentId(""), null);
     assert.strictEqual(resolveContinentId([]), null);

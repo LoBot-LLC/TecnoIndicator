@@ -243,12 +243,7 @@ export default function RegionDetailPage() {
               ),
           // Global forecast endpoint with region=global
           regionId === "global"
-            ? fetchJson(
-                withLang(
-                  `${regionUrl("/api/forecast", language)}&region=global`,
-                  controller.signal,
-                ),
-              )
+            ? fetchJson(withLang("/api/forecast?region=global", language), controller.signal)
             : fetchJson(
                 withLang(regionUrl("/api/regional-forecast", regionId as ContinentId), language),
                 controller.signal,

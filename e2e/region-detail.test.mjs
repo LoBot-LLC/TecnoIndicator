@@ -5,8 +5,8 @@
  *   - /region/africa?lang=en renders the requested region (not the "Global Average"
  *     fallback), factors, analytics, a forecast chart, and real PNG/CSV/Markdown
  *     downloads.
- *   - /region/global?lang=en renders the invalid-region error and makes no
- *     /api/regional-* requests.
+ *   - /region/global?lang=en fetches global scope data from /api/dynamic-factors,
+ *     /api/analytics, and /api/forecast?region=global (no /api/regional-* requests).
  *
  * HOW TO RUN
  *   1. Start the app on port 3100 from the repository root:
@@ -370,7 +370,7 @@ test(
 );
 
 test(
-  "invalid global region shows the error state without regional API calls",
+  "global region fetches global scope data without regional API calls",
   { timeout: 120_000 },
   async (t) => {
     const { context, page } = await newPage();
@@ -388,13 +388,16 @@ test(
       timeout: NAV_TIMEOUT,
     });
 
+    // Global scope should NOT render the invalid-region error.
     const error = byTestId(page, "region-error");
-    await error.waitFor({ state: "visible", timeout: NAV_TIMEOUT });
-    assert.ok(((await error.textContent()) ?? "").trim().length > 0, "region-error is empty");
+    const errorCount = await error.count();
+    assert.equal(errorCount, 0, "global scope should not render the region-error element");
+
+    // No regional API calls should be made for global scope.
     assert.deepEqual(
       regionalRequests,
       [],
-      `invalid region must not call regional APIs, saw: ${regionalRequests.join(", ")}`,
+      `global region must not call regional APIs, saw: ${regionalRequests.join(", ")}`,
     );
   },
 );

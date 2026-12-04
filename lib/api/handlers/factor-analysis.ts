@@ -794,17 +794,23 @@ function truncateToSentenceBoundary(text: string, maxLen: number = 400): string 
 }
 
 /**
- * Filters out deterministic static fallback factors from a factor array.
+ * Filters out deterministic static fallback factors from a mixed factor array.
  * These are generated when the model cannot produce valid output and are
  * marked with a distinctive prefix ("static fallback factor maintained...").
- * Returns a new array containing only non-fallback factors.
+ *
+ * A live-curated window may carry stale static fallbacks alongside real
+ * factors; those should be dropped. When the array contains *only* static
+ * fallbacks, however, dropping them would return an empty list and leave the
+ * Factors UI blank during an outage. In that case the fallbacks are the last
+ * usable data, so keep them.
  */
 export function filterStaticFallbacks(factors: Factor[]): Factor[] {
-  return factors.filter((f) => {
+  const filtered = factors.filter((f) => {
     const trimmed = (f?.explanation ?? "").trim();
     if (/^static\s+/i.test(trimmed) && /fallback factor maintained/i.test(trimmed)) return false;
     return true;
   });
+  return filtered.length > 0 ? filtered : factors;
 }
 
 /**
@@ -879,12 +885,23 @@ export async function validateAndRepairWindow(
   }
 
   // Factors that passed quality initially
+  const staticFallbackOnly =
+    filtered.length > 0 &&
+    filtered.every(
+      (f) => validateExplanationQuality(f.explanation).reason === "static fallback text",
+    );
   for (const f of filtered) {
     const quality = validateExplanationQuality(f.explanation);
     if (quality.ok) {
       repaired.push(f);
     } else if (quality.reason === "static fallback text") {
-      console.warn(`validateAndRepairWindow: removing static fallback factor "${f.name}"`);
+      if (staticFallbackOnly) {
+        // Live curation produced nothing. These deterministic fallbacks are the
+        // last usable data; returning an empty list would blank the Factors UI.
+        repaired.push(f);
+      } else {
+        console.warn(`validateAndRepairWindow: removing static fallback factor "${f.name}"`);
+      }
     }
   }
 

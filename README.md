@@ -35,10 +35,10 @@ A commodity price forecasting web application for **oil**, **electricity**, and 
   - Horizon-aware highlighting (longer forecasts emphasize structural drivers)
 - **Regional Intelligence** — The same 8-factor grid scoped to a region, with the same grounding prices and full clickable source URLs on every card.
 - **Per-Continent AI Factors (max 8 per continent)** — For each continent (asia, europe, africa, americas, oceania) the "AI Factors" grid runs a **geo-targeted TinyFish search** (`location` country code bias + region-tailored `purpose` + region-relevant `include_domains` from `REGION_SEARCH_META`), then **filters candidate URLs for continent relevance** (`isContinentRelevant` → `filterContinentRelevant`, applied before scraping and before Kilo — with an unfiltered fallback when nothing matches), so **Kilo Gateway derives every reason only from those continent-relevant URLs**, and the section displays **at most 8 dynamic reasons per continent** (server cap via `toFactorsPayload` → `FACTOR_COUNT = 8`; display cap `MAX_AI_FACTORS = 8` in `RegionalEvaluation.tsx` and `app/region/[regionId]/page.tsx`).
-- **Correlation Matrix** — Pearson-r heatmap of factors × commodities (see [Correlation Matrix](#-correlation-matrix)). Click a factor for its per-region correlation breakdown with region click-through; `null` when a factor has no exposure or zero variance.
-- **Export Options** — Download the chart as PNG or the forecast table as CSV or Markdown (`.md`). In **Regional Intelligence**, select a region then open the **Export region** menu to download that region as a CSV table or a Markdown (`.md`) report.
+- **Correlation Matrix** — Pearson-r heatmap of factors × commodities (see [Correlation Matrix](#-correlation-matrix)). Click a factor cell to open that continent's detail page (`/region/<continent>`, never `/region/global`); `null` appears when a factor has no exposure or zero variance.
+- **Export Options** — Download the global chart as PNG or the forecast table as CSV or Markdown (`.md`). In **Regional Intelligence**, select a region then open the **Export region** menu to download that region as a CSV table or a Markdown (`.md`) report. The region detail page exports from its loaded data: the Chart.js canvas as PNG, the 11-year series as CSV, and a Markdown report with the series table plus regional factors.
 - **View all global continents** — One click to explore data for all continents: the Americas, Europe, Asia, Africa, Oceania.
-- **Interactive Drill-Down by Region** — Click a factor cell in the Correlation Matrix or a region card in Regional Intelligence to navigate to a dedicated region detail page (`/region/[regionId]`) showing region-specific factors, regional analytics indices (fuel levy, electricity tariff, water scarcity), a region-only forecast chart (Chart.js), and PNG / CSV / Markdown export options.
+- **Interactive Drill-Down by Region** — Click a factor cell in the Correlation Matrix or a region card in Regional Intelligence to navigate to a dedicated region detail page (`/region/[regionId]`). The page resolves the route param with `useParams`, populates **Factors**, **Analytics**, and the **Region Forecast Chart** from the unwrapped `/api/regional-factors`, `/api/regional-analytics`, and `/api/regional-forecast` payloads, and enables PNG / CSV / Markdown exports once the series has loaded. Invalid or `global` regions show a localized error instead of falling back to "Global Average".
 - **Technical Transparency** — Collapsible "Show underlying assumptions" section.
 - **Theming / Color theme** — Light / Dark / System modes, switchable from the Settings menu. The choice is persisted in `localStorage` under `tecno.theme`; "System" follows `prefers-color-scheme`. The theme is applied via a `.dark` class on `<html>` plus an inline pre-hydration script in `app/layout.tsx` (no flash of the wrong theme), with Tailwind v4 dark mode wired through `@custom-variant dark (&:where(.dark, .dark *))` in `app/globals.css`.
 - **Production Polish**
@@ -140,19 +140,28 @@ npm start       # next start
 | `npm run build` | Build for production (`next build`) |
 | `npm start` | Serve the production build (`next start`) |
 | `npm run typecheck` | Run `tsc --noEmit` for strict type checking |
+| `npm test` | Run the unit suite with `tsx --test` (handlers, shared utilities, `src/lib`) |
+| `npm run test:e2e` | Run the Playwright E2E tests in `e2e/` with `node --test` |
 
 ### Tests
 
-Pure-logic tests run with `tsx`:
+Unit tests run on Node's built-in test runner via `tsx`:
 
 ```bash
-npx tsx --test src/lib/__tests__/correlation.test.mjs
-npx tsx --test lib/api/handlers/__tests__/language.test.mjs
-npx tsx --test lib/api/handlers/__tests__/forecast.test.mjs
-npx tsx --test lib/api/handlers/__tests__/alerts.test.mjs
-npx tsx --test lib/api/_shared/__tests__/regions.test.mjs
-npx tsx --test lib/api/handlers/__tests__/regionalFactors.test.mjs
+npm test
 ```
+
+The command expands to `tsx --test lib/api/handlers/__tests__/*.test.mjs lib/api/_shared/__tests__/*.test.mjs src/lib/__tests__/*.test.mjs`.
+
+End-to-end tests use Playwright's programmatic Chromium API and live in `e2e/`. Start the app (the tests default to `http://localhost:3100`; override with `BASE_URL`), install Chromium once, then run them:
+
+```bash
+npx playwright install chromium
+npm run dev -- -p 3100          # in another terminal
+npm run test:e2e
+```
+
+`npm run test:e2e` expands to `node --test e2e/*.test.mjs`. It covers the region detail route: a valid continent renders its factors, analytics, and forecast chart with working PNG/CSV/Markdown downloads, while `/region/global` renders the invalid-region error without calling the regional APIs.
 
 ### API endpoints
 
@@ -521,7 +530,7 @@ The **Correlation Matrix** quantifies how strongly each price factor drives each
 
 The UI renders a **heatmap grid (factors × commodities)**:
 
-- Click a factor cell/row to open its **per-region correlation breakdown**.
+- Click a factor cell to open that continent's **region detail page** (the matrix picks a continent the factor names, never `/region/global`).
 - Each region row supports **region click-through** (jumps to that region's intelligence view).
 - A cell is **`null`** (shown as neutral/empty) when the factor has no exposure to the commodity (`drift` missing/zero) or either series has zero variance.
 
@@ -610,6 +619,7 @@ Users can create alerts that fire when a commodity price **rises above** or **dr
 - **TypeScript 5.9.3** (`@types/node` 22.19.17, `@types/react` 19.2.7, `@types/react-dom` 19.2.3) — Static type checking across the entire codebase
 - **Tailwind CSS 4.1.17** (`tailwindcss` + `@tailwindcss/postcss`) — Utility-first styling; dark mode via `@custom-variant dark` (`.dark` class strategy)
 - **Chart.js 4.5.1** — Interactive data visualization (used directly, no React wrapper); mobile pinch-to-zoom, horizontal pan across the 10-year horizon, and tap-to-show-tooltip implemented as a self-contained plugin in `src/components/ForecastTool.tsx` — no external zoom dependency required
+- **Region Detail** (`app/region/[regionId]/page.tsx`) — Next.js 16 client route that resolves the route param with `useParams` (never a `regionId` prop) and validates it against the five continents; reads the unwrapped `/api/regional-factors`, `/api/regional-analytics`, and `/api/regional-forecast` payloads; renders a three-commodity (oil/electricity/water) Chart.js bar chart whose `beforeDraw` plugin paints the panel background so PNG exports are opaque; and builds CSV/Markdown exports from the loaded 11-year series. Unknown or `global` segments render a localized invalid-region state without calling the regional APIs. If live factor curation is unavailable, the deterministic static fallbacks are kept (rather than filtered to an empty list) so the Factors section never blanks during an outage.
 - **lucide-react 1.45.0** — Clean, consistent icon system
 - **clsx 2.1.1** + **tailwind-merge 3.4.0** — Conditional className utilities
 - **flags 4.3.1** — Feature flag / feature gating support
@@ -632,6 +642,7 @@ Users can create alerts that fire when a commodity price **rises above** or **dr
 ### Data & Models (`src/lib/`)
 - **Forecast Engine** (`model.ts`) — Client-side forecast computations, `FACTORS` / `REGIONAL_FACTORS` static fallbacks, commodity types, and scenario math
 - **Correlation Math** (`correlation.ts`) — **NEW** Pearson-r factor↔commodity series correlation (see [Correlation Matrix](#-correlation-matrix))
+- **Region Detail Helpers** (`regionDetail.ts`) — Pure continent resolution (`resolveContinentId`), forecast→evaluation conversion, RFC 4180 CSV builder, and GFM forecast table builder used by the region route and its unit tests
 - **Currency & Unit Conversion** (`currencies.ts`, `units.ts`) — Multi-currency support with real-time formatting
 - **Markdown Report Generator** (`markdown.ts`) — Export forecasts as `.md` reports
 
@@ -644,8 +655,10 @@ Users can create alerts that fire when a commodity price **rises above** or **dr
 
 ### Development & Build Tooling
 - **TypeScript Compiler (`tsc`)** — Strict type checking (`npm run typecheck` / `npm run build`)
+- **tsx 4.23** (`tsx` dev dependency) — Runs the TypeScript-aware `.mjs` unit tests through Node's built-in test runner (`npm test`)
+- **Node.js built-in test runner** — `node --test` backs both the `tsx --test` unit suite and the `node --test e2e/*.test.mjs` E2E command
+- **Playwright 1.64.0** — Programmatic Chromium end-to-end tests in `e2e/` (`npm run test:e2e`) covering region detail rendering and PNG/CSV/Markdown downloads
 - **PostCSS** — Tailwind CSS 4 processing pipeline
-- **Playwright 1.64.0** — End-to-end testing (`playwright` dev dependency)
 - **dotenv 18.0.7** — Local environment loading
 - **@vercel/sandbox 3.7.0** — Used in the standalone `sandbox-quickstart/` dev environment
 
@@ -687,17 +700,17 @@ All tables already use `overflow-x-auto` wrappers and remain scrollable rather t
 ├── app/                                  # Next.js App Router (frontend + API)
 │   ├── api/                             # API route handlers (serverless functions)
 │   │   ├── ai-forecast/route.ts         # 11-year global forecast band
+│   │   ├── alerts/                      # Price threshold alerts
+│   │   │   ├── route.ts                 # CRUD for alerts + recent events (anonymous user_key, Supabase)
+│   │   │   └── evaluate/route.ts        # Evaluate a user's active alerts against current forecasts
 │   │   ├── analytics/route.ts           # Global fuel/electricity/water indices
 │   │   ├── cron/
 │   │   │   ├── curate-factors/route.ts  # Nightly AI factor re-curation (Vercel cron)
 │   │   │   └── evaluate-alerts/route.ts # Daily alert evaluation cron
-│   │   ├── alerts/                       # Price threshold alerts
-│   │   │   ├── route.ts                  # CRUD for alerts + recent events (anonymous user_key, Supabase)
-│   │   │   └── evaluate/route.ts         # Evaluate a user's active alerts against current forecasts
 │   │   ├── dynamic-factors/route.ts     # 8 curated global price factors
 │   │   ├── forecast/route.ts            # Public dashboard/BI forecast envelope (CORS/ETag/cache)
 │   │   ├── health/route.ts              # Gateway/key/cache status
-│   │   ├── prices/route.ts              # Live commodity spot prices via TinyFish search + batch scrape (ttl:0 for live fetches, maxDuration 120s)
+│   │   ├── prices/route.ts              # Live commodity spot prices via TinyFish search + batch scrape
 │   │   ├── rates/route.ts               # Exchange rates for currency conversion
 │   │   ├── regional-analytics/route.ts  # Regional fuel/electricity/water indices
 │   │   ├── regional-factors/route.ts    # 8 curated factors for a region
@@ -707,68 +720,66 @@ All tables already use `overflow-x-auto` wrappers and remain scrollable rather t
 │   ├── globals.css                      # Global styles + Tailwind CSS 4 imports + @custom-variant dark
 │   ├── layout.tsx                       # Root layout (providers, fonts, metadata, inline theme pre-hydration script)
 │   ├── page.tsx                         # Main single-page application entry
-│   ├── region/[regionId]/page.tsx       # Region detail page — factors, regional analytics, region-only forecast chart, PNG/CSV/Markdown export
+│   ├── region/[regionId]/page.tsx       # Region detail page — useParams resolution, factors, analytics, forecast chart, PNG/CSV/Markdown exports
 │   ├── robots.ts                        # robots.txt generation
 │   └── sitemap.ts                       # sitemap.xml generation
 │
-├── docs/                                 # Implementation plans
-│   └── superpowers/
-│       └── plans/
-│           └── 2026-12-03-continent-ai-factors.md  # Continent-scoped AI Factors implementation plan
+├── e2e/                                  # Playwright end-to-end tests
+│   └── region-detail.test.mjs           # Region detail rendering + PNG/CSV/Markdown downloads + invalid-region guard
 ├── lib/                                  # Backend API implementation layer
-│   └── api/
-│       ├── handlers/                    # Endpoint business logic
-│       │   ├── __tests__/
-│       │   │   ├── alerts.test.mjs      # Alerts handler unit tests
-│       │   │   ├── forecast.test.mjs    # Forecast envelope unit tests
-│       │   │   ├── language.test.mjs    # `lang` parsing and translation tests
-│       │   │   └── regionalFactors.test.mjs # Continent-relevance curation + 8-factor payload-cap tests
-│       │   ├── ai-forecast.ts           # Forecast band generation
-│       │   ├── alerts.ts                # Price threshold alerts: CRUD + evaluation + email/in-app delivery
-│       │   ├── analytics.ts             # Global indices computation
-│       │   ├── cron-curate-factors.ts   # Nightly curation job
-│       │   ├── dynamic-factors.ts       # Global factor curation
-│       │   ├── factor-analysis.ts       # Factor curation pipeline (TinyFish → Kilo → grounding → cache), including `sanitizeExplanation`, `sanitizeFactorTitle`, `deriveFactorNameFromExplanation`, `validateExplanationQuality`, `validateAndRepairWindow`, and deterministic fallback builders (`buildFactorsFromCandidates`, `clauseQualityCheck`)
-│       │   ├── forecast.ts                # Public /api/forecast envelope (bands/factors/sources/meta, CSV, ETag)
-│       │   ├── health.ts                # Health check implementation
-│       │   ├── prices.ts                # Live prices: TinyFish search + batch scrape (ttl:0, markdown format) + Kilo extraction + fallbacks
-│       │   ├── regional-analytics.ts    # Regional indices computation
-│       │   ├── regional-factors.ts      # Regional factor curation
-│       │   ├── regional-forecast.ts     # Regional forecast generation
-│       │   └── solutions.ts             # AI solution generation
-│       └── _shared/                     # Cross-cutting utilities
-│           ├── __tests__/
-│           │   └── regions.test.mjs     # Region search metadata + continent-relevance tests
-│           ├── cache.ts                 # In-memory + optional Redis cache with TTLs
-│           ├── deterministicAnalytics.ts# Fuel/grid/water math + getScopePriceDefaults
-│           ├── http.ts                  # Constants, key utilities, shared HTTP helpers
-│           ├── kiloRouter.ts            # Kilo Gateway model routing; keys loaded from env and always active
-│           ├── language.ts              # `lang` parsing (en|es|vi, default en) from query/body
-│           ├── redis.ts                 # Upstash Redis client (optional)
-│           ├── regions.ts               # Region definitions & metadata
-│           ├── textUtils.ts             # Word/sentence-boundary truncation utilities
-│           ├── translate.ts             # Best-effort Kilo Gateway translation of web-searched content (cached)
-│           ├── tinyfishRouter.ts        # TinyFish search (+ include_domains) + single/batch scrape routing; keys loaded from env and always active
-│           ├── types.ts                 # Shared TypeScript interfaces
-│           ├── userActivity.ts          # Active-user tracking by public IP (TTL cache)
-│           └── validation.ts            # Request validation helpers
+│   ├── api/
+│   │   ├── handlers/                    # Endpoint business logic
+│   │   │   ├── __tests__/
+│   │   │   │   ├── alerts.test.mjs      # Alerts handler unit tests
+│   │   │   │   ├── forecast.test.mjs    # Forecast envelope unit tests
+│   │   │   │   ├── language.test.mjs    # `lang` parsing and translation tests
+│   │   │   │   └── regionalFactors.test.mjs # Continent-relevance curation + 8-factor payload-cap tests
+│   │   │   ├── ai-forecast.ts           # Forecast band generation
+│   │   │   ├── alerts.ts                # Price threshold alerts: CRUD + evaluation + in-app delivery
+│   │   │   ├── analytics.ts             # Global indices computation
+│   │   │   ├── cron-curate-factors.ts   # Nightly curation job
+│   │   │   ├── dynamic-factors.ts       # Global factor curation
+│   │   │   ├── factor-analysis.ts       # Factor curation pipeline (TinyFish → Kilo → grounding → cache)
+│   │   │   ├── forecast.ts              # Public /api/forecast envelope (bands/factors/sources/meta, CSV, ETag)
+│   │   │   ├── health.ts                # Health check implementation
+│   │   │   ├── prices.ts                # Live prices: TinyFish search + batch scrape + Kilo extraction + fallbacks
+│   │   │   ├── regional-analytics.ts    # Regional indices computation
+│   │   │   ├── regional-factors.ts      # Regional factor curation
+│   │   │   ├── regional-forecast.ts     # Regional forecast generation
+│   │   │   └── solutions.ts             # AI solution generation
+│   │   └── _shared/                     # Cross-cutting utilities
+│   │       ├── __tests__/
+│   │       │   └── regions.test.mjs     # Region search metadata + continent-relevance tests
+│   │       ├── cache.ts                 # In-memory + optional Redis cache with TTLs
+│   │       ├── deterministicAnalytics.ts# Fuel/grid/water math + getScopePriceDefaults
+│   │       ├── http.ts                  # Constants, key utilities, shared HTTP helpers
+│   │       ├── kiloRouter.ts            # Kilo Gateway model routing; keys loaded from env and always active
+│   │       ├── language.ts              # `lang` parsing (en|es|vi, default en) from query/body
+│   │       ├── redis.ts                 # Upstash Redis client (optional)
+│   │       ├── regions.ts               # Region definitions & metadata
+│   │       ├── textUtils.ts             # Word/sentence-boundary truncation utilities
+│   │       ├── tinyfishRouter.ts        # TinyFish search (+ include_domains) + single/batch scrape routing
+│   │       ├── translate.ts             # Best-effort Kilo Gateway translation of web-searched content (cached)
+│   │       ├── types.ts                 # Shared TypeScript interfaces
+│   │       ├── userActivity.ts          # Active-user tracking by public IP (TTL cache)
+│   │       └── validation.ts            # Request validation helpers
 │
-├── lib/supabase/                           # Supabase client factories
-│   ├── server.ts                           # Server-side client (@supabase/ssr createServerClient)
-│   └── client.ts                           # Browser client (@supabase/supabase-js createClient)
+│   └── supabase/                         # Supabase client factories
+│       ├── client.ts                         # Browser client (@supabase/supabase-js createClient)
+│       └── server.ts                         # Server-side client (@supabase/ssr createServerClient)
 │
 ├── supabase/
-│   └── schema.sql                          # price_alerts / alert_events tables + RLS policies (run in Supabase SQL Editor)
+│   └── schema.sql                        # price_alerts / alert_events tables + RLS policies (run in Supabase SQL Editor)
 │
 ├── src/                                  # Frontend source code
 │   ├── components/                      # React UI components
-│   │   ├── AboutSection.tsx             # Project description & mission — includes "Web-grounded factor correlation" and "Reason–price correlation" methodology cards
+│   │   ├── AboutSection.tsx             # Project description & mission — includes correlation methodology cards
 │   │   ├── AlertsPanel.tsx              # Price threshold alerts panel: create/manage alerts, notifications, setup notice
-│   │   ├── CorrelationSection.tsx       # NEW factor×commodity correlation heatmap + per-region breakdown
+│   │   ├── CorrelationSection.tsx       # Factor×commodity correlation heatmap + per-region breakdown + continent-safe click-through
 │   │   ├── CurrencySelector.tsx         # Multi-currency picker
 │   │   ├── FactorsSection.tsx           # 8 dynamic factors grid
 │   │   ├── Footer.tsx                   # Site footer
-│   │   ├── ForecastTool.tsx             # Main prediction UI (slider, cards, chart, table); includes self-contained Chart.js mobile touch plugin (pinch-to-zoom, horizontal pan, tap-to-tooltip)
+│   │   ├── ForecastTool.tsx             # Main prediction UI (slider, cards, chart, table) + Chart.js mobile touch plugin
 │   │   ├── Hero.tsx                     # Landing hero with CTA
 │   │   ├── icons.tsx                    # Custom SVG icon components
 │   │   ├── Logo.tsx                     # Brand logo
@@ -786,7 +797,7 @@ All tables already use `overflow-x-auto` wrappers and remain scrollable rather t
 │   │   ├── ThemeContext.tsx             # Light/dark/system color theme (persisted to localStorage `tecno.theme`)
 │   │   └── UnitContext.tsx              # Unit system (metric/imperial)
 │   ├── hook/                            # Custom React hooks
-│   │   ├── useAlerts.ts                  # Alerts panel state: CRUD, evaluation polling, notifications
+│   │   ├── useAlerts.ts                 # Alerts panel state: CRUD, evaluation polling, notifications
 │   │   ├── useFlash.ts                  # Toast/flash notifications
 │   │   └── useLiveMarket.ts             # Live market data polling
 │   ├── i18n/                            # Client i18n (English, Español, Tiếng Việt)
@@ -795,16 +806,18 @@ All tables already use `overflow-x-auto` wrappers and remain scrollable rather t
 │   │   ├── regionText.ts                # localizeRegion — translated region names, blurbs and drivers
 │   │   └── withLang.ts                  # Appends `lang=` to API URLs
 │   ├── lib/                             # Frontend business logic
+│   │   ├── __tests__/                   # Pure-logic unit tests (run via `tsx --test`)
+│   │   │   ├── correlation.test.mjs     # Pearson-r, drift derivation, matrix computation
+│   │   │   └── regionDetail.test.mjs    # Continent resolution, evaluation conversion, CSV/Markdown builders
+│   │   ├── alerts/                      # Alerts client helpers
+│   │   │   └── userKey.ts               # Anonymous user_key generation/persistence (localStorage `tecno.user_key`)
+│   │   ├── correlation.ts               # Pearson-r series builders + matrix computation
 │   │   ├── currencies.ts                # Currency codes, symbols, formatting
-│   │   ├── correlation.ts               # Pearson-r series builders + matrix computation (derivedDrift fix for TinyFish factors)
-│   │   ├── __tests__/                   # Correlation matrix pure-logic tests (14 tests, 6 suites; run via `npx tsx`)
-│   │   │   └── correlation.test.mjs
 │   │   ├── events.ts                    # Event bus for cross-component comms
 │   │   ├── fonts.ts                     # Font definitions & loading
 │   │   ├── markdown.ts                  # Markdown report generation
 │   │   ├── model.ts                     # Forecast engine + static FACTORS/REGIONAL_FACTORS
-│   │   ├── alerts/                      # Alerts client helpers
-│   │   │   └── userKey.ts               # Anonymous user_key generation/persistence (localStorage `tecno.user_key`)
+│   │   ├── regionDetail.ts              # Pure region-detail helpers: resolveContinentId, forecastToEvaluation, CSV/Markdown builders
 │   │   ├── truncate.ts                  # Sentence-boundary truncation helper (truncateAtSentence)
 │   │   └── units.ts                     # Unit conversion & display
 │   └── utils/                           # Shared frontend utilities
@@ -838,7 +851,6 @@ All tables already use `overflow-x-auto` wrappers and remain scrollable rather t
 ├── postcss.config.mjs                   # PostCSS + Tailwind CSS 4 config
 ├── README.md                            # This file
 ├── tsconfig.json                        # TypeScript configuration
-├── tsconfig.tsbuildinfo                 # TypeScript incremental build info
 └── vercel.json                          # Vercel deployment config (crons, headers)
 ```
 

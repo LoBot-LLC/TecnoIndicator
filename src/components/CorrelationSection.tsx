@@ -98,6 +98,14 @@ export default function CorrelationSection(props: CorrelationSectionProps) {
     document.getElementById("regions")?.scrollIntoView({ behavior: "smooth" });
   };
 
+  // `/region/global` is rejected by the regional APIs. When the matrix is in
+  // global scope, navigate to a continent the clicked factor actually names,
+  // falling back to the top-ranked evaluation region.
+  const detailRegionFor = (factor: Factor): RegionId =>
+    region !== "global"
+      ? region
+      : (factor.regions?.find((r) => r !== "global") ?? EVAL_REGIONS[0].id);
+
   return (
     <section id="correlations" className="relative scroll-mt-20 border-t border-line py-16 sm:py-20">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
@@ -160,7 +168,7 @@ export default function CorrelationSection(props: CorrelationSectionProps) {
                               type="button"
                               onClick={() => {
                                 setSelectedId(f.id);
-                                router.push(`/region/${region}`);
+                                router.push(`/region/${detailRegionFor(f)}`);
                               }}
                               aria-label={t("correlation.cellAria", { factor: f.name, commodity: c.short, r: formatR(r) })}
                               aria-pressed={active}

@@ -7,7 +7,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test lib/api/handlers/__tests__/*.test.mjs lib/api/_shared/__tests__/*.test.mjs src/lib/__tests__/*.test.mjs",
+    "test:e2e": "node --test e2e/*.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -32,6 +34,7 @@
     "@types/react-dom": "19.2.3",
     "playwright": "^1.64.0",
     "tailwindcss": "4.1.17",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.3"
   }
 }

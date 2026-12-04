@@ -49,7 +49,7 @@ function factorPool(props: CorrelationSectionProps): Factor[] {
 }
 
 export default function CorrelationSection(props: CorrelationSectionProps) {
-  const { horizon, region, onRegion } = props;
+  const { horizon, region } = props;
   const router = useRouter();
   const prices = props.prices ?? DEFAULT_PRICES;
   const { t } = useLanguage();
@@ -78,25 +78,30 @@ export default function CorrelationSection(props: CorrelationSectionProps) {
     matrix.find((c) => c.factorId === factorId && c.commodity === commodity);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedCommodity, setSelectedCommodity] = useState<CommodityId | null>(null);
   const selectedFactor: Factor | undefined =
     topFactors.find((f) => f.id === selectedId) ?? topFactors[0];
 
+  const detailCommodity = selectedCommodity ?? selectedFactor.commodities[0] ?? "oil";
+
   const detail = useMemo(() => {
     if (!selectedFactor) return [];
-    const comm = selectedFactor.commodities[0] ?? "oil";
     return computeFactorRegionCorrelation(
       selectedFactor,
       EVAL_REGIONS.map((r) => r.id),
-      comm,
+      detailCommodity,
       prices,
       Math.max(horizon, 2),
     );
-  }, [selectedFactor, prices, horizon]);
+  }, [selectedFactor, detailCommodity, prices, horizon]);
 
-  const scrollToRegions = (r: RegionId) => {
-    onRegion(r);
-    document.getElementById("regions")?.scrollIntoView({ behavior: "smooth" });
-  };
+/** Navigation target for a correlation cell:
+   *  - single-click: select the factor (no navigation)
+   *  - double-click: open the region detail page for the factor's region
+   *    (global scope → /region/global; otherwise stay in the same continent)
+   */
+  const navigateFactor = (): string =>
+    region !== "global" ? `/region/${region}` : `/region/global`;
 
   return (
     <section id="correlations" className="relative scroll-mt-20 border-t border-line py-16 sm:py-20">
@@ -159,9 +164,10 @@ export default function CorrelationSection(props: CorrelationSectionProps) {
                             <button
                               type="button"
                               onClick={() => {
-                                setSelectedId(f.id);
-                                router.push(`/region/${region}`);
-                              }}
+                              setSelectedId(f.id);
+                              setSelectedCommodity(c.id);
+                            }}
+                              onDoubleClick={() => router.push(navigateFactor())}
                               aria-label={t("correlation.cellAria", { factor: f.name, commodity: c.short, r: formatR(r) })}
                               aria-pressed={active}
                               className={`w-full rounded-lg px-2 py-1.5 font-display text-xs font-bold tabular-nums transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60 ${
@@ -188,7 +194,7 @@ export default function CorrelationSection(props: CorrelationSectionProps) {
                 <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
                   {t("correlation.detailTitle", { factor: selectedFactor.name })}
                   <span className="ml-2 text-xs font-normal text-slate-500">
-                    {t("correlation.vs", { commodity: (selectedFactor.commodities[0] ?? "oil").toUpperCase() })}
+                    {t("correlation.vs", { commodity: detailCommodity.toUpperCase() })}
                   </span>
                 </h3>
                 <div className="mt-4 space-y-2">
@@ -199,7 +205,7 @@ export default function CorrelationSection(props: CorrelationSectionProps) {
                       <button
                         key={d.regionId}
                         type="button"
-                        onClick={() => scrollToRegions(d.regionId)}
+                        onClick={() => router.push(`/region/${d.regionId}`)}
                         aria-label={t("correlation.regionAria", { region: meta?.name ?? d.regionId, r: formatR(d.r) })}
                         className="group flex w-full items-center gap-3 rounded-xl border border-line bg-base/40 px-3 py-2 text-left transition-all hover:border-teal-400/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60"
                       >

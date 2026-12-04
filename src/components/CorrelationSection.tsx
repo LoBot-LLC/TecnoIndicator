@@ -78,20 +78,22 @@ export default function CorrelationSection(props: CorrelationSectionProps) {
     matrix.find((c) => c.factorId === factorId && c.commodity === commodity);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedCommodity, setSelectedCommodity] = useState<CommodityId | null>(null);
   const selectedFactor: Factor | undefined =
     topFactors.find((f) => f.id === selectedId) ?? topFactors[0];
 
+  const detailCommodity = selectedCommodity ?? selectedFactor.commodities[0] ?? "oil";
+
   const detail = useMemo(() => {
     if (!selectedFactor) return [];
-    const comm = selectedFactor.commodities[0] ?? "oil";
     return computeFactorRegionCorrelation(
       selectedFactor,
       EVAL_REGIONS.map((r) => r.id),
-      comm,
+      detailCommodity,
       prices,
       Math.max(horizon, 2),
     );
-  }, [selectedFactor, prices, horizon]);
+  }, [selectedFactor, detailCommodity, prices, horizon]);
 
 /** Navigation target for a correlation cell:
    *  - single-click: select the factor (no navigation)
@@ -161,7 +163,10 @@ export default function CorrelationSection(props: CorrelationSectionProps) {
                           <div key={c.id} role="gridcell" className="min-w-0 px-2 py-1.5 text-center">
                             <button
                               type="button"
-                              onClick={() => setSelectedId(f.id)}
+                              onClick={() => {
+                              setSelectedId(f.id);
+                              setSelectedCommodity(c.id);
+                            }}
                               onDoubleClick={() => router.push(navigateFactor())}
                               aria-label={t("correlation.cellAria", { factor: f.name, commodity: c.short, r: formatR(r) })}
                               aria-pressed={active}
@@ -189,7 +194,7 @@ export default function CorrelationSection(props: CorrelationSectionProps) {
                 <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
                   {t("correlation.detailTitle", { factor: selectedFactor.name })}
                   <span className="ml-2 text-xs font-normal text-slate-500">
-                    {t("correlation.vs", { commodity: (selectedFactor.commodities[0] ?? "oil").toUpperCase() })}
+                    {t("correlation.vs", { commodity: detailCommodity.toUpperCase() })}
                   </span>
                 </h3>
                 <div className="mt-4 space-y-2">

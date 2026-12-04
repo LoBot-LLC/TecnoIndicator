@@ -829,6 +829,32 @@ All tables already use `overflow-x-auto` wrappers and remain scrollable rather t
 
 ---
 
+## 🔐 Environment variables
+
+Create a `.env.local` file (git-ignored) for local development. On Vercel, set
+these as project environment variables.
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `TINYFISH_KEY_1` … `TINYFISH_KEY_8` | Required | TinyFish search/fetch API keys used to gather and scrape market evidence. Without them the app still runs and serves deterministic fallback data. |
+| `KILO_GATEWAY_KEY_1` … `KILO_GATEWAY_KEY_7` | Required | Kilo Gateway keys used for price extraction, factor curation, solution generation and forecasting. Also accepts bare `KILO_GATEWAY_KEY`. |
+| `FUEL_BASE_DIESEL_PRICE` | Optional | Override the base diesel price for fuel-levy calculations. |
+| `FUEL_FACTOR` | Optional | Override the fuel levy factor. |
+| `GRID_LOSS_FACTOR` | Optional | Override the electricity grid-loss factor. |
+| `WATER_SCARCITY_MULTIPLIER` | Optional | Override the water scarcity multiplier. |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Optional | Upstash Redis REST credentials for a shared cache across serverless instances. `REDIS_URL` / `REDIS_TOKEN` are accepted as aliases. Without Redis an in-memory per-instance cache is used. |
+| `NEXT_PUBLIC_SUPABASE_URL` | Required for alerts | Supabase project URL (Dashboard → Project Settings → API). Required for the price-threshold alerts feature; the app degrades gracefully without it. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Required for alerts | Supabase anon key. Pairs with the project URL; the `supabase/schema.sql` RLS policies scope data per anonymous `user_key`. |
+
+
+The site degrades gracefully: with no keys configured every endpoint still
+returns a response, backed by public benchmark defaults, and the health endpoint
+reports `onlineModelConnected: false`. Likewise, with Supabase unconfigured the
+alerts feature is simply disabled (the Alerts panel shows a setup notice) while
+the rest of the app is unaffected.
+
+---
+
 ## 🛠️ Code of Conduct
 
 We welcome contributions from everyone, including **AI-generated and AI-assisted code**.
@@ -863,35 +889,3 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
 [LoBot LLC](https://github.com/LoBot-LLC)
 
 We would like to give special thanks to the open-source community for Tailwind CSS and Chart.js.
-
----
-
-## 🔐 Environment variables
-
-Create a `.env.local` file (git-ignored) for local development. On Vercel, set
-these as project environment variables.
-
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `TINYFISH_KEY_1` … `TINYFISH_KEY_8` | Required | TinyFish search/fetch API keys used to gather and scrape market evidence. Without them the app still runs and serves deterministic fallback data. |
-| `KILO_GATEWAY_KEY_1` … `KILO_GATEWAY_KEY_7` | Required | Kilo Gateway keys used for price extraction, factor curation, solution generation and forecasting. Also accepts bare `KILO_GATEWAY_KEY`. |
-| `FUEL_BASE_DIESEL_PRICE` | Optional | Override the base diesel price for fuel-levy calculations. |
-| `FUEL_FACTOR` | Optional | Override the fuel levy factor. |
-| `GRID_LOSS_FACTOR` | Optional | Override the electricity grid-loss factor. |
-| `WATER_SCARCITY_MULTIPLIER` | Optional | Override the water scarcity multiplier. |
-| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Optional | Upstash Redis REST credentials for a shared cache across serverless instances. `REDIS_URL` / `REDIS_TOKEN` are accepted as aliases. Without Redis an in-memory per-instance cache is used. |
-| `NEXT_PUBLIC_SUPABASE_URL` | Required for alerts | Supabase project URL (Dashboard → Project Settings → API). Required for the price-threshold alerts feature; the app degrades gracefully without it. |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Required for alerts | Supabase anon key. Pairs with the project URL; the `supabase/schema.sql` RLS policies scope data per anonymous `user_key`. |
-
-
-The site degrades gracefully: with no keys configured every endpoint still
-returns a response, backed by public benchmark defaults, and the health endpoint
-reports `onlineModelConnected: false`. Likewise, with Supabase unconfigured the
-alerts feature is simply disabled (the Alerts panel shows a setup notice) while
-the rest of the app is unaffected.
-
----
-
-## ⌨️ Keyboard Shortcuts
-
-- Press `/` (when focused on the page) to jump to the horizon slider.

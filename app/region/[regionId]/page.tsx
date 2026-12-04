@@ -227,24 +227,39 @@ export default function RegionDetailPage() {
     async function load() {
       try {
         const [rawFactors, rawAnalytics, rawForecast] = await Promise.all([
-          fetchJson(
-            withLang(regionUrl("/api/regional-factors", regionId as ContinentId), language),
-            controller.signal,
-          ),
-          fetchJson(
-            withLang(regionUrl("/api/regional-analytics", regionId as ContinentId), language),
-            controller.signal,
-          ),
-          fetchJson(
-            withLang(regionUrl("/api/regional-forecast", regionId as ContinentId), language),
-            controller.signal,
-          ),
+          // Global scope uses /api/dynamic-factors instead of regional endpoints
+          regionId === "global"
+            ? fetchJson(withLang("/api/dynamic-factors", language), controller.signal)
+            : fetchJson(
+                withLang(regionUrl("/api/regional-factors", regionId as ContinentId), language),
+                controller.signal,
+              ),
+          // Global analytics endpoint (no region parameter needed)
+          regionId === "global"
+            ? fetchJson(withLang("/api/analytics", language), controller.signal)
+            : fetchJson(
+                withLang(regionUrl("/api/regional-analytics", regionId as ContinentId), language),
+                controller.signal,
+              ),
+          // Global forecast endpoint with region=global
+          regionId === "global"
+            ? fetchJson(
+                withLang(
+                  `${regionUrl("/api/forecast", language)}&region=global`,
+                  controller.signal,
+                ),
+              )
+            : fetchJson(
+                withLang(regionUrl("/api/regional-forecast", regionId as ContinentId), language),
+                controller.signal,
+              ),
         ]);
 
         if (cancelled) return;
         setFactors(parseFactors(rawFactors));
         setAnalytics(parseAnalytics(rawAnalytics));
-        setPoints(parseForecast(rawForecast));
+        // /api/forecast returns an envelope with `.bands` array; regional endpoint returns a raw array
+        setPoints(parseForecast(rawForecast && typeof rawForecast === "object" && !Array.isArray(rawForecast) ? (rawForecast as { bands: unknown[] }).bands : rawForecast));
       } catch (loadError) {
         if (cancelled || controller.signal.aborted) return;
         setError(loadError instanceof Error ? loadError.message : String(loadError));

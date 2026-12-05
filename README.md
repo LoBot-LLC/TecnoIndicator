@@ -636,9 +636,11 @@ Users can create alerts that fire when a commodity price **rises above** or **dr
 - **@vercel/sandbox 3.7.0** — Used in the standalone `sandbox-quickstart/` dev environment
 
 ### Deployment & Infrastructure
-- **Vercel** — Native Next.js hosting, edge functions, cron jobs
-- **Vercel Cron** (`vercel.json`) — Nightly factor re-curation (`0 2 * * *` UTC)
-- **Environment Variables** — Secure secret management (`.env.local` locally, Vercel dashboard in prod)
+- **GitHub Actions CI** (`.github/workflows/nextjs.yml`, `.github/workflows/nodejs.yml`) — Runs the typecheck and unit/E2E test suites.
+- **Vercel** — Native Next.js hosting, edge functions, cron jobs; `vercel.json` defines the deployment config.
+- **Vercel Cron** (`vercel.json`) — Nightly factor re-curation (`0 2 * * *` UTC); cron definitions remain unchanged.
+- **Environment Variables** — Secure secret management (`.env.local` locally, Vercel dashboard in prod).
+- **Package manager** — No `packageManager` field is declared in `package.json`; both `package-lock.json` and `pnpm-lock.yaml` are present in the repo.
 
 ---
 
@@ -669,7 +671,6 @@ All tables already use `overflow-x-auto` wrappers and remain scrollable rather t
 .
 ├── AGENT_PROMPT.md                       # Agent instructions
 ├── PRICES_PIPELINE_REPORT.md             # Pipeline documentation
-├── REMOVE_EMAIL_NOTIFICATION_PLAN.md     # Plan: email notification removal + alert-creation fix
 ├── app/                                  # Next.js App Router (frontend + API)
 │   ├── api/                             # API route handlers (serverless functions)
 │   │   ├── ai-forecast/route.ts         # 11-year global forecast band

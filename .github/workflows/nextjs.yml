@@ -14,23 +14,26 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
-          cache: 'npm'
+          node-version: '*'
+          cache: 'pnpm'
 
       - name: Install dependencies
-        run: npm ci --no-audit --no-fund
+        run: pnpm install --frozen-lockfile
 
-      - name: Type-check if present
-        run: npm run typecheck --if-present
+      - name: Type-check
+        run: pnpm run typecheck
 
       - name: Lint if present
-        run: npm run lint --if-present
+        run: pnpm run --if-present lint
 
-      - name: Test if present
-        run: npm test --if-present
+      - name: Test
+        run: pnpm test
 
       - name: Build production bundle
-        run: npm run build
+        run: pnpm run build

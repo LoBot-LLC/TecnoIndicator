@@ -1,0 +1,87 @@
+name: Cloudflare Preview Deploy
+
+on:
+  pull_request:
+    branches: [ main ]
+  pull_request_target:
+    branches: [ main ]
+  push:
+    branches:
+      - '**'
+      - '!main'
+
+# Default permissions for the workflow
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+jobs:
+  # Build job - runs on pull_request (same repo branches) and push (non-main branches)
+  # No write permissions needed for build
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '*'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build for Cloudflare
+        run: pnpm run cloudflare-build
+
+      - name: Upload preview version to Cloudflare
+        id: upload
+        run: |
+          pnpm exec opennextjs-cloudflare upload --var=APP_ENV:preview --var=GIT_SHA:${{ github.sha }} | tee upload.log
+          echo "preview uploaded"
+
+  # Comment job - runs on pull_request_target to get write permissions even for fork PRs
+  # This job ONLY comments on PRs, never checks out or runs fork code
+  comment-on-pr:
+    if: github.event_name == 'pull_request_target'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Create Worker Preview
+        id: preview
+        run: |
+          set -o pipefail
+          output=$(npx wrangler preview --name "pr-${{ github.event.pull_request.number }}" --json --env preview 2>&1)
+          echo "$output"
+          # Extract URL from JSON output (first line before JSON may contain notice)
+          preview_url=$(echo "$output" | grep -o 'https://[^"]*' | head -1)
+          echo "preview_url=$preview_url" >> "$GITHUB_OUTPUT"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Comment preview URL on PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `### 🚀 Cloudflare Preview Ready\n\nPreview deployed to: **${{ steps.preview.outputs.preview_url }}**\n\nBuilt from commit \`${{ github.sha }}\``
+            });

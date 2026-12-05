@@ -1,4 +1,4 @@
-name: Next.js CI
+name: CI
 
 on:
   push:
@@ -6,9 +6,16 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
-  quality-check:
+  test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: ['*']
 
     steps:
       - name: Checkout repository
@@ -20,7 +27,7 @@ jobs:
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '*'
+          node-version: ${{ matrix.node-version }}
           cache: 'pnpm'
 
       - name: Install dependencies
@@ -32,8 +39,8 @@ jobs:
       - name: Lint if present
         run: pnpm run --if-present lint
 
-      - name: Test
+      - name: Run tests
         run: pnpm test
 
-      - name: Build production bundle
-        run: pnpm run build
+      - name: Build next build
+        run: pnpm run build:next

@@ -55,7 +55,7 @@ jobs:
   # Comment job - runs on pull_request_target to get write permissions even for fork PRs
   # This job ONLY comments on PRs, never checks out or runs fork code
   comment-on-pr:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request_target'
     needs: build
     runs-on: ubuntu-latest
     permissions:

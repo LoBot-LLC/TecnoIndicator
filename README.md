@@ -645,7 +645,7 @@ Users can create alerts that fire when a commodity price **rises above** or **dr
 - **Cloudflare Pages / Workers Builds (OpenNext adapter)** — Next.js app deployed to Cloudflare using `@opennextjs/cloudflare` and `wrangler`. Build command: `pnpm run build` (runs `opennextjs-cloudflare build`); Deploy command: `npx wrangler deploy` (Wrangler detects the OpenNext project and calls `opennextjs-cloudflare deploy`). Build output lands in `.open-next/` (generated, git-ignored). **Why the build script changed**: `opennextjs-cloudflare build` internally runs the project build command. To avoid the adapter recursively invoking itself, `open-next.config.ts` sets `buildCommand: "next build"` at the config root, so the adapter runs `next build` directly. This makes `pnpm run build` produce the compiled `.open-next/worker.js` that `wrangler deploy` requires, fixing the `ERROR Could not find compiled Open Next config, did you run the build command?` failure. The native Next.js build is still available via `pnpm run build:next`.
 - **package.json scripts** — `build` (`opennextjs-cloudflare build`), `build:next` (`next build`), `cloudflare-build` (`opennextjs-cloudflare build`), `preview` (build + local preview), `deploy` (build + `opennextjs-cloudflare deploy`), `upload` (build + `opennextjs-cloudflare upload`), `cf-typegen` (`wrangler types` for `CloudflareEnv`).
 - **Lockfile** — pnpm lockfile is in sync (packageManager `pnpm@10.11.1`); `package-lock.json` was removed.
-- **GitHub Actions CI** — Both `.github/workflows/nextjs.yml` and `.github/workflows/nodejs.yml` use `pnpm/action-setup` **without an explicit version** so pnpm is resolved from the `packageManager` field in `package.json` (avoids `ERR_PNPM_BAD_PM_VERSION`), together with Node.js `node-version: '*'` (latest stable) and `cache: 'pnpm'`. Dependencies are installed with `pnpm install --frozen-lockfile` so CI fails fast if the committed `pnpm-lock.yaml` is stale or a stray `package-lock.json` is re-introduced.
+ - **GitHub Actions CI** — `.github/workflows/ci.yml`, `.github/workflows/cloudflare-production.yml`, and `.github/workflows/cloudflare-preview.yml` use `pnpm/action-setup` without an explicit version so pnpm is resolved from the `packageManager` field in `package.json` (avoids `ERR_PNPM_BAD_PM_VERSION`), together with Node.js `node-version: '*'` (latest stable) and `cache: 'pnpm'`. Dependencies are installed with `pnpm install --frozen-lockfile` so CI fails fast if the committed `pnpm-lock.yaml` is stale or a stray `package-lock.json` is re-introduced.
 - **Vercel** — Native Next.js hosting, edge functions, cron jobs (kept for reference via `vercel.json`)
 - **Vercel Cron** (`vercel.json`) — Nightly factor re-curation (`0 2 * * *` UTC); cron definitions remain unchanged in `vercel.json`.
 - **Environment Variables** — Secure secret management (`.env.local` locally, Wrangler/Vercel dashboard in prod)
@@ -822,8 +822,10 @@ All tables already use `overflow-x-auto` wrappers and remain scrollable rather t
 │   │   ├── bug_report.md                # Bug report template
 │   │   └── feature_request.md           # Feature request template
 │   └── workflows/                       # CI/CD workflows
-│       ├── nextjs.yml
-│       └── nodejs.yml
+│       ├── cloudflare-production.yml     # Production deploy to Cloudflare Pages
+│       ├── cloudflare-preview.yml        # Preview deploy to Cloudflare Pages
+│       ├── ci.yml                        # General CI workflow
+│       └── next.config.ts                # OpenNext configuration for Cloudflare deployment
 ├── .gitignore
 ├── LICENSE                              # MIT License
 ├── next.config.ts                       # Next.js configuration

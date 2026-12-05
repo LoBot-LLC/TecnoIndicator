@@ -57,6 +57,34 @@
 
 ---
 
+## 🔧 Troubleshooting Cloudflare Workers Builds "stale API token" Error
+
+### Root Cause
+The error "The build token selected for this build has been deleted or rolled and cannot be used for this build" occurs in **Cloudflare Workers Builds** (Cloudflare's native Git integration CI), not in GitHub Actions. This is a credential issue in the Cloudflare dashboard.
+
+### Dashboard Fix Steps
+1. Go to **Cloudflare Dashboard** → **Workers & Pages** → select your Worker project
+2. Click **Settings** → **Builds**
+3. Under **API Token**, look for the **Builds API token** dropdown
+4. If you see "stale" or deleted tokens, click **Create new token**
+5. Select or create a new build token with proper permissions
+6. Select the new token for the build configuration
+7. Save and retry the build
+
+### GitHub Actions vs. Workers Builds
+- **GitHub Actions** (`.github/workflows/cloudflare-preview.yml`) is the source of truth for preview deployments
+- **Workers Builds** is a separate Cloudflare-managed CI that connects via GitHub App
+- Ensure Workers Builds is either:
+  - Disabled (if GitHub Actions handles all previews), or
+  - Has a valid build token configured
+
+### Preventative Measures
+- Regularly check Cloudflare Worker Builds API token status
+- Keep GitHub Actions as the primary deployment mechanism for previews
+- Document token rotation procedures in team wiki
+
+---
+
 ## 📁 Project Structure
 
 ```
@@ -87,220 +115,19 @@ tecnoindicator/
 │   │   ├── regional-forecast/route.ts
 │   │   ├── solutions/route.ts
 │   │   └── telemetry/route.ts
-│   ├── region/
-│   │   └── [regionId]/page.tsx   # Region detail page (global + 5 continents)
-│   ├── globals.css               # Tailwind v4 + custom theme tokens
-│   ├── layout.tsx                # Root layout with providers, SEO, fonts
-│   ├── page.tsx                  # Home page (client component)
-│   ├── robots.ts                 # Robots.txt generation
-│   └── sitemap.ts                # Sitemap.xml generation
-├── e2e/
-│   └── region-detail.test.mjs    # Playwright E2E test (region pages, exports, API routing)
-├── images/                       # Static images
-├── lib/                          # Server-side library code
-│   ├── api/
-│   │   ├── handlers/             # 13 handler modules (one per API endpoint)
-│   │   │   ├── __tests__/        # Unit tests for handlers
-│   │   │   ├── ai-forecast.ts
-│   │   │   ├── alerts.ts
-│   │   │   ├── analytics.ts
-│   │   │   ├── cron-curate-factors.ts
-│   │   │   ├── dynamic-factors.ts
-│   │   │   ├── factor-analysis.ts
-│   │   │   ├── forecast.ts
-│   │   │   ├── health.ts
-│   │   │   ├── prices.ts
-│   │   │   ├── regional-analytics.ts
-│   │   │   ├── regional-factors.ts
-│   │   │   ├── regional-forecast.ts
-│   │   │   └── solutions.ts
-│   │   └── _shared/              # Shared server utilities
-│   │       ├── __tests__/
-│   │       ├── cache.ts          # Upstash Redis + in-memory fallback
-│   │       ├── deterministicAnalytics.ts
-│   │       ├── http.ts           # HTTP helpers with retry/timeout
-│   │       ├── kiloRouter.ts     # Kilo Gateway routing
-│   │       ├── language.ts       # i18n utilities
-│   │       ├── redis.ts          # Redis client
-│   │       ├── regions.ts        # Region validation & normalization
-│   │       ├── textUtils.ts
-│   │       ├── tinyfishRouter.ts # TinyFish API routing
-│   │       ├── translate.ts
-│   │       ├── types.ts
-│   │       ├── userActivity.ts
-│   │       └── validation.ts
-│   └── supabase/
-│       ├── client.ts             # Browser Supabase client
-│       └── server.ts             # Server Supabase client (RLS)
-├── sandbox-quickstart/           # Standalone Vercel Sandbox demo
-│   ├── index.ts
-│   ├── package.json
-│   └── pnpm-lock.yaml
-├── src/                          # Client-side code (mapped to @/*)
-│   ├── components/               # 17 React components
-│   │   ├── AboutSection.tsx
-│   │   ├── AlertsPanel.tsx
-│   │   ├── CorrelationSection.tsx
-│   │   ├── CurrencySelector.tsx
-│   │   ├── FactorsSection.tsx
-│   │   ├── Footer.tsx
-│   │   ├── ForecastTool.tsx      # Chart.js with pinch/pan/zoom plugin
-│   │   ├── Hero.tsx
-│   │   ├── icons.tsx
-│   │   ├── Logo.tsx
-│   │   ├── MarketIndexStrip.tsx
-│   │   ├── Navbar.tsx
-│   │   ├── RegionalEvaluation.tsx
-│   │   ├── Reveal.tsx
-│   │   ├── SettingsMenu.tsx
-│   │   ├── SolutionsSection.tsx
-│   │   ├── Ticker.tsx
-│   │   └── VercelAnalytics.tsx
-│   ├── context/                  # React Context providers
-│   │   ├── CurrencyContext.tsx
-│   │   ├── FontContext.tsx
-│   │   ├── ThemeContext.tsx
-│   │   └── UnitContext.tsx
-│   ├── hook/                     # Custom React hooks
-│   │   ├── useAlerts.ts
-│   │   ├── useFlash.ts
-│   │   └── useLiveMarket.ts
-│   ├── i18n/                     # Internationalization
-│   │   ├── dictionaries.ts
-│   │   ├── LanguageContext.tsx
-│   │   ├── regionText.ts
-│   │   └── withLang.tsx
-│   ├── lib/                      # Client utilities & model
-│   │   ├── alerts/userKey.ts
-│   │   ├── correlation.ts
-│   │   ├── currencies.ts
-│   │   ├── events.ts
-│   │   ├── fonts.ts
-│   │   ├── markdown.ts
-│   │   ├── model.ts              # Core forecasting engine (1300+ lines)
-│   │   ├── regionDetail.ts
-│   │   ├── truncate.ts
-│   │   ├── units.ts
-│   │   └── __tests__/            # Client unit tests
-│   └── utils/
-│       └── cn.ts                 # clsx + tailwind-merge helper
-├── supabase/
-│   └── schema.sql                # Price alerts & events schema with RLS
-├── .env.example                  # Environment variable template
-├── .gitignore
-├── AGENT_PROMPT.md
-├── LICENSE
-├── next.config.ts                # Next.js config (OpenNext dev init)
-├── open-next.config.ts           # OpenNext Cloudflare config
-├── package.json
-├── pnpm-lock.yaml
-├── postcss.config.mjs            # Tailwind v4 PostCSS plugin
-├── PRICES_PIPELINE_REPORT.md
-├── tsconfig.json                 # Strict TS, @/* → src/*
-├── vercel.json                   # Vercel deployment config (crons, functions)
-└── wrangler.jsonc                # Cloudflare Workers config (compat date 2026-12-05)
+│   ├── globals.css               # Tailwind CSS custom variants & theme tokens
+│   ├── layout.tsx                # Root layout with providers
+│   └── page.tsx                  # Home page
+├── e2e/                          # Playwright E2E tests
+│   └── region-detail.test.mjs    # Region detail page E2E tests
+├── lib/
+│   ├── api/handlers/__tests__/   # API handler unit tests
+│   ├── api/_shared/__tests__/    # Shared API test utilities
+│   └── lib/__tests__/            # Library unit tests
+├── open-next.config.ts           # OpenNext Cloudflare adapter configuration
+├── package.json                  # Dependencies and scripts (pnpm 10.11.1)
+├── pnpm-lock.yaml                # Lockfile
+├── tsconfig.json                 # TypeScript strict configuration
+├── vercel.json                   # Vercel deployment configuration
+└── wrangler.jsonc                # Cloudflare Workers configuration
 ```
-
----
-
-## 🔧 Key Implementation Details
-
-### Forecasting Engine (`src/lib/model.ts`)
-- **Client-side only** — no backend required for core forecasts
-- **Formula**: `avg(t) = base × (1 + CAGR)^t × cycle(t) × factorAdjust(t)`
-- **Bands**: `min/max(t) = avg(t) × (1 ± σ·√(t/10))`
-- **12 global factors** + **40 regional factors** (8 per region × 5 continents) with drift vectors per commodity
-- **Region profiles** with base prices, CAGR/volatility adjustments, oil markers, and structural drivers
-- **Exports**: PNG (canvas), CSV (11-row forecast table), Markdown (formatted table)
-
-### API Architecture
-- **Shared utilities** in `lib/api/_shared/` for cache, HTTP, Kilo/TinyFish routing, validation, regions, language
-- **Handler modules** in `lib/api/handlers/` — one per endpoint, testable in isolation
-- **Deterministic fallbacks** — static analytics/factors used when AI curation unavailable
-- **Caching** — Upstash Redis (optional) with in-memory per-instance fallback; TTL-based invalidation
-
-### Internationalization
-- **LanguageContext** — client-side locale state with `localStorage` persistence
-- **Dictionaries** — en, es, vi (Vietnamese) with region-specific translations
-- **URL-based** — `?lang=` query param propagated via `withLang` HOC
-
-### Price Alerts (Supabase)
-- **Schema**: `price_alerts` (threshold, commodity, region, direction, year range) + `alert_events` (fired alerts)
-- **RLS policies** scoped to anonymous `user_key` (stored in localStorage)
-- **Evaluation** — cron job + on-demand API checks forecast bands against thresholds
-- **Deduplication** — max one event per alert per 6 hours
-
-### CI/CD Pipeline
-| Workflow | Trigger | Purpose |
-|----------|---------|---------|
-| `ci.yml` | push/PR to `main` | Typecheck, lint, unit tests, `next build` |
-| `cloudflare-preview.yml` | PR, push (non-main) | **Build** (`pull_request`/`push`) → upload artifacts → **Deploy** (`pull_request_target`) with secrets → **Comment** on PR |
-| `cloudflare-production.yml` | push to `main` | Build → `opennextjs-cloudflare deploy` to production |
-
----
-
-## 🌍 Environment Variables (`.env.example`)
-
-```bash
-# TinyFish API (up to 8 keys, rotated on rate limits)
-TINYFISH_KEY_1=... through TINYFISH_KEY_8=
-
-# Kilo Gateway (up to 7 keys)
-KILO_GATEWAY_KEY_1=... through KILO_GATEWAY_KEY_7=
-
-# Optional: Upstash Redis (shared cache)
-UPSTASH_REDIS_REST_URL=
-UPSTASH_REDIS_REST_TOKEN=
-
-# Optional: Deterministic analytics overrides
-# FUEL_BASE_DIESEL_PRICE=3.42
-# FUEL_FACTOR=0.08
-# GRID_LOSS_FACTOR=1.08
-# WATER_SCARCITY_MULTIPLIER=1.35
-
-# Optional: Vercel Analytics
-# VERCEL_WEB_ANALYTICS_ENDPOINT=
-
-# Supabase (required for alerts)
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
-```
-
----
-
-## 🚀 Getting Started
-
-```bash
-# Install dependencies
-pnpm install
-
-# Development server (Next.js)
-pnpm dev
-
-# Type-check
-pnpm typecheck
-
-# Run unit tests
-pnpm test
-
-# Run E2E tests (requires running dev server on port 3100)
-BASE_URL=http://localhost:3100 pnpm test:e2e
-
-# Build for Cloudflare
-pnpm cloudflare-build
-
-# Preview locally with Cloudflare Workers
-pnpm preview
-
-# Deploy to Cloudflare (production)
-pnpm deploy
-
-# Generate Cloudflare types
-pnpm cf-typegen
-```
-
----
-
-## 📄 License
-
-MIT — see [LICENSE](LICENSE) for details.

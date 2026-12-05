@@ -125,11 +125,11 @@ The UI is available in **English**, **Español** and **Tiếng Việt**.
 7. Scroll to the **Key Factors** section — relevance updates automatically with the horizon.
 8. Use the **Export** button in the navbar to download forecast data, or select a region in **Regional Intelligence** and use **Export region** to download its CSV table or Markdown report.
 
-For a production build:
+For a production build (native Next.js, without OpenNext):
 
 ```bash
-npm run build   # next build
-npm start       # next start
+npm run build:next   # next build
+npm start           # next start
 ```
 
 ### Scripts
@@ -137,14 +137,15 @@ npm start       # next start
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` | Start Next.js dev server |
-| `npm run build` | Build for production (`next build`) |
+| `npm run build` | Build for production (`opennextjs-cloudflare build`) |
+| `npm run build:next` | Run `next build` (Next.js native build, OpenNext-agnostic) |
 | `npm start` | Serve the production build (`next start`) |
 | `npm run typecheck` | Run `tsc --noEmit` for strict type checking |
 | `npm test` | Run the unit suite with `tsx --test` (handlers, shared utilities, `src/lib`) |
 | `npm run test:e2e` | Run the Playwright E2E tests in `e2e/` with `node --test` |
 | `npm run cloudflare-build` | Build for Cloudflare Workers via the OpenNext adapter (`opennextjs-cloudflare build`) |
 | `npm run preview` | Build with the Cloudflare adapter, then serve a local OpenNext preview |
-| `npm run deploy` | Build with the Cloudflare adapter, then deploy with `wrangler deploy` |
+| `npm run deploy` | Build with the Cloudflare adapter, then deploy with `opennextjs-cloudflare deploy` |
 | `npm run upload` | Build with the Cloudflare adapter, then upload via `opennextjs-cloudflare upload` |
 | `npm run cf-typegen` | Generate Cloudflare Worker type definitions (`wrangler types --env-interface CloudflareEnv`) |
 
@@ -632,7 +633,7 @@ Users can create alerts that fire when a commodity price **rises above** or **dr
 - **Environment & validation** (`lib/api/_shared/http.ts`, `lib/api/_shared/validation.ts`)
 
 ### Development & Build Tooling
-- **TypeScript Compiler (`tsc`)** — Strict type checking (`npm run typecheck` / `npm run build`)
+- **TypeScript Compiler (`tsc`)** — Strict type checking via `npm run typecheck`; `npm run build` triggers the OpenNext build (`opennextjs-cloudflare build`).
 - **tsx 4.23** (`tsx` dev dependency) — Runs the TypeScript-aware `.mjs` unit tests through Node's built-in test runner (`npm test`)
 - **Node.js built-in test runner** — `node --test` backs both the `tsx --test` unit suite and the `node --test e2e/*.test.mjs` E2E command
 - **Playwright 1.64.0** — Programmatic Chromium end-to-end tests in `e2e/` (`npm run test:e2e`) covering region detail rendering and PNG/CSV/Markdown downloads
@@ -641,8 +642,8 @@ Users can create alerts that fire when a commodity price **rises above** or **dr
 - **@vercel/sandbox 3.7.0** — Used in the standalone `sandbox-quickstart/` dev environment
 
 ### Deployment & Infrastructure
-- **Cloudflare Pages (OpenNext adapter)** — Next.js app deployed to Cloudflare Pages using `@opennextjs/cloudflare` and `wrangler`. Build command: `pnpm run cloudflare-build` (runs `opennextjs-cloudflare build`); Deploy command: `pnpm run deploy` (runs `pnpm cloudflare-build && wrangler deploy`). Build output lands in `.open-next/` (generated, git-ignored). **Note**: The deploy command must be `pnpm run deploy` to ensure the OpenNext build completes before deployment.
-- **New package.json scripts** — `cloudflare-build` (`opennextjs-cloudflare build`), `preview` (build + local preview), `deploy` (build + `wrangler deploy`), `upload` (build + `opennextjs-cloudflare upload`), `cf-typegen` (`wrangler types` for `CloudflareEnv`).
+- **Cloudflare Pages (OpenNext adapter)** — Next.js app deployed to Cloudflare Pages using `@opennextjs/cloudflare` and `wrangler`. Build command: `pnpm run build` (runs `opennextjs-cloudflare build`) or `pnpm run cloudflare-build`; Deploy command: `pnpm run deploy` (runs `pnpm run build && opennextjs-cloudflare deploy`). Build output lands in `.open-next/` (generated, git-ignored). **Note**: The OpenNext build must complete successfully before deployment. If you encounter a "Could not find compiled Open Next config" error, ensure you run `pnpm run build` (or `pnpm run cloudflare-build`) first, as this generates the required OpenNext configuration files in `.open-next/`.
+- **New package.json scripts** — `cloudflare-build` (`opennextjs-cloudflare build`), `preview` (build + local preview), `deploy` (build + `opennextjs-cloudflare deploy`), `upload` (build + `opennextjs-cloudflare upload`), `cf-typegen` (`wrangler types` for `CloudflareEnv`).
 - **Lockfile** — pnpm lockfile is in sync (packageManager `pnpm@10.11.1`); `package-lock.json` was removed.
 - **GitHub Actions CI** — Both `.github/workflows/nextjs.yml` and `.github/workflows/nodejs.yml` use `pnpm/action-setup` **without an explicit version** so pnpm is resolved from the `packageManager` field in `package.json` (avoids `ERR_PNPM_BAD_PM_VERSION`), together with Node.js `node-version: '*'` (latest stable) and `cache: 'pnpm'`. Dependencies are installed with `pnpm install --frozen-lockfile` so CI fails fast if the committed `pnpm-lock.yaml` is stale or a stray `package-lock.json` is re-introduced.
 - **Vercel** — Native Next.js hosting, edge functions, cron jobs (kept for reference via `vercel.json`)

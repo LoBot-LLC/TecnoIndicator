@@ -43,17 +43,11 @@
 - **Playwright 1.64.0** — E2E tests in `e2e/region-detail.test.mjs` with Chromium; validates region detail page rendering, API routing (global vs regional), PNG/CSV/Markdown exports, and mocked API responses
 
 ### Deployment & Infrastructure
-- **GitHub Actions CI** (`.github/workflows/ci.yml`) — Type-check, lint (if present), unit tests, Next.js build on every push/PR to `main`
-- **Cloudflare Preview Deploy** (`.github/workflows/cloudflare-preview.yml`) — Triggered on PRs and non-main pushes; **secure split-job architecture**: 1) `build` job (on `pull_request`/`push`) builds fork code without secrets, uploads `.open-next` artifacts; 2) `deploy` job (on `pull_request_target`) downloads artifacts, deploys with `CLOUDFLARE_API_TOKEN` secrets via `opennextjs-cloudflare deploy`; 3) `comment-on-pr` job posts preview URL to PR. Never checks out or runs fork code in privileged context.
-- **Cloudflare Production Deploy** (`.github/workflows/cloudflare-production.yml`) — Triggered on push to `main`; deploys to production environment
-- **OpenNext Cloudflare adapter** (`@opennextjs/cloudflare` 1.20.20) — Bridges Next.js to Cloudflare Workers with custom environments and bindings; configured via `open-next.config.ts` (buildCommand: `next build`)
-- **Wrangler** 4.171.0 — Cloudflare's CLI for managing Workers, versions, previews, and type generation (`cf-typegen` script)
-- **Vercel** — Alternative deployment target; `vercel.json` configures function max durations (60–300s), cron schedules for factor curation and alert evaluation, and Git integration settings
-
-### Developer Experience
-- **pnpm 10.11.1** — Package manager (enforced via `packageManager` field)
-- **tsx 4.23.15** — TypeScript execution for test scripts
-- **ESLint/Prettier** — Linting via `pnpm run --if-present lint` in CI
+- **GitHub Actions CI** (`.github/workflows/nextjs.yml`, `.github/workflows/nodejs.yml`) — Runs the typecheck and unit/E2E test suites.
+- **Vercel** — Native Next.js hosting, edge functions, cron jobs; `vercel.json` defines the deployment config.
+- **Vercel Cron** (`vercel.json`) — Nightly factor re-curation (`0 2 * * *` UTC); cron definitions remain unchanged.
+- **Environment Variables** — Secure secret management (`.env.local` locally, Vercel dashboard in prod).
+- **Package manager** — No `packageManager` field is declared in `package.json`; both `package-lock.json` and `pnpm-lock.yaml` are present in the repo.
 
 ---
 
@@ -88,7 +82,146 @@ The error "The build token selected for this build has been deleted or rolled an
 ## 📁 Project Structure
 
 ```
-tecnoindicator/
+.
+├── AGENT_PROMPT.md                       # Agent instructions
+├── PRICES_PIPELINE_REPORT.md             # Pipeline documentation
+├── app/                                  # Next.js App Router (frontend + API)
+│   ├── api/                             # API route handlers (serverless functions)
+│   │   ├── ai-forecast/route.ts         # 11-year global forecast band
+│   │   ├── alerts/                      # Price threshold alerts
+│   │   │   ├── route.ts                 # CRUD for alerts + recent events (anonymous user_key, Supabase)
+│   │   │   └── evaluate/route.ts        # Evaluate a user's active alerts against current forecasts
+│   │   ├── analytics/route.ts           # Global fuel/electricity/water indices
+│   │   ├── cron/
+│   │   │   ├── curate-factors/route.ts  # Nightly AI factor re-curation (Vercel cron)
+│   │   │   └── evaluate-alerts/route.ts # Daily alert evaluation cron
+│   │   ├── dynamic-factors/route.ts     # 8 curated global price factors
+│   │   ├── forecast/route.ts            # Public dashboard/BI forecast envelope (CORS/ETag/cache)
+│   │   ├── health/route.ts              # Gateway/key/cache status
+│   │   ├── prices/route.ts              # Live commodity spot prices via TinyFish search + batch scrape
+│   │   ├── rates/route.ts               # Exchange rates for currency conversion
+│   │   ├── regional-analytics/route.ts  # Regional fuel/electricity/water indices
+│   │   ├── regional-factors/route.ts    # 8 curated factors for a region
+│   │   ├── regional-forecast/route.ts   # 11-year region-specific forecast
+│   │   ├── solutions/route.ts           # Up to 3 AI-curated strategy recommendations
+│   │   └── telemetry/route.ts           # Client-side analytics ingestion
+│   ├── globals.css                      # Global styles + Tailwind CSS 4 imports + @custom-variant dark
+│   ├── layout.tsx                       # Root layout (providers, fonts, metadata, inline theme pre-hydration script)
+│   ├── page.tsx                         # Main single-page application entry
+│   ├── region/[regionId]/page.tsx       # Region detail page — useParams resolution, factors, analytics, forecast chart, PNG/CSV/Markdown exports
+│   ├── robots.ts                        # robots.txt generation
+│   └── sitemap.ts                       # sitemap.xml generation
+│
+├── e2e/                                  # Playwright end-to-end tests
+│   └── region-detail.test.mjs           # Region detail rendering + PNG/CSV/Markdown downloads + invalid-region guard
+├── lib/                                  # Backend API implementation layer
+│   ├── api/
+│   │   ├── handlers/                    # Endpoint business logic
+│   │   │   ├── __tests__/
+│   │   │   │   ├── alerts.test.mjs      # Alerts handler unit tests
+│   │   │   │   ├── forecast.test.mjs    # Forecast envelope unit tests
+│   │   │   │   ├── language.test.mjs    # `lang` parsing and translation tests
+│   │   │   │   └── regionalFactors.test.mjs # Continent-relevance curation + 8-factor payload-cap tests
+│   │   │   ├── ai-forecast.ts           # Forecast band generation
+│   │   │   ├── alerts.ts                # Price threshold alerts: CRUD + evaluation + in-app delivery
+│   │   │   ├── analytics.ts             # Global indices computation
+│   │   │   ├── cron-curate-factors.ts   # Nightly curation job
+│   │   │   ├── dynamic-factors.ts       # Global factor curation
+│   │   │   ├── factor-analysis.ts       # Factor curation pipeline (TinyFish → Kilo → grounding → cache)
+│   │   │   ├── forecast.ts              # Public /api/forecast envelope (bands/factors/sources/meta, CSV, ETag)
+│   │   │   ├── health.ts                # Health check implementation
+│   │   │   ├── prices.ts                # Live prices: TinyFish search + batch scrape + Kilo extraction + fallbacks
+│   │   │   ├── regional-analytics.ts    # Regional indices computation
+│   │   │   ├── regional-factors.ts      # Regional factor curation
+│   │   │   ├── regional-forecast.ts     # Regional forecast generation
+│   │   │   └── solutions.ts             # AI solution generation
+│   │   └── _shared/                     # Cross-cutting utilities
+│   │       ├── __tests__/
+│   │       │   └── regions.test.mjs     # Region search metadata + continent-relevance tests
+│   │       ├── cache.ts                 # In-memory + optional Redis cache with TTLs
+│   │       ├── deterministicAnalytics.ts# Fuel/grid/water math + getScopePriceDefaults
+│   │       ├── http.ts                  # Constants, key utilities, shared HTTP helpers
+│   │       ├── kiloRouter.ts            # Kilo Gateway model routing; keys loaded from env and always active
+│   │       ├── language.ts              # `lang` parsing (en|es|vi, default en) from query/body
+│   │       ├── redis.ts                 # Upstash Redis client (optional)
+│   │       ├── regions.ts               # Region definitions & metadata
+│   │       ├── textUtils.ts             # Word/sentence-boundary truncation utilities
+│   │       ├── tinyfishRouter.ts        # TinyFish search (+ include_domains) + single/batch scrape routing
+│   │       ├── translate.ts             # Best-effort Kilo Gateway translation of web-searched content (cached)
+│   │       ├── types.ts                 # Shared TypeScript interfaces
+│   │       ├── userActivity.ts          # Active-user tracking by public IP (TTL cache)
+│   │       └── validation.ts            # Request validation helpers
+│
+│   └── supabase/                         # Supabase client factories
+│       ├── client.ts                         # Browser client (@supabase/supabase-js createClient)
+│       └── server.ts                         # Server-side client (@supabase/ssr createServerClient)
+│
+├── supabase/
+│   └── schema.sql                        # price_alerts / alert_events tables + RLS policies (run in Supabase SQL Editor)
+│
+├── src/                                  # Frontend source code
+│   ├── components/                      # React UI components
+│   │   ├── AboutSection.tsx             # Project description & mission — includes correlation methodology cards
+│   │   ├── AlertsPanel.tsx              # Price threshold alerts panel: create/manage alerts, notifications, setup notice
+│   │   ├── CorrelationSection.tsx       # Factor×commodity correlation heatmap + per-region breakdown + continent-safe click-through
+│   │   ├── CurrencySelector.tsx         # Multi-currency picker
+│   │   ├── FactorsSection.tsx           # 8 dynamic factors grid
+│   │   ├── Footer.tsx                   # Site footer
+│   │   ├── ForecastTool.tsx             # Main prediction UI (slider, cards, chart, table) + Chart.js mobile touch plugin
+│   │   ├── Hero.tsx                     # Landing hero with CTA
+│   │   ├── icons.tsx                    # Custom SVG icon components
+│   │   ├── Logo.tsx                     # Brand logo
+│   │   ├── MarketIndexStrip.tsx         # Live market ticker
+│   │   ├── Navbar.tsx                   # Top navigation + export menu
+│   │   ├── RegionalEvaluation.tsx       # Regional intelligence panel
+│   │   ├── Reveal.tsx                   # Scroll/fade animations
+│   │   ├── SettingsMenu.tsx             # Units, theme, currency preferences
+│   │   ├── SolutionsSection.tsx         # AI strategy recommendations
+│   │   ├── Ticker.tsx                   # Animated price ticker
+│   │   └── VercelAnalytics.tsx          # Analytics consent + init
+│   ├── context/                         # React Context providers
+│   │   ├── CurrencyContext.tsx          # Currency state & formatting
+│   │   ├── FontContext.tsx              # Font loading & selection
+│   │   ├── ThemeContext.tsx             # Light/dark/system color theme (persisted to localStorage `tecno.theme`)
+│   │   └── UnitContext.tsx              # Unit system (metric/imperial)
+│   ├── hook/                            # Custom React hooks
+│   │   ├── useAlerts.ts                 # Alerts panel state: CRUD, evaluation polling, notifications
+│   │   ├── useFlash.ts                  # Toast/flash notifications
+│   │   └── useLiveMarket.ts             # Live market data polling
+│   ├── i18n/                            # Client i18n (English, Español, Tiếng Việt)
+│   │   ├── dictionaries.ts              # Language codes + UI string dictionaries
+│   │   ├── LanguageContext.tsx          # LanguageProvider / useLanguage (persisted to localStorage `tecno.language`)
+│   │   ├── regionText.ts                # localizeRegion — translated region names, blurbs and drivers
+│   │   └── withLang.ts                  # Appends `lang=` to API URLs
+│   ├── lib/                             # Frontend business logic
+│   │   ├── __tests__/                   # Pure-logic unit tests (run via `tsx --test`)
+│   │   │   ├── correlation.test.mjs     # Pearson-r, drift derivation, matrix computation
+│   │   │   └── regionDetail.test.mjs    # Continent resolution, evaluation conversion, CSV/Markdown builders
+│   │   ├── alerts/                      # Alerts client helpers
+│   │   │   └── userKey.ts               # Anonymous user_key generation/persistence (localStorage `tecno.user_key`)
+│   │   ├── correlation.ts               # Pearson-r series builders + matrix computation
+│   │   ├── currencies.ts                # Currency codes, symbols, formatting
+│   │   ├── events.ts                    # Event bus for cross-component comms
+│   │   ├── fonts.ts                     # Font definitions & loading
+│   │   ├── markdown.ts                  # Markdown report generation
+│   │   ├── model.ts                     # Forecast engine + static FACTORS/REGIONAL_FACTORS
+│   │   ├── regionDetail.ts              # Pure region-detail helpers: resolveContinentId, forecastToEvaluation, CSV/Markdown builders
+│   │   ├── truncate.ts                  # Sentence-boundary truncation helper (truncateAtSentence)
+│   │   └── units.ts                     # Unit conversion & display
+│   └── utils/                           # Shared frontend utilities
+│       └── cn.ts                        # clsx + tailwind-merge helper
+│
+├── images/                              # Brand assets
+│   ├── lobotlogoonly.svg                # LoBot logo mark (SVG)
+│   ├── lobottecnoindicator.svg          # TecnoIndicator waveform mark (SVG)
+│   └── LoBot-Trademark.png              # LoBot brand wordmark (PNG)
+├── sandbox-quickstart/                  # Standalone dev sandbox (separate package.json)
+│   ├── .gitignore
+│   ├── index.ts
+│   ├── package.json
+│   └── pnpm-lock.yaml
+│
+├── .env.example                         # Environment variable template
 ├── .github/
 │   ├── ISSUE_TEMPLATE/           # GitHub issue templates
 │   └── workflows/

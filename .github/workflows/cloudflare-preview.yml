@@ -18,13 +18,9 @@ concurrency:
   group: preview-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-
 jobs:
   # Build job - runs on pull_request (same repo branches) and push (non-main branches)
-  # No write permissions needed for build
+  # No secrets needed - builds the fork's code safely
   build:
     runs-on: ubuntu-latest
     steps:
@@ -46,33 +42,76 @@ jobs:
       - name: Build for Cloudflare
         run: pnpm run cloudflare-build
 
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: opennext-build
+          path: |
+            .open-next/
+            public/
+          retention-days: 1
+
+  # Deploy job - runs on pull_request_target to access secrets for fork PRs
+  # This job ONLY handles artifacts, never checks out or runs fork code
+  deploy:
+    if: github.event_name == 'pull_request_target'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: opennext-build
+          path: .
+
       - name: Deploy preview version to Cloudflare
         id: deploy
         run: |
-          if [ -z "${{ env.CLOUDFLARE_API_TOKEN }}" ]; then
-            echo "CLOUDFLARE_API_TOKEN not available, using deploy --temporary"
-            pnpm exec opennextjs-cloudflare deploy --var=APP_ENV:preview --var=GIT_SHA:${{ github.sha }} --temporary | tee deploy.log
-          else
-            echo "CLOUDFLARE_API_TOKEN available, using upload for versioned deployment"
-            pnpm exec opennextjs-cloudflare upload --var=APP_ENV:preview --var=GIT_SHA:${{ github.sha }} | tee deploy.log
-          fi
+          # pull_request_target always has access to secrets
+          pnpm exec opennextjs-cloudflare deploy --var=APP_ENV:preview --var=GIT_SHA:${{ github.sha }} | tee deploy.log
           echo "preview deployed"
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+      - name: Upload deploy log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-log
+          path: deploy.log
+          retention-days: 1
 
   # Comment job - runs on pull_request_target to get write permissions even for fork PRs
   # This job ONLY comments on PRs, never checks out or runs fork code
   comment-on-pr:
     if: github.event_name == 'pull_request_target'
-    needs: build
+    needs: deploy
     runs-on: ubuntu-latest
     permissions:
       issues: write
       pull-requests: write
     steps:
+      - name: Download deploy log
+        uses: actions/download-artifact@v4
+        with:
+          name: deploy-log
+          path: .
+
       - name: Determine preview URL
         id: preview-url
         run: |
           # Read the deploy log to extract URL
           if [ -f deploy.log ]; then
+            # For normal deploy: look for workers.dev URL
+            workers_url=$(grep -o 'https://[^ ]*workers.dev' deploy.log | head -1)
+            if [ -n "$workers_url" ]; then
+              echo "preview_url=$workers_url" >> "$GITHUB_OUTPUT"
+              echo "url_type=workers" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
             # For temporary deploy: look for claim URL
             claim_url=$(grep -o 'https://dash.cloudflare.com/claim-preview?claimToken=[^ ]*' deploy.log | head -1)
             if [ -n "$claim_url" ]; then
@@ -80,25 +119,16 @@ jobs:
               echo "url_type=claim" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            # For normal upload: look for version URL
-            version_url=$(grep -o 'https://[^ ]*workers.dev' deploy.log | head -1)
-            if [ -n "$version_url" ]; then
-              echo "preview_url=$version_url" >> "$GITHUB_OUTPUT"
-              echo "url_type=version" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
           fi
-          # Fallback: try wrangler preview if token available
-          if [ -n "${{ env.CLOUDFLARE_API_TOKEN }}" ]; then
-            set -o pipefail
-            output=$(npx wrangler preview --name "pr-${{ github.event.pull_request.number }}" --json --env preview 2>&1)
-            echo "$output"
-            preview_url=$(echo "$output" | grep -o 'https://[^"]*' | head -1)
-            if [ -n "$preview_url" ]; then
-              echo "preview_url=$preview_url" >> "$GITHUB_OUTPUT"
-              echo "url_type=preview" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
+          # Fallback: try wrangler preview
+          set -o pipefail
+          output=$(npx wrangler preview --name "pr-${{ github.event.pull_request.number }}" --json --env preview 2>&1)
+          echo "$output"
+          preview_url=$(echo "$output" | grep -o 'https://[^"]*' | head -1)
+          if [ -n "$preview_url" ]; then
+            echo "preview_url=$preview_url" >> "$GITHUB_OUTPUT"
+            echo "url_type=preview" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           echo "preview_url=" >> "$GITHUB_OUTPUT"
           echo "url_type=none" >> "$GITHUB_OUTPUT"
@@ -115,7 +145,7 @@ jobs:
             let body = '### 🚀 Cloudflare Preview Ready\n\n';
             if (urlType === 'claim') {
               body += `Preview deployed to a **temporary preview account**.\n\nClaim URL: **${url}**\n\nVisit the claim URL within 60 minutes to claim the deployment to your Cloudflare account.`;
-            } else if (urlType === 'version' || urlType === 'preview') {
+            } else if (urlType === 'workers' || urlType === 'preview') {
               body += `Preview deployed to: **${url}**`;
             } else {
               body += 'Preview deployment completed but URL could not be determined. Check the workflow logs.';

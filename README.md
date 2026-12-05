@@ -599,10 +599,10 @@ Users can create alerts that fire when a commodity price **rises above** or **dr
 - **Tailwind CSS 4.1.17** (`tailwindcss` + `@tailwindcss/postcss`) — Utility-first styling; dark mode via `@custom-variant dark` (`.dark` class strategy)
 - **Chart.js 4.5.1** — Interactive data visualization (used directly, no React wrapper); mobile pinch-to-zoom, horizontal pan across the 10-year horizon, and tap-to-show-tooltip implemented as a self-contained plugin in `src/components/ForecastTool.tsx` — no external zoom dependency required
 - **Region Detail** (`app/region/[regionId]/page.tsx`) — Next.js 16 client route that resolves the route param with `useParams` (never a `regionId` prop) and validates it against the five continents plus `global`. In **global** scope it fetches **Factors** from `/api/dynamic-factors`, **Analytics** from `/api/analytics`, and **Forecast** from `/api/forecast?region=global` (unwrapping the `.bands` envelope). On a **continent** it reads the unwrapped `/api/regional-factors`, `/api/regional-analytics`, and `/api/regional-forecast` payloads for that region. Renders a three-commodity (oil/electricity/water) Chart.js bar chart whose `beforeDraw` plugin paints the panel background so PNG exports are opaque; and builds CSV/Markdown exports from the loaded 11-year series. Unknown segments render a localized invalid-region state without calling the regional APIs. If live factor curation is unavailable, the deterministic static fallbacks are kept (rather than filtered to an empty list) so the Factors section never blanks during an outage.
-- **lucide-react 1.45.0** — Clean, consistent icon system
+- **lucide-react 1.55.0** — Clean, consistent icon system
 - **clsx 2.1.1** + **tailwind-merge 3.4.0** — Conditional className utilities
 - **flags 4.3.1** — Feature flag / feature gating support
-- **@vercel/analytics 1.5.0 + @vercel/speed-insights 2.0.0** — Production analytics & performance
+- **@vercel/analytics 1.6.1 + @vercel/speed-insights 2.0.0** — Production analytics & performance
 
 ### Backend / API Layer
 - **Next.js Route Handlers** (`app/api/*`) — Serverless API endpoints
@@ -642,8 +642,8 @@ Users can create alerts that fire when a commodity price **rises above** or **dr
 - **@vercel/sandbox 3.7.0** — Used in the standalone `sandbox-quickstart/` dev environment
 
 ### Deployment & Infrastructure
-- **Cloudflare Pages (OpenNext adapter)** — Next.js app deployed to Cloudflare Pages using `@opennextjs/cloudflare` and `wrangler`. Build command: `pnpm run build` (runs `opennextjs-cloudflare build`) or `pnpm run cloudflare-build`; Deploy command: `pnpm run deploy` (runs `pnpm run build && opennextjs-cloudflare deploy`). Build output lands in `.open-next/` (generated, git-ignored). **Note**: The OpenNext build must complete successfully before deployment. If you encounter a "Could not find compiled Open Next config" error, ensure you run `pnpm run build` (or `pnpm run cloudflare-build`) first, as this generates the required OpenNext configuration files in `.open-next/`.
-- **New package.json scripts** — `cloudflare-build` (`opennextjs-cloudflare build`), `preview` (build + local preview), `deploy` (build + `opennextjs-cloudflare deploy`), `upload` (build + `opennextjs-cloudflare upload`), `cf-typegen` (`wrangler types` for `CloudflareEnv`).
+- **Cloudflare Pages / Workers Builds (OpenNext adapter)** — Next.js app deployed to Cloudflare using `@opennextjs/cloudflare` and `wrangler`. Build command: `pnpm run build` (runs `opennextjs-cloudflare build`); Deploy command: `npx wrangler deploy` (Wrangler detects the OpenNext project and calls `opennextjs-cloudflare deploy`). Build output lands in `.open-next/` (generated, git-ignored). **Why the build script changed**: `opennextjs-cloudflare build` internally runs the project build command. To avoid the adapter recursively invoking itself, `open-next.config.ts` sets `buildCommand: "next build"` at the config root, so the adapter runs `next build` directly. This makes `pnpm run build` produce the compiled `.open-next/worker.js` that `wrangler deploy` requires, fixing the `ERROR Could not find compiled Open Next config, did you run the build command?` failure. The native Next.js build is still available via `pnpm run build:next`.
+- **package.json scripts** — `build` (`opennextjs-cloudflare build`), `build:next` (`next build`), `cloudflare-build` (`opennextjs-cloudflare build`), `preview` (build + local preview), `deploy` (build + `opennextjs-cloudflare deploy`), `upload` (build + `opennextjs-cloudflare upload`), `cf-typegen` (`wrangler types` for `CloudflareEnv`).
 - **Lockfile** — pnpm lockfile is in sync (packageManager `pnpm@10.11.1`); `package-lock.json` was removed.
 - **GitHub Actions CI** — Both `.github/workflows/nextjs.yml` and `.github/workflows/nodejs.yml` use `pnpm/action-setup` **without an explicit version** so pnpm is resolved from the `packageManager` field in `package.json` (avoids `ERR_PNPM_BAD_PM_VERSION`), together with Node.js `node-version: '*'` (latest stable) and `cache: 'pnpm'`. Dependencies are installed with `pnpm install --frozen-lockfile` so CI fails fast if the committed `pnpm-lock.yaml` is stale or a stray `package-lock.json` is re-introduced.
 - **Vercel** — Native Next.js hosting, edge functions, cron jobs (kept for reference via `vercel.json`)
@@ -680,7 +680,6 @@ All tables already use `overflow-x-auto` wrappers and remain scrollable rather t
 ├── .open-next/                           # OpenNext Cloudflare build output (generated, git-ignored)
 ├── AGENT_PROMPT.md                       # Agent instructions
 ├── PRICES_PIPELINE_REPORT.md             # Pipeline documentation
-├── REMOVE_EMAIL_NOTIFICATION_PLAN.md     # Plan: email notification removal + alert-creation fix
 ├── app/                                  # Next.js App Router (frontend + API)
 │   ├── api/                             # API route handlers (serverless functions)
 │   │   ├── ai-forecast/route.ts         # 11-year global forecast band

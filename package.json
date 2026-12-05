@@ -6,7 +6,8 @@
   "packageManager": "pnpm@10.11.1",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "opennextjs-cloudflare build",
+    "build:next": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test lib/api/handlers/__tests__/*.test.mjs lib/api/_shared/__tests__/*.test.mjs src/lib/__tests__/*.test.mjs",

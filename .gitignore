@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.open-next/
 .next/
 next-env.d.ts
 *.tsbuildinfo
@@ -16,3 +17,4 @@ temp/
 .idea/
 .vercel
 .env*
+.wrangler/

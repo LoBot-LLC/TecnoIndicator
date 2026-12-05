@@ -12,7 +12,7 @@
 - **flags 4.3.1** — Feature flag / feature gating support
 - **@vercel/analytics 1.5.0 + @vercel/speed-insights 2.0.0** — Production analytics & performance
 - **@vercel/sandbox 3.7.0** — Vercel Sandbox SDK (used in `sandbox-quickstart/`)
-- **Workers Builds** — Cloudflare-native preview deployments that automatically generate preview URLs for every PR and comment them on the pull request. Configured in `.github/workflows/cloudflare-preview.yml` with `pull_request_target` trigger for fork PR write permissions. **Handles missing `CLOUDFLARE_API_TOKEN` by using `--temporary` flag** for the `opennextjs-cloudflare upload` command, enabling preview deployments even without Cloudflare credentials configured.
+- **Workers Builds** — Cloudflare-native preview deployments that automatically generate preview URLs for every PR and comment them on the pull request. Configured in `.github/workflows/cloudflare-preview.yml` with `pull_request_target` trigger for fork PR write permissions. **Handles missing `CLOUDFLARE_API_TOKEN` by using `opennextjs-cloudflare deploy --temporary`** (instead of `upload --temporary`) which creates the Worker on first deploy, enabling preview deployments even without Cloudflare credentials configured.
 
 ### Backend / API Layer
 - **Next.js Route Handlers** (`app/api/*`) — 16 serverless API endpoints:
@@ -44,7 +44,7 @@
 
 ### Deployment & Infrastructure
 - **GitHub Actions CI** (`.github/workflows/ci.yml`) — Type-check, lint (if present), unit tests, Next.js build on every push/PR to `main`
-- **Cloudflare Preview Deploy** (`.github/workflows/cloudflare-preview.yml`) — Triggered on PRs and non-main pushes; builds with `opennextjs-cloudflare build`, uploads with `--temporary` flag when `CLOUDFLARE_API_TOKEN` is missing, creates preview via `wrangler preview`, comments URL on PR using `pull_request_target` for fork write permissions
+- **Cloudflare Preview Deploy** (`.github/workflows/cloudflare-preview.yml`) — Triggered on PRs and non-main pushes; builds with `opennextjs-cloudflare build`, then uses `deploy --temporary` (no token) or `upload` (with token) for preview deployment; extracts claim URL (temporary) or version URL (upload) from logs and comments on PR using `pull_request_target` for fork write permissions
 - **Cloudflare Production Deploy** (`.github/workflows/cloudflare-production.yml`) — Triggered on push to `main`; deploys to production environment
 - **OpenNext Cloudflare adapter** (`@opennextjs/cloudflare` 1.20.20) — Bridges Next.js to Cloudflare Workers with custom environments and bindings; configured via `open-next.config.ts` (buildCommand: `next build`)
 - **Wrangler** 4.171.0 — Cloudflare's CLI for managing Workers, versions, previews, and type generation (`cf-typegen` script)
@@ -234,7 +234,7 @@ tecnoindicator/
 | Workflow | Trigger | Purpose |
 |----------|---------|---------|
 | `ci.yml` | push/PR to `main` | Typecheck, lint, unit tests, `next build` |
-| `cloudflare-preview.yml` | PR, push (non-main) | Build → upload (`--temporary` if no token) → `wrangler preview` → comment on PR |
+| `cloudflare-preview.yml` | PR, push (non-main) | Build → `deploy --temporary` (no token) or `upload` (with token) → extract claim/version URL → comment on PR |
 | `cloudflare-production.yml` | push to `main` | Build → `opennextjs-cloudflare deploy` to production |
 
 ---

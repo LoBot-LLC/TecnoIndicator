@@ -26,6 +26,7 @@ The project is deployed on **Cloudflare Pages** (Vercel is no longer used).
 - **Build command:** `pnpm run build`
 - **Output directory:** `.next`
 - **Note:** Vercel deployment has been removed — `vercel.json` remains in the repo for reference but is not used for production deployment.
+- **Required secrets:** `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` must be configured in GitHub repository Settings → Secrets and variables → Actions for wrangler to authenticate in non-interactive CI environments.
 
 ---
 

@@ -17,12 +17,15 @@ jobs:
       - name: Use pnpm
         uses: pnpm/action-setup@v4
 
-      - name: Use Node.js latest with pnpm
+      - name: Use Node.js 22 with pnpm
         uses: actions/setup-node@v4
         with:
-          node-version: 'latest'
+          node-version: '22'
           cache: 'pnpm'
           cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Type-check if present
         run: pnpm run typecheck --if-present

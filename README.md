@@ -628,7 +628,7 @@ Users can create alerts that fire when a commodity price **rises above** or **dr
 
 ### Development & Build Tooling
 - **TypeScript Compiler (`tsc`)** — Strict type checking (`npm run typecheck` / `npm run build`)
-- **tsx 4.23** (`tsx` dev dependency) — Runs the TypeScript-aware `.mjs` unit tests through Node's built-in test runner (`npm test`)
+- **tsx 4.23.15** (`tsx` dev dependency) — Runs the TypeScript-aware `.mjs` unit tests through Node's built-in test runner (`npm test`)
 - **Node.js built-in test runner** — `node --test` backs both the `tsx --test` unit suite and the `node --test e2e/*.test.mjs` E2E command
 - **Playwright 1.64.0** — Programmatic Chromium end-to-end tests in `e2e/` (`npm run test:e2e`) covering region detail rendering and PNG/CSV/Markdown downloads
 - **PostCSS** — Tailwind CSS 4 processing pipeline
@@ -639,6 +639,7 @@ Users can create alerts that fire when a commodity price **rises above** or **dr
 - **Vercel** — Native Next.js hosting, edge functions, cron jobs
 - **Vercel Cron** (`vercel.json`) — Nightly factor re-curation (`0 2 * * *` UTC)
 - **Environment Variables** — Secure secret management (`.env.local` locally, Vercel dashboard in prod)
+- **Package manager** — No `packageManager` field is declared in `package.json`; both `package-lock.json` and `pnpm-lock.yaml` are present in the repo.
 
 ---
 
@@ -669,7 +670,6 @@ All tables already use `overflow-x-auto` wrappers and remain scrollable rather t
 .
 ├── AGENT_PROMPT.md                       # Agent instructions
 ├── PRICES_PIPELINE_REPORT.md             # Pipeline documentation
-├── REMOVE_EMAIL_NOTIFICATION_PLAN.md     # Plan: email notification removal + alert-creation fix
 ├── app/                                  # Next.js App Router (frontend + API)
 │   ├── api/                             # API route handlers (serverless functions)
 │   │   ├── ai-forecast/route.ts         # 11-year global forecast band

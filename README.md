@@ -16,7 +16,7 @@ The project is deployed on **Cloudflare Pages** (Vercel is no longer used).
 
 - **PR preview URLs** are automatically created on every pull request open/reopen/sync and on pushes to `main`.
 - **Configuration:** `wrangler.toml` at the repo root configures Pages:
-  - `build_output = ".next"` — Next.js output directory
+  - `pages_build_output_dir = ".next"` — Next.js output directory (wrangler.toml top-level field)
   - `name = "tecnoindicator"` — Cloudflare Pages project name
   - Build command: `pnpm run build`
 - **Preview workflow:** `.github/workflows/cloudflare-pages.yml` handles deployments:
@@ -592,7 +592,7 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 .
 ├── AGENT_PROMPT.md                       # Agent instructions (if present)
 ├── PRICES_PIPELINE_REPORT.md             # Pipeline documentation
-├── wrangler.toml                         # Cloudflare Pages configuration (build_output = ".next", project name = "tecnoindicator")
+├── wrangler.toml                         # Cloudflare Pages configuration (pages_build_output_dir = ".next", project name = "tecnoindicator")
 ├── next.config.ts                        # Next.js configuration
 ├── next-env.d.ts                         # Next.js TypeScript declarations
 ├── package.json                          # Root dependencies & scripts

@@ -30,7 +30,7 @@
   - `/api/regional-forecast` — Per-region 11-year forecast
   - `/api/solutions` — AI-generated regional solutions/strategies
   - `/api/telemetry` — Real-time telemetry for live market data
-- **Node.js (latest LTS)** — Runtime environment for Next.js on Vercel. Type definitions pinned to `@types/node` 22.19.17. GitHub Actions uses `node-version: '*'` to track the latest stable release instead of the legacy `latest` alias. Strict `tsconfig.json` (`strict`, `noUnusedLocals`, `noUnusedParameters`, bundler module resolution, `@/*` → `src/*`).
+- **Node.js latest LTS (v22)** — Runtime environment for Next.js on Vercel. Type definitions pinned to `@types/node` 22.19.17. GitHub Actions CI uses `node@22` stable LTS via `pnpm/setup@v3` instead of `actions/setup-node` with npm. Strict `tsconfig.json` (`strict`, `noUnusedLocals`, `noUnusedParameters`, bundler module resolution, `@/*` → `src/*`).
 - **Kilo AI Gateway** — OpenAI-compatible inference API at `api.kilo.ai/api/gateway` (price extraction, factor curation, solutions, forecasting)
 - **TinyFish API** — Search and scrape API for price data and factor explanations (up to 8 rotating keys)
 - **Supabase** — Real-time database and authentication for price alerts and user activity tracking (PostgreSQL + RLS)
@@ -41,7 +41,7 @@
 - **Playwright 1.64.0** — E2E tests in `e2e/region-detail.test.mjs` with Chromium; validates region detail page rendering, API routing (global vs regional), PNG/CSV/Markdown exports, and mocked API responses
 
 ### Deployment & Infrastructure
-- **GitHub Actions CI** (`.github/workflows/ci.yml`) — Type-check, lint (if present), unit tests, Next.js build on every push/PR to `main`
+- **GitHub Actions CI** (`.github/workflows/nextjs.yml` and `.github/workflows/nodejs.yml`) — Type-check, lint (if present), unit tests, Next.js build on every push/PR to `main`. CI now uses `pnpm/setup@v3` with `node@22` (stable LTS) instead of `actions/setup-node` with `npm`.
 - **Vercel** — Primary deployment target; `vercel.json` configures function max durations (60–300s), cron schedules for factor curation and alert evaluation, and Git integration settings
 
 ### Developer Experience
@@ -56,20 +56,16 @@
 ```
 tecnoindicator/
 ├── .github/
-│   ├── ISSUE_TEMPLATE/           # GitHub issue templates
+│   ├── ISSUE_TEMPLATE/
 │   └── workflows/
-│       ├── ci.yml                # CI: typecheck, lint, test, build
-│       └── nodejs.yml            # Node.js CI workflow
-├── app/                          # Next.js App Router
-│   ├── api/                      # 16 Route Handlers (serverless functions)
+│       ├── nextjs.yml
+│       └── nodejs.yml
+├── app/
+│   ├── api/  # 16 Route Handlers (serverless functions)
 │   │   ├── ai-forecast/route.ts
-│   │   ├── alerts/
-│   │   │   ├── route.ts
-│   │   │   └── evaluate/route.ts
+│   │   ├── alerts/route.ts + evaluate/route.ts
 │   │   ├── analytics/route.ts
-│   │   ├── cron/
-│   │   │   ├── curate-factors/route.ts
-│   │   │   └── evaluate-alerts/route.ts
+│   │   ├── cron/curate-factors/route.ts + evaluate-alerts/route.ts
 │   │   ├── dynamic-factors/route.ts
 │   │   ├── forecast/route.ts
 │   │   ├── health/route.ts
@@ -80,20 +76,20 @@ tecnoindicator/
 │   │   ├── regional-forecast/route.ts
 │   │   ├── solutions/route.ts
 │   │   └── telemetry/route.ts
-│   ├── globals.css               # Tailwind CSS custom variants & theme tokens
-│   ├── layout.tsx                # Root layout with providers
-│   ├── page.tsx                  # Home page
-│   └── region/[regionId]/page.tsx # Region detail client page
-├── e2e/                          # Playwright E2E tests
-│   └── region-detail.test.mjs    # Region detail page E2E tests
+│   ├── globals.css
+│   ├── layout.tsx
+│   ├── page.tsx
+│   └── region/[regionId]/page.tsx
+├── e2e/
+│   └── region-detail.test.mjs
 ├── lib/
-│   ├── api/handlers/__tests__/   # API handler unit tests
-│   ├── api/_shared/__tests__/    # Shared API test utilities
-│   └── lib/__tests__/            # Library unit tests
-├── sandbox-quickstart/           # Vercel Sandbox SDK quickstart
-├── package.json                  # Dependencies and scripts (pnpm 10.11.1)
-├── pnpm-lock.yaml                # Lockfile
-├── tsconfig.json                 # TypeScript strict configuration
-├── vercel.json                   # Vercel deployment configuration
-└── next.config.ts                # Next.js configuration
+│   ├── api/handlers/__tests__/
+│   ├── api/_shared/__tests__/
+│   └── lib/__tests__/
+├── sandbox-quickstart/
+├── package.json
+├── pnpm-lock.yaml
+├── tsconfig.json
+├── vercel.json
+└── next.config.ts
 ```

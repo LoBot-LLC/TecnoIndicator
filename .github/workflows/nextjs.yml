@@ -14,26 +14,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Use Node.js
-        uses: actions/setup-node@v4
+      - name: Use pnpm
+        uses: pnpm/setup@v3
         with:
-          node-version: 'latest'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci --no-audit --no-fund
+          runtime: node@22
+          cache: true
 
       - name: Type-check if present
-        run: npm run typecheck --if-present
+        run: pnpm run typecheck --if-present
 
       - name: Lint if present
-        run: npm run lint --if-present
+        run: pnpm run lint --if-present
 
       - name: Test if present
-        run: npm test --if-present
+        run: pnpm test --if-present
 
       - name: Build production bundle
-        run: npm run build
+        run: pnpm run build
         env:
           # Next.js imports the database module during build; no connection is made.
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/app_db

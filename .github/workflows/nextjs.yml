@@ -19,10 +19,10 @@ jobs:
         with:
           version: 10
 
-      - name: Use Node.js 22 with pnpm
+      - name: Use Node.js latest with pnpm
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: 'latest'
           cache: 'pnpm'
           cache-dependency-path: pnpm-lock.yaml
 

@@ -6,7 +6,7 @@
 
 A commodity price forecasting dashboard for **oil**, **electricity**, and **water** that delivers interactive 10-year forecasts with scenario analysis, regional breakdowns, and **AI-curated factor insights** — every factor grounded in live dashboard statistics and linked to the exact source URLs the AI analyzed. Built with **Next.js 16 (App Router)** and deployed on Vercel: the UI is a React 19 client application, while market data, AI curation, and forecasting live in Next.js route handlers under `app/api/`.
 
-**Live demo:** [https://lobotllc.vercel.app](https://lobotllc.vercel.app)
+**Live demo:** [https://tecnoindicator.lobotllc.workers.dev/](https://tecnoindicator.lobotllc.workers.dev/)
 
 ---
 

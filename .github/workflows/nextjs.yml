@@ -1,4 +1,4 @@
-name: CI
+name: Next.js CI
 
 on:
   push:
@@ -6,29 +6,23 @@ on:
   pull_request:
     branches: [ main ]
 
-permissions:
-  contents: read
-  pull-requests: write
-
 jobs:
-  test:
+  quality-check:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node-version: ['*']
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
+      - name: Use pnpm
         uses: pnpm/action-setup@v4
 
-      - name: Use Node.js
+      - name: Use Node.js 22 with pnpm
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: '22'
           cache: 'pnpm'
+          cache-dependency-path: pnpm-lock.yaml
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -39,8 +33,11 @@ jobs:
       - name: Lint if present
         run: pnpm run --if-present lint
 
-      - name: Run tests
+      - name: Test
         run: pnpm test
 
-      - name: Build next build
-        run: pnpm run build:next
+      - name: Build production bundle
+        run: pnpm run build
+        env:
+          # Next.js imports the database module during build; no connection is made.
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/app_db

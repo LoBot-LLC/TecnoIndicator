@@ -36,6 +36,14 @@
 - **Supabase** — Real-time database and authentication for price alerts and user activity tracking (PostgreSQL + RLS)
 - **Upstash Redis** (optional) — Shared cache layer for API responses; falls back to in-memory per-instance cache
 
+## ⚙️ Factor Curation Pipeline
+
+- Runs daily at 02:00 UTC via `/api/cron/curate-factors` (vercel.json crons).
+- Curates factors for oil (USD/bbl), electricity (USD/MWh), and water (USD/m³) across global + 5 regions (asia, europe, africa, americas, oceania).
+- Produces up to 8 factor windows per scope, each with commodity, direction, magnitude, reason, source, confidence, bias, drift, timestamp; marked `aiCurated` true/false.
+- On failure, falls back to deterministic static factor windows with generic reasons (`aiCurated: false`); per-scope errors are isolated so one scope never blocks others.
+- Required env: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Optional: `FUEL_BASE_DIESEL_PRICE`, `FUEL_FACTOR`, `GRID_LOSS_FACTOR`, `WATER_SCARCITY_MULTIPLIER`.
+
 ### Testing
 - **Node.js built-in test runner** (`node --test`) — Unit & integration tests in `lib/api/handlers/__tests__/`, `lib/api/_shared/__tests__/`, `src/lib/__tests__/`
 - **Playwright 1.64.0** — E2E tests in `e2e/region-detail.test.mjs` with Chromium; validates region detail page rendering, API routing (global vs regional), PNG/CSV/Markdown exports, and mocked API responses
@@ -84,7 +92,8 @@ tecnoindicator/
 │   └── region-detail.test.mjs
 ├── lib/
 │   ├── api/handlers/__tests__/
-│   ├── api/_shared/__tests__/
+│   └── api/_shared/__tests__/
+├── src/
 │   └── lib/__tests__/
 ├── sandbox-quickstart/
 ├── package.json

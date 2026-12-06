@@ -6,20 +6,13 @@
   "packageManager": "pnpm@10.11.1",
   "scripts": {
     "dev": "next dev",
-    "build": "opennextjs-cloudflare build",
-    "build:next": "next build",
+    "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test lib/api/handlers/__tests__/*.test.mjs lib/api/_shared/__tests__/*.test.mjs src/lib/__tests__/*.test.mjs",
-    "test:e2e": "node --test e2e/*.test.mjs",
-    "cloudflare-build": "opennextjs-cloudflare build",
-    "preview": "pnpm cloudflare-build && opennextjs-cloudflare preview",
-    "deploy": "pnpm cloudflare-build && opennextjs-cloudflare deploy",
-    "upload": "pnpm cloudflare-build && opennextjs-cloudflare upload",
-    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
+    "test:e2e": "node --test e2e/*.test.mjs"
   },
   "dependencies": {
-    "@opennextjs/cloudflare": "^1.20.20",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "@vercel/analytics": "^1.5.0",
@@ -43,7 +36,6 @@
     "playwright": "^1.64.0",
     "tailwindcss": "4.1.17",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.3",
-    "wrangler": "^4.171.0"
+    "typescript": "^5.9.3"
   }
 }

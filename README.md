@@ -12,7 +12,6 @@
 - **flags 4.3.1** — Feature flag / feature gating support
 - **@vercel/analytics 1.5.0 + @vercel/speed-insights 2.0.0** — Production analytics & performance
 - **@vercel/sandbox 3.7.0** — Vercel Sandbox SDK (used in `sandbox-quickstart/`)
-- **Workers Builds** — Cloudflare-native preview deployments that automatically generate preview URLs for every PR and comment them on the pull request. Configured in `.github/workflows/cloudflare-preview.yml` using a **secure split-job architecture**: build job runs on `pull_request`/`push` (no secrets, builds fork code safely), deploy job runs on `pull_request_target` (has secrets, deploys artifacts). Uses `opennextjs-cloudflare deploy` which creates the Worker on first deploy, enabling preview deployments for fork PRs.
 
 ### Backend / API Layer
 - **Next.js Route Handlers** (`app/api/*`) — 16 serverless API endpoints:
@@ -31,11 +30,10 @@
   - `/api/regional-forecast` — Per-region 11-year forecast
   - `/api/solutions` — AI-generated regional solutions/strategies
   - `/api/telemetry` — Real-time telemetry for live market data
-- **Node.js (latest LTS)** — Runtime environment for Next.js on Vercel or Cloudflare Workers. Type definitions pinned to `@types/node` 22.19.17. GitHub Actions uses `node-version: '*'` to track the latest stable release instead of the legacy `latest` alias. Strict `tsconfig.json` (`strict`, `noUnusedLocals`, `noUnusedParameters`, bundler module resolution, `@/*` → `src/*`).
+- **Node.js (latest LTS)** — Runtime environment for Next.js on Vercel. Type definitions pinned to `@types/node` 22.19.17. GitHub Actions uses `node-version: '*'` to track the latest stable release instead of the legacy `latest` alias. Strict `tsconfig.json` (`strict`, `noUnusedLocals`, `noUnusedParameters`, bundler module resolution, `@/*` → `src/*`).
 - **Kilo AI Gateway** — OpenAI-compatible inference API at `api.kilo.ai/api/gateway` (price extraction, factor curation, solutions, forecasting)
 - **TinyFish API** — Search and scrape API for price data and factor explanations (up to 8 rotating keys)
 - **Supabase** — Real-time database and authentication for price alerts and user activity tracking (PostgreSQL + RLS)
-- **Cloudflare Workers** — Edge runtime for deploying the Next.js application with OpenNext adapter
 - **Upstash Redis** (optional) — Shared cache layer for API responses; falls back to in-memory per-instance cache
 
 ### Testing
@@ -44,44 +42,12 @@
 
 ### Deployment & Infrastructure
 - **GitHub Actions CI** (`.github/workflows/ci.yml`) — Type-check, lint (if present), unit tests, Next.js build on every push/PR to `main`
-- **Cloudflare Preview Deploy** (`.github/workflows/cloudflare-preview.yml`) — Triggered on PRs and non-main pushes; **secure split-job architecture**: 1) `build` job (on `pull_request`/`push`) builds fork code without secrets, uploads `.open-next` artifacts; 2) `deploy` job (on `pull_request_target`) downloads artifacts, deploys with `CLOUDFLARE_API_TOKEN` secrets via `opennextjs-cloudflare deploy`; 3) `comment-on-pr` job posts preview URL to PR. Never checks out or runs fork code in privileged context.
-- **Cloudflare Production Deploy** (`.github/workflows/cloudflare-production.yml`) — Triggered on push to `main`; deploys to production environment
-- **OpenNext Cloudflare adapter** (`@opennextjs/cloudflare` 1.20.20) — Bridges Next.js to Cloudflare Workers with custom environments and bindings; configured via `open-next.config.ts` (buildCommand: `next build`)
-- **Wrangler** 4.171.0 — Cloudflare's CLI for managing Workers, versions, previews, and type generation (`cf-typegen` script)
-- **Vercel** — Alternative deployment target; `vercel.json` configures function max durations (60–300s), cron schedules for factor curation and alert evaluation, and Git integration settings
+- **Vercel** — Primary deployment target; `vercel.json` configures function max durations (60–300s), cron schedules for factor curation and alert evaluation, and Git integration settings
 
 ### Developer Experience
 - **pnpm 10.11.1** — Package manager (enforced via `packageManager` field)
 - **tsx 4.23.15** — TypeScript execution for test scripts
 - **ESLint/Prettier** — Linting via `pnpm run --if-present lint` in CI
-
----
-
-## 🔧 Troubleshooting Cloudflare Workers Builds "stale API token" Error
-
-### Root Cause
-The error "The build token selected for this build has been deleted or rolled and cannot be used for this build" occurs in **Cloudflare Workers Builds** (Cloudflare's native Git integration CI), not in GitHub Actions. This is a credential issue in the Cloudflare dashboard.
-
-### Dashboard Fix Steps
-1. Go to **Cloudflare Dashboard** → **Workers & Pages** → select your Worker project
-2. Click **Settings** → **Builds**
-3. Under **API Token**, look for the **Builds API token** dropdown
-4. If you see "stale" or deleted tokens, click **Create new token**
-5. Select or create a new build token with proper permissions
-6. Select the new token for the build configuration
-7. Save and retry the build
-
-### GitHub Actions vs. Workers Builds
-- **GitHub Actions** (`.github/workflows/cloudflare-preview.yml`) is the source of truth for preview deployments
-- **Workers Builds** is a separate Cloudflare-managed CI that connects via GitHub App
-- Ensure Workers Builds is either:
-  - Disabled (if GitHub Actions handles all previews), or
-  - Has a valid build token configured
-
-### Preventative Measures
-- Regularly check Cloudflare Worker Builds API token status
-- Keep GitHub Actions as the primary deployment mechanism for previews
-- Document token rotation procedures in team wiki
 
 ---
 
@@ -93,10 +59,9 @@ tecnoindicator/
 │   ├── ISSUE_TEMPLATE/           # GitHub issue templates
 │   └── workflows/
 │       ├── ci.yml                # CI: typecheck, lint, test, build
-│       ├── cloudflare-preview.yml# Preview deployments with --temporary fallback
-│       └── cloudflare-production.yml # Production deployments
+│       └── nodejs.yml            # Node.js CI workflow
 ├── app/                          # Next.js App Router
-│   ├── api/                      # 15 Route Handlers (serverless functions)
+│   ├── api/                      # 16 Route Handlers (serverless functions)
 │   │   ├── ai-forecast/route.ts
 │   │   ├── alerts/
 │   │   │   ├── route.ts
@@ -117,17 +82,18 @@ tecnoindicator/
 │   │   └── telemetry/route.ts
 │   ├── globals.css               # Tailwind CSS custom variants & theme tokens
 │   ├── layout.tsx                # Root layout with providers
-│   └── page.tsx                  # Home page
+│   ├── page.tsx                  # Home page
+│   └── region/[regionId]/page.tsx # Region detail client page
 ├── e2e/                          # Playwright E2E tests
 │   └── region-detail.test.mjs    # Region detail page E2E tests
 ├── lib/
 │   ├── api/handlers/__tests__/   # API handler unit tests
 │   ├── api/_shared/__tests__/    # Shared API test utilities
 │   └── lib/__tests__/            # Library unit tests
-├── open-next.config.ts           # OpenNext Cloudflare adapter configuration
+├── sandbox-quickstart/           # Vercel Sandbox SDK quickstart
 ├── package.json                  # Dependencies and scripts (pnpm 10.11.1)
 ├── pnpm-lock.yaml                # Lockfile
 ├── tsconfig.json                 # TypeScript strict configuration
 ├── vercel.json                   # Vercel deployment configuration
-└── wrangler.jsonc                # Cloudflare Workers configuration
+└── next.config.ts                # Next.js configuration
 ```

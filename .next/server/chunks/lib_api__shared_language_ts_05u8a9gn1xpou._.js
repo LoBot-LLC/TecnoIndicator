@@ -1,0 +1,3 @@
+module.exports=[82801,e=>{"use strict";let n=["en","es","vi"];function t(e){if("string"!=typeof e)return"en";let t=e.trim().toLowerCase().split(/[-_]/)[0];return n.includes(t)?t:"en"}e.s(["i",0,{en:"English",es:"Spanish",vi:"Vietnamese"},"x",0,function(e,n){let s=new URL(e.url,"http://localhost").searchParams.get("lang");return null!==s?t(s):n&&"object"==typeof n&&"lang"in n?t(n.lang):"en"},"F",0,t])}];
+
+//# sourceMappingURL=lib_api__shared_language_ts_05u8a9gn1xpou._.js.map

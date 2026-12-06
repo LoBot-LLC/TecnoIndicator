@@ -1,0 +1,180 @@
+{
+  "version": 3,
+  "pages404": true,
+  "appType": "app",
+  "caseSensitive": false,
+  "basePath": "",
+  "redirects": [
+    {
+      "source": "/:path+/",
+      "destination": "/:path+",
+      "internal": true,
+      "priority": true,
+      "statusCode": 308,
+      "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))/$"
+    }
+  ],
+  "headers": [],
+  "onMatchHeaders": [],
+  "rewrites": {
+    "beforeFiles": [],
+    "afterFiles": [],
+    "fallback": []
+  },
+  "dynamicRoutes": [
+    {
+      "page": "/region/[regionId]",
+      "regex": "^/region/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPregionId": "nxtPregionId"
+      },
+      "namedRegex": "^/region/(?<nxtPregionId>[^/]+?)(?:/)?$"
+    }
+  ],
+  "staticRoutes": [
+    {
+      "page": "/",
+      "regex": "^/(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/(?:/)?$"
+    },
+    {
+      "page": "/_global-error",
+      "regex": "^/_global\\-error(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_global\\-error(?:/)?$"
+    },
+    {
+      "page": "/_not-found",
+      "regex": "^/_not\\-found(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_not\\-found(?:/)?$"
+    },
+    {
+      "page": "/api/ai-forecast",
+      "regex": "^/api/ai\\-forecast(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/ai\\-forecast(?:/)?$"
+    },
+    {
+      "page": "/api/alerts",
+      "regex": "^/api/alerts(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/alerts(?:/)?$"
+    },
+    {
+      "page": "/api/alerts/evaluate",
+      "regex": "^/api/alerts/evaluate(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/alerts/evaluate(?:/)?$"
+    },
+    {
+      "page": "/api/analytics",
+      "regex": "^/api/analytics(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/analytics(?:/)?$"
+    },
+    {
+      "page": "/api/cron/curate-factors",
+      "regex": "^/api/cron/curate\\-factors(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/cron/curate\\-factors(?:/)?$"
+    },
+    {
+      "page": "/api/cron/evaluate-alerts",
+      "regex": "^/api/cron/evaluate\\-alerts(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/cron/evaluate\\-alerts(?:/)?$"
+    },
+    {
+      "page": "/api/dynamic-factors",
+      "regex": "^/api/dynamic\\-factors(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/dynamic\\-factors(?:/)?$"
+    },
+    {
+      "page": "/api/forecast",
+      "regex": "^/api/forecast(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/forecast(?:/)?$"
+    },
+    {
+      "page": "/api/health",
+      "regex": "^/api/health(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/health(?:/)?$"
+    },
+    {
+      "page": "/api/prices",
+      "regex": "^/api/prices(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/prices(?:/)?$"
+    },
+    {
+      "page": "/api/rates",
+      "regex": "^/api/rates(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/rates(?:/)?$"
+    },
+    {
+      "page": "/api/regional-analytics",
+      "regex": "^/api/regional\\-analytics(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/regional\\-analytics(?:/)?$"
+    },
+    {
+      "page": "/api/regional-factors",
+      "regex": "^/api/regional\\-factors(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/regional\\-factors(?:/)?$"
+    },
+    {
+      "page": "/api/regional-forecast",
+      "regex": "^/api/regional\\-forecast(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/regional\\-forecast(?:/)?$"
+    },
+    {
+      "page": "/api/solutions",
+      "regex": "^/api/solutions(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/solutions(?:/)?$"
+    },
+    {
+      "page": "/api/telemetry",
+      "regex": "^/api/telemetry(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/telemetry(?:/)?$"
+    },
+    {
+      "page": "/robots.txt",
+      "regex": "^/robots\\.txt(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/robots\\.txt(?:/)?$"
+    },
+    {
+      "page": "/sitemap.xml",
+      "regex": "^/sitemap\\.xml(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/sitemap\\.xml(?:/)?$"
+    }
+  ],
+  "dataRoutes": [],
+  "rsc": {
+    "header": "rsc",
+    "varyHeader": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+    "prefetchHeader": "next-router-prefetch",
+    "didPostponeHeader": "x-nextjs-postponed",
+    "contentTypeHeader": "text/x-component",
+    "suffix": ".rsc",
+    "prefetchSegmentHeader": "next-router-segment-prefetch",
+    "prefetchSegmentSuffix": ".segment.rsc",
+    "prefetchSegmentDirSuffix": ".segments",
+    "clientParamParsing": false,
+    "dynamicRSCPrerender": false
+  },
+  "rewriteHeaders": {
+    "pathHeader": "x-nextjs-rewritten-path",
+    "queryHeader": "x-nextjs-rewritten-query"
+  }
+}

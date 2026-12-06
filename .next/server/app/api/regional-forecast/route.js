@@ -1,0 +1,13 @@
+var R=require("../../../chunks/[turbopack]_runtime.js")("server/app/api/regional-forecast/route.js")
+R.c("server/chunks/lib_api__shared_language_ts_05u8a9gn1xpou._.js")
+R.c("server/chunks/[root-of-the-server]__164ch9saann-x._.js")
+R.c("server/chunks/lib_api__shared_deterministicAnalytics_ts_1snxrz9wp01i5._.js")
+R.c("server/chunks/lib_api__shared_http_ts_05gqjmviloub6._.js")
+R.c("server/chunks/[root-of-the-server]__08itx3tagr-u8._.js")
+R.c("server/chunks/lib_api__shared_kiloRouter_ts_0le6nlk6jx19x._.js")
+R.c("server/chunks/_125c-1dt1wycc._.js")
+R.c("server/chunks/lib_api_handlers_factor-analysis_ts_0o4lpnnahm4q8._.js")
+R.c("server/chunks/lib_api__shared_tinyfishRouter_ts_1ihn0te_0or98._.js")
+R.c("server/chunks/_next-internal_server_app_api_regional-forecast_route_actions_0m3z207_l2cm2.js")
+R.m(4979)
+module.exports=R.m(4979).exports

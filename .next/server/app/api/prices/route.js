@@ -1,0 +1,13 @@
+var R=require("../../../chunks/[turbopack]_runtime.js")("server/app/api/prices/route.js")
+R.c("server/chunks/lib_api__shared_language_ts_05u8a9gn1xpou._.js")
+R.c("server/chunks/lib_api__shared_translate_ts_1nh707_onyulm._.js")
+R.c("server/chunks/lib_api__shared_deterministicAnalytics_ts_1snxrz9wp01i5._.js")
+R.c("server/chunks/[root-of-the-server]__164ch9saann-x._.js")
+R.c("server/chunks/[root-of-the-server]__08itx3tagr-u8._.js")
+R.c("server/chunks/lib_api__shared_kiloRouter_ts_0le6nlk6jx19x._.js")
+R.c("server/chunks/_153j6wi6r6oxo._.js")
+R.c("server/chunks/lib_api__shared_tinyfishRouter_ts_1ihn0te_0or98._.js")
+R.c("server/chunks/lib_api__shared_http_ts_05gqjmviloub6._.js")
+R.c("server/chunks/_next-internal_server_app_api_prices_route_actions_1b-4sge9lcas1.js")
+R.m(17974)
+module.exports=R.m(17974).exports

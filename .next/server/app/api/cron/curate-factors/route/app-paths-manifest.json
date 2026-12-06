@@ -1,0 +1,3 @@
+{
+  "/api/cron/curate-factors/route": "app/api/cron/curate-factors/route.js"
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "functions": {
+    "/api/cron/evaluate-alerts": {
+      "maxDuration": 300
+    },
+    "/api/dynamic-factors": {
+      "maxDuration": 60
+    },
+    "/api/regional-factors": {
+      "maxDuration": 60
+    }
+  }
+}

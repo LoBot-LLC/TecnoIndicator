@@ -41,7 +41,7 @@
 - **Playwright 1.64.0** — E2E tests in `e2e/region-detail.test.mjs` with Chromium; validates region detail page rendering, API routing (global vs regional), PNG/CSV/Markdown exports, and mocked API responses
 
 ### Deployment & Infrastructure
-- **GitHub Actions CI** (`.github/workflows/nextjs.yml` and `.github/workflows/nodejs.yml`) — Type-check, lint (if present), unit tests, Next.js build on every push/PR to `main`. CI uses `pnpm/action-setup@v4` (no version pinned; reads `pnpm@10.11.1` from `package.json`'s `packageManager` field) with `actions/setup-node@v4` (`node@22` stable LTS, `cache: 'pnpm'`, `cache-dependency-path: pnpm-lock.yaml`). Strict `tsconfig.json` (`strict`, `noUnusedLocals`, `noUnusedParameters`, bundler module resolution, `@/*` → `src/*`).
+- **GitHub Actions CI** (`.github/workflows/nextjs.yml` and `.github/workflows/nodejs.yml`) — Type-check, lint (if present), unit tests, Next.js build on every push/PR to `main`. CI uses `pnpm/action-setup@v4` with no explicit `version` input — the action reads `pnpm@10.11.1` from `package.json`'s `packageManager` field automatically — paired with `actions/setup-node@v4` on `node@22` stable LTS (`cache: 'pnpm'`, `cache-dependency-path: pnpm-lock.yaml`). Strict `tsconfig.json` (`strict`, `noUnusedLocals`, `noUnusedParameters`, bundler module resolution, `@/*` → `src/*`).
 - **Vercel** — Primary deployment target; `vercel.json` configures function max durations (60–300s), cron schedules for factor curation and alert evaluation, and Git integration settings
 
 ### Developer Experience

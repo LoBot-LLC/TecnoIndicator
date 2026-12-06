@@ -6,7 +6,27 @@
 
 A commodity price forecasting dashboard for **oil**, **electricity**, and **water** that delivers interactive 10-year forecasts with scenario analysis, regional breakdowns, and **AI-curated factor insights** — every factor grounded in live dashboard statistics and linked to the exact source URLs the AI analyzed. Built with **Next.js 16 (App Router)** and deployed on Vercel: the UI is a React 19 client application, while market data, AI curation, and forecasting live in Next.js route handlers under `app/api/`.
 
-**Live demo:** [https://lobotllc.vercel.app](https://lobotllc.vercel.app)
+**Live demo:** [https://tecnoindicator.lobotllc.workers.dev/](https://tecnoindicator.lobotllc.workers.dev/)
+
+---
+
+## ☁️ Cloudflare Pages Deployment
+
+The project is deployed on **Cloudflare Pages** (Vercel is no longer used).
+
+- **PR preview URLs** are automatically created on every pull request open/reopen/sync and on pushes to `main`.
+- **Configuration:** `wrangler.toml` at the repo root configures Pages:
+  - `pages_build_output_dir = ".next"` — Next.js output directory (wrangler.toml top-level field)
+  - `name = "tecnoindicator"` — Cloudflare Pages project name
+  - Build command: `pnpm run build`
+- **Preview workflow:** `.github/workflows/cloudflare-pages.yml` handles deployments:
+  - Triggers on PR `opened`, `reopened`, `synchronize` and on `push` to `main`
+  - Uses `cloudflare/wrangler-action@v3` to deploy the `.next` build output
+  - Posts the preview URL as a comment on the PR
+- **Build command:** `pnpm run build`
+- **Output directory:** `.next`
+- **Note:** Vercel deployment has been removed — `vercel.json` remains in the repo for reference but is not used for production deployment.
+- **Required secrets:** `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` must be configured in GitHub repository Settings → Secrets and variables → Actions for wrangler to authenticate in non-interactive CI environments.
 
 ---
 
@@ -244,42 +264,12 @@ curl -H 'If-None-Match: <etag-from-previous-response>' -i \
 
 ## ⚙️ Factor Curation Pipeline
 
-The curation flow runs end-to-end whenever factors are requested (on-demand or via the Vercel cron). **Every explanation produced by the pipeline is now 1-3 meaningful sentences (max 400 chars total)**, with a strict enforcement that **every explanation MUST start with "With <commodity> at $<price>/<unit>, ..." or "<Commodity> <verb> ..." (e.g. "Brent crude rose ...")**. Anything else is rejected as "missing commodity+price start". The pipeline now:
+- Runs daily at 02:00 UTC via `/api/cron/curate-factors` (vercel.json crons).
+- Curates factors for oil (USD/bbl), electricity (USD/MWh), and water (USD/m³) across global + 5 regions (asia, europe, africa, americas, oceania).
+- Produces up to 8 factor windows per scope, each with commodity, direction, magnitude, reason, source, confidence, bias, drift, timestamp; marked `aiCurated` true/false.
+- On failure, falls back to deterministic static factor windows with generic reasons (`aiCurated: false`); per-scope errors are isolated so one scope never blocks others.
+- Required env: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Optional: `FUEL_BASE_DIESEL_PRICE`, `FUEL_FACTOR`, `GRID_LOSS_FACTOR`, `WATER_SCARCITY_MULTIPLIER`.
 
-1. **TinyFish Search** — A broad search query (with recency constraints) hits `api.search.tinyfish.ai` to gather candidate source URLs.
-2. **Reputable + Recent Filter** — Results are filtered to reputable hosts and recent content. If that filter removes everything, curation retries with all recent results.
-3. **Known-URL Fallback** — If search returns zero candidates after the reputable + recent filters (and after the retry with all recent results), curation falls back to scraping a list of `KNOWN_REPUTABLE_URLS` (IEA World Energy Outlook, OPEC, EIA, UN-Water, WRI, IRENA) directly via TinyFish fetch, then builds deterministic factors from whatever was scraped.
-4. **TinyFish Scrape** — Each candidate URL is scraped via `api.fetch.tinyfish.ai`, with a short `purpose` statement so TinyFish tailors extraction to the price-relevance goal. Full article text is preserved for use in deterministic fallbacks when AI curation is unavailable.
-5. **Kilo Gateway JSON Curation** — The scraped content is sent to Kilo Gateway (`api.kilo.ai/api/gateway`, OpenAI-compatible) with a `json_object` response request. The shared `safeParseJson` helper tolerates markdown code fences and surrounding prose. The system prompts include few-shot GOOD/BAD explanation examples that demonstrate concrete price drivers (supply changes, policy decisions, infrastructure events) — demand/forecast projections are explicitly excluded from GOOD examples.
-6. **Server-side Explanation Sanitization** — The `sanitizeExplanation` function strips embedded URLs/markdown links, strips markdown headers (`###`, `####`), strips a leading bullet/list marker (`- `, `• `, `* `, `– `, `— `) so a pasted article bullet never reaches the UI, collapses whitespace, and enforces **up to 3 meaningful sentences** by cutting at sentence boundaries (if the cut is at least 30 chars from the start, avoiding abbreviations like "U.S."). If no sentence boundary is found (e.g., table-of-contents text), it truncates at a word boundary to **400 chars** and appends an ellipsis. **NEW: it also splits scraped list-style text on the middle-dot separator (`·`) and keeps only the first meaningful prose segment, and removes trailing truncated fragments (e.g. "... petroleum products. E" → "... petroleum products.")**. Explanations are sanitized server-side as defense-in-depth against model output that ignores prompt instructions.
-7. **Explanation Quality Validation & Repair** — `validateExplanationQuality` checks format first (bullet starters, static "fallback factor maintained" placeholders, page chrome patterns like `#### Cite report`/`Share this report`/`Licence: CC BY 4.0`/`Report options`/`Download`, table-of-contents markers like "Chapters"/"Feature article"/"Archive", and a focused raw-article opener blacklist covering publication names, regional prefixes, modal verbs, demonstrative pronouns, prepositional openers, pronoun openers, adverb/conjunction openers, transitional phrases, question openers, and fragment starters like "demand " / "supply " — overly aggressive starters like "the ", "world ", "global " were removed to allow valid full-paragraph sentences), then length (>400 chars = too long, <50 chars = too short), then sentence-count enforcement (**1-3 sentences; rejects >3 sentences**). **NEW: Body-content check** — after the commodity+price opening, the explanation body must NOT contain generic forecast/meta-analysis text. The rejection list now includes projection language such as "forecast/projected/expected/anticipated/poised/set to (grow|fall|rise|decline|increase|decrease|expand|contract)", "estimates/outlook (sees|projects|forecasts) demand/supply/consumption/production", and "demand/consumption is (projected|expected|anticipated|poised|set) to" — these are generic demand forecasts, not concrete price drivers. **NEW: Generic scraped-fragment patterns** — phrases like "tight supply forecast", "recent prices are within expected ranges", "margins weakened almost everywhere", and "gas market in Q2 2026" are rejected as non-price-driver text. **NEW: Trailing-fragment rejection** — explanations ending with a single letter or short partial word after a period (e.g., "... products. E", "... gas co", "... cheaper") are flagged as "truncated trailing fragment" and repaired/dropped. Format checks run **before** the length check so a long bullet-pasted article is correctly classified as "starts with bullet point" and repaired. Failed explanations trigger `reSummarizeExplanation`, a second-pass Kilo summarization repair round that enforces **1-3 meaningful sentences under 400 chars** with a "With [commodity] at $[price]/[unit]..." opening; the repair prompt now explicitly forbids mere event descriptions, truncated fragments, middle-dot list glue, and requires a concrete price driver (supply change, demand change, outage, policy/sanctions, inventory change). Factors that still fail quality after repair are **rejected entirely**. Static fallback factors ("Static … fallback factor maintained when live AI curation is unavailable") are **auto-removed** rather than repaired.
-8. **Factor Name Derivation from Explanations** — `normalizeFactor` detects publication-like names (report/outlook titles, agency names such as "World Oil Outlook", "Monthly Oil Market Report", "IEA", "OPEC") using `PUBLICATION_NAME_PATTERNS` and replaces them with a concise name derived from the explanation via `deriveFactorNameFromExplanation`. This function strips the "with [commodity] at $[price]/[unit]," preamble, takes the leading clause up to the first comma/semicolon, title-cases tokens while preserving acronyms (OPEC+, IEA) and units (mb/d, MWh), and truncates to ~80 chars. **NEW: All factor titles (model-provided, deterministic fallback, and cached) are now also sanitized by `sanitizeFactorTitle` — strips grounding preamble, publication prefixes, page chrome/@ticker tags, splits CamelCase glue, title-cases with acronym/unit preservation, caps at 100 chars, and trims dangling tail words so titles never end mid-word or on fragments like "…Entering A".** The Kilo curation system prompts (global + regional) now also instruct the model to return a concise 2–8 word `name` (never a full sentence, no preamble/URLs/@ticker tags/page chrome). The result: factor cards show meaningful driver names like "OPEC+ Extends Voluntary Production Cuts" instead of "OPEC Monthly Oil Market Report".
-9. **Deterministic Fallback with Clean Source Selection & Clause Quality Check** — When AI curation fails (invalid JSON, empty results, or all factors rejected), `buildFactorsFromCandidates` builds URL-backed factors. It prefers the **search snippet** when it is a clean, substantive sentence summary (>=50 chars, sentence-ending punctuation, not page chrome such as markdown headers/licence text), falling back to full scraped text only when the snippet is missing or fragmentary. **NEW: `clauseQualityCheck()`** validates the clause after the "With <commodity> at $<price>/<unit>, " prefix. It rejects clauses that start with "the global ", "the world ", "is forecast", "are forecast", "is on track", "are on track", "the report provides", "the study examines", "this analysis", "the analysis", **or any bare projection openers like "demand is projected to", "supply is expected to", "consumption is anticipated to", "production is poised to"**, or contain "key developments", "impacting", "as well as", "according to", **"projected to", "expected to", "anticipated to", "poised to", "set to", "estimated to", "forecasts that", "estimates that", "outlook sees", "outlook projects", "outlook forecasts"**, or are bare numbers/units ("1.4 mb/d"). **NEW: generic scraped-fragment patterns** — "tight supply forecast", "recent prices are within expected ranges", "margins weakened almost everywhere" are also rejected at the clause level. Failing clauses trigger re-extraction from full scraped text; if that fails, the candidate is skipped. **NEW: Deterministic factors are de-duplicated** — identical grounded explanations from different candidates are skipped so each factor has distinct trailing content. These factors still pass through `validateAndRepairWindow` for final quality enforcement.
-10. **Server-side Grounding** — Live oil/electricity/water spot prices (from `getScopePriceDefaults`, the same numbers shown on the dashboard) are injected into the curation prompt and attached to every factor as server-side `grounding`. The model cannot fabricate these.
-11. **Rolling Window Merge** — Curated factors are stored under the canonical `dynamic-factors:{scope}` cache key (in-memory + optional Upstash Redis) with a `FactorWindow` shape (`{ factors, aiCurated, updatedAt }`). On each request, a fresh window is served if available; otherwise re-curation runs.
-12. **Final Validation + Repair (Last Line of Defense)** — Before any factors reach the UI, `/api/dynamic-factors` and `/api/regional-factors` run `validateAndRepairWindow` on the complete factor array from every source (cache, fresh curation, deterministic fallback, error fallback). Any factor whose explanation fails `validateExplanationQuality` is repaired with `reSummarizeExplanation` (a second-pass Kilo summarization); static fallback factors are **auto-removed entirely**. If repair still fails for non-static explanations, the explanation is sanitized and re-validated; if it still fails (including the mandatory commodity+price opening), the factor is **dropped entirely** — no generic placeholder is used. No bad explanation ever reaches the UI.
-13. **Cache Write-Back** — Repaired factors from the cached path are written back to the cache (`writeFactorWindow`) so stale bad factors are not re-served on subsequent requests within the freshness window.
-14. **UI Consumption** — The UI consumes factors through `/api/dynamic-factors` (and `/api/regional-factors?region=`), reads the `aiCurated` flag to know whether factors are live or deterministic fallbacks, and renders each card with its grounding prices and clickable source URL. Factor explanations display up to 400 characters with a "Show more" toggle for full text. **NEW: Client-side loading states** — while factors are being fetched, skeleton loaders are shown; when the API returns an empty array after a successful fetch, a "No factors available" message is displayed instead of silently falling back to static publication-name factors. The `factorsLoaded` flag distinguishes "no data yet" from "API confirmed no live factors". **CRITICAL: The AI-Curated sections (both global and regional) now ONLY render factors that have a genuine fetched source URL (http/https). They NEVER fall back to the hard-coded `FACTORS` / `REGIONAL_FACTORS` arrays from `src/lib/model.ts` — those arrays are retained only as internal fallbacks for the forecast engine, not for display in the "AI-Curated" sections.**
-
-**Mandatory commodity+price opening check:** Every factor explanation must start with either:
-- `"With <commodity> at $<price>/<unit>, ..."` (e.g., `"With oil at $104.86/bbl, OPEC+ members have agreed to extend voluntary production cuts..."`) 
-- `"<Commodity> <verb> ..."` (e.g., `"Brent crude rose ..."`)
-
-Any explanation that fails this check is rejected as "missing commodity+price start" and the factor is **removed entirely** (not shown with a generic placeholder).
-
-The `aiCurated` flag on each API response tells the UI whether factors are live AI-curated or deterministic URL-backed fallbacks, and each scrape carries a short `purpose` statement so TinyFish tailors extraction to the price-relevance goal.
-
-**Timeouts & Limits:** The global and regional factor routes are configured with `maxDuration = 60` seconds in their route handlers (matching `vercel.json`), and the internal abort signals are set to 58 seconds to allow the full pipeline (TinyFish search + scrape + Kilo inference) to complete before the platform timeout. The regional route previously used a 25s abort which was too short for the full pipeline; this has been increased to 58s to match the global route.
-
-**Factor Curation Validation (lib/api/handlers/factor-analysis.ts):** Every explanation produced by the pipeline is validated to be **1–3 complete sentences ≤400 chars** and must open with `With <commodity> at $<price>/<unit>,` (e.g. `With oil at $104.86/bbl, OPEC+ members have agreed to extend voluntary production cuts…`) or `<Commodity> <verb> …` (e.g. `Brent crude rose …`). Raw page chrome / tweet tickers / mid-sentence fragments are rejected. Titles derive cleanly from explanations — `deriveFactorNameFromExplanation` strips the grounding preamble, takes the leading clause up to the first comma/semicolon, title-cases tokens while preserving acronyms (OPEC+, IEA) and units (mb/d, MWh), and truncates to ~80 chars — so units with spaces (e.g. "USD per barrel") render correctly. Client-side truncation in `src/components/{FactorsSection,RegionalEvaluation}.tsx` is sentence-boundary aware via `src/lib/truncate.ts` (`truncateAtSentence`), cutting at the last `.`, `!`, or `?` within the limit and never mid-word.
-
-**NEW: Invalid Factor Title Rejection** — Factor titles are now validated to ensure they describe a concrete price-driver reason, not an article header or metadata fragment. The new `isInvalidFactorTitle()` check rejects titles such as `"Breaking News"`, `"Historically"`, `"News"`, `"Update"`, `"Alert"`, single-word titles that aren't acronyms, and other single adverb/header-style fragments. When a factor's title fails this check:
-- The pipeline attempts to derive a valid title from the factor's explanation (the actual price-driver content).
-- If no valid title can be derived, the factor is **dropped entirely** rather than surfacing a non-reason title to the UI.
-
-This applies at all entry points: `normalizeFactor` (model-curated factors), `sanitizeFactorTitle` (shared title sanitization used by `validateAndRepairWindow`), and `buildFactorsFromCandidates` (deterministic URL-backed factors). The result is that factor cards in the "Key Factors & Drivers" (global) and "Regional Intelligence" (continental) sections always show a valid reason title like "OPEC+ Production Cuts" or "Drought-Driven Water Scarcity" — never "Breaking News" or "Historically".
-
----
 
 ## 💡 Solutions Generation Pipeline (Kilo Gateway + TinyFish)
 
@@ -603,6 +593,21 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 .
 ├── AGENT_PROMPT.md                       # Agent instructions (if present)
 ├── PRICES_PIPELINE_REPORT.md             # Pipeline documentation
+├── wrangler.toml                         # Cloudflare Pages configuration (pages_build_output_dir = ".next", project name = "tecnoindicator")
+├── next.config.ts                        # Next.js configuration
+├── next-env.d.ts                         # Next.js TypeScript declarations
+├── package.json                          # Root dependencies & scripts
+├── pnpm-lock.yaml                        # pnpm lockfile
+├── postcss.config.mjs                    # PostCSS + Tailwind CSS 4 config
+├── README.md                             # This file
+├── tsconfig.json                         # TypeScript configuration
+├── vercel.json                           # Vercel deployment config (crons, headers) — NOT used for production (Cloudflare Pages is used instead)
+├── .env.example                          # Environment variable template
+├── .gitignore
+├── LICENSE                               # MIT License
+├── .next/                                # Next.js build output (gitignored)
+├── node_modules/                         # Dependencies (gitignored)
+│
 ├── app/                                  # Next.js App Router (frontend + API)
 │   ├── api/                             # API route handlers (serverless functions)
 │   │   ├── ai-forecast/route.ts         # 11-year global forecast band
@@ -708,32 +713,22 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 │   ├── lobotlogoonly.svg                # LoBot logo mark (SVG)
 │   ├── lobottecnoindicator.svg          # TecnoIndicator waveform mark (SVG)
 │   └── LoBot-Trademark.png              # LoBot brand wordmark (PNG)
+├── e2e/                                 # End-to-end tests (Playwright)
 ├── sandbox-quickstart/                  # Standalone dev sandbox (separate package.json)
 │   ├── .gitignore
 │   ├── index.ts
 │   ├── package.json
 │   └── pnpm-lock.yaml
+├── supabase/                            # Supabase configuration / migrations (if present)
 │
-├── .env.example                         # Environment variable template
 ├── .github/
 │   ├── ISSUE_TEMPLATE/
 │   │   ├── bug_report.md                # Bug report template
 │   │   └── feature_request.md           # Feature request template
 │   └── workflows/                       # CI/CD workflows
 │       ├── nextjs.yml
-│       └── nodejs.yml
-├── .gitignore
-├── LICENSE                              # MIT License
-├── next.config.ts                       # Next.js configuration
-├── next-env.d.ts                        # Next.js TypeScript declarations
-├── package.json                         # Root dependencies & scripts
-├── package-lock.json                    # npm lockfile
-├── pnpm-lock.yaml                       # pnpm lockfile
-├── postcss.config.mjs                   # PostCSS + Tailwind CSS 4 config
-├── README.md                            # This file
-├── tsconfig.json                        # TypeScript configuration
-├── tsconfig.tsbuildinfo                 # TypeScript incremental build info
-└── vercel.json                          # Vercel deployment config (crons, headers)
+│       ├── nodejs.yml
+│       └── cloudflare-pages.yml         # Cloudflare Pages deployment (PR previews + main branch)
 ```
 
 ---

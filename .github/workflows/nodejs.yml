@@ -11,17 +11,18 @@ jobs:
 
     runs-on: ubuntu-latest
 
-    strategy:
-      matrix:
-        # Keep this in sync with the Next.js CI workflow.
-
     steps:
     - uses: actions/checkout@v4
-    - name: Use Node.js 22 with pnpm
-      uses: pnpm/setup@v3
+    - name: Use pnpm 10
+      uses: pnpm/action-setup@v4
       with:
-        runtime: node@22
-        cache: true
+        version: 10
+    - name: Use Node.js 22
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+        cache: 'pnpm'
+        cache-dependency-path: pnpm-lock.yaml
     - name: Build production bundle
       run: pnpm run build --if-present
       env:

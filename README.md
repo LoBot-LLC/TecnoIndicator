@@ -30,7 +30,7 @@
   - `/api/regional-forecast` — Per-region 11-year forecast
   - `/api/solutions` — AI-generated regional solutions/strategies
   - `/api/telemetry` — Real-time telemetry for live market data
-- **Node.js latest LTS (v22)** — Runtime environment for Next.js on Vercel. Type definitions pinned to `@types/node` 22.19.17. GitHub Actions CI uses `node@22` stable LTS via `pnpm/setup@v3` instead of `actions/setup-node` with npm. Strict `tsconfig.json` (`strict`, `noUnusedLocals`, `noUnusedParameters`, bundler module resolution, `@/*` → `src/*`).
+- **Node.js latest LTS (v22)** — Runtime environment for Next.js on Vercel. Type definitions pinned to `@types/node` 22.19.17. GitHub Actions CI uses `node@22` stable LTS via `pnpm/action-setup@v4` with `cache: 'pnpm'` and `cache-dependency-path: pnpm-lock.yaml` instead of `pnpm/setup@v3` (which only supports pnpm v11+ and caused an error because the repo pins pnpm 10.11.1). Strict `tsconfig.json` (`strict`, `noUnusedLocals`, `noUnusedParameters`, bundler module resolution, `@/*` → `src/*`).
 - **Kilo AI Gateway** — OpenAI-compatible inference API at `api.kilo.ai/api/gateway` (price extraction, factor curation, solutions, forecasting)
 - **TinyFish API** — Search and scrape API for price data and factor explanations (up to 8 rotating keys)
 - **Supabase** — Real-time database and authentication for price alerts and user activity tracking (PostgreSQL + RLS)
@@ -41,7 +41,7 @@
 - **Playwright 1.64.0** — E2E tests in `e2e/region-detail.test.mjs` with Chromium; validates region detail page rendering, API routing (global vs regional), PNG/CSV/Markdown exports, and mocked API responses
 
 ### Deployment & Infrastructure
-- **GitHub Actions CI** (`.github/workflows/nextjs.yml` and `.github/workflows/nodejs.yml`) — Type-check, lint (if present), unit tests, Next.js build on every push/PR to `main`. CI now uses `pnpm/setup@v3` with `node@22` (stable LTS) instead of `actions/setup-node` with `npm`.
+- **GitHub Actions CI** (`.github/workflows/nextjs.yml` and `.github/workflows/nodejs.yml`) — Type-check, lint (if present), unit tests, Next.js build on every push/PR to `main`. CI now uses `pnpm/action-setup@v4` with `node@22` (stable LTS) instead of `pnpm/setup@v3` (which only supports pnpm v11+ and caused an error because the repo pins pnpm 10.11.1). Strict `tsconfig.json` (`strict`, `noUnusedLocals`, `noUnusedParameters`, bundler module resolution, `@/*` → `src/*`).
 - **Vercel** — Primary deployment target; `vercel.json` configures function max durations (60–300s), cron schedules for factor curation and alert evaluation, and Git integration settings
 
 ### Developer Experience

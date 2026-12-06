@@ -24,8 +24,8 @@ jobs:
     - name: Install dependencies
       run: pnpm install --frozen-lockfile
     - name: Build production bundle
-      run: pnpm run build --if-present
+      run: pnpm run build
       env:
         # Next.js imports the database module during build; no connection is made.
         DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/app_db
-    - run: pnpm test --if-present
+    - run: pnpm test

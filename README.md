@@ -41,13 +41,13 @@
 - **Playwright 1.64.0** — E2E tests in `e2e/region-detail.test.mjs` with Chromium; validates region detail page rendering, API routing (global vs regional), PNG/CSV/Markdown exports, and mocked API responses
 
 ### Deployment & Infrastructure
-- **GitHub Actions CI** (`.github/workflows/nextjs.yml` and `.github/workflows/nodejs.yml`) — Type-check, lint (if present), unit tests, Next.js build on every push/PR to `main`. Each workflow first sets up pnpm with `pnpm/action-setup@v4` (no explicit `version` input — the action reads `pnpm@10.11.1` from `package.json`'s `packageManager` field automatically) and Node.js with `actions/setup-node@v4` on `node@22` stable LTS (`cache: 'pnpm'`, `cache-dependency-path: pnpm-lock.yaml`), then runs `pnpm install --frozen-lockfile` to install dependencies before typecheck, test, and build. This install step fixes the previous "node_modules missing / tsc: not found" failure. Strict `tsconfig.json` (`strict`, `noUnusedLocals`, `noUnusedParameters`, bundler module resolution, `@/*` → `src/*`).
+- **GitHub Actions CI** (`.github/workflows/nextjs.yml` and `.github/workflows/nodejs.yml`) — Type-check, lint (if present), unit tests, Next.js build on every push/PR to `main`. Each workflow first sets up pnpm with `pnpm/action-setup@v4` (no explicit `version` input — the action reads `pnpm@10.11.1` from `package.json`'s `packageManager` field automatically) and Node.js with `actions/setup-node@v4` on `node@22` stable LTS (`cache: 'pnpm'`, `cache-dependency-path: pnpm-lock.yaml`), then runs `pnpm install --frozen-lockfile` to install dependencies before typecheck, test, and build. The install step fixes the earlier "node_modules missing / tsc: not found" failure. The workflows then run `pnpm run typecheck`, `pnpm run --if-present lint`, `pnpm test`, and `pnpm run build`. Note: `--if-present` is a pnpm flag and must appear **before** the script name (`pnpm run --if-present lint`) — placing it after the script name (`pnpm run typecheck --if-present`) forwards it to the underlying command and causes e.g. `error TS5023: Unknown compiler option '--if-present'`. Strict `tsconfig.json` (`strict`, `noUnusedLocals`, `noUnusedParameters`, bundler module resolution, `@/*` → `src/*`).
 - **Vercel** — Primary deployment target; `vercel.json` configures function max durations (60–300s), cron schedules for factor curation and alert evaluation, and Git integration settings
 
 ### Developer Experience
 - **pnpm 10.11.1** — Package manager (enforced via `packageManager` field in `package.json`)
 - **tsx 4.23.15** — TypeScript execution for test scripts
-- **ESLint/Prettier** — Linting via `pnpm run --if-present lint` in CI
+- **Lint** — No lint script exists in `package.json`; CI uses `pnpm run --if-present lint` (correct pnpm flag placement) so the step is a no-op when no lint script is defined
 
 ---
 

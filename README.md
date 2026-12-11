@@ -16,7 +16,7 @@ The project is deployed on **Cloudflare Pages** (Vercel is no longer used).
 
 - **PR preview URLs** are automatically created on every pull request open/reopen/sync and on pushes to `main`.
 - **Configuration:** `wrangler.toml` at the repo root configures Pages:
-  - `pages_build_output_dir = ".next"` — Next.js output directory (wrangler.toml top-level field)
+  - `assets.directory = ".next"` — Next.js output directory served as static assets
   - `name = "tecnoindicator"` — Cloudflare Pages project name
   - Build command: `pnpm run build`
 - **Preview workflow:** `.github/workflows/cloudflare-pages.yml` handles deployments:

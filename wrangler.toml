@@ -2,6 +2,3 @@ name = "tecnoindicator"
 compatibility_date = "2026-12-06"
 assets = { directory = ".next" }
 
-[[previews.d1_databases]]
-binding = "DB_BINDING"
-database_id = "6252fdb3-06d5-4e14-9a80-a76dccf88e32"

@@ -10,23 +10,23 @@ A commodity price forecasting dashboard for **oil**, **electricity**, and **wate
 
 ---
 
-## ☁️ Cloudflare Pages Deployment
+## ☁️ Cloudflare Workers Deployment (via OpenNext)
 
-The project is deployed on **Cloudflare Pages** (Vercel is no longer used).
+The project is deployed on **Cloudflare Workers** via the [OpenNext Cloudflare adapter](https://github.com/opennextjs-org/opennextjs-cloudflare), not Vercel and not Cloudflare Pages. OpenNext bundles the Next.js app into a single Worker entry (`wrangler.toml` `main = ".open-next/worker.js"`) with static assets served from the `.open-next/assets` bucket (bound as `ASSETS`).
 
-- **PR preview URLs** are automatically created on every pull request open/reopen/sync and on pushes to `main`.
-- **Configuration:** `wrangler.toml` at the repo root configures Pages:
-  - `assets.directory = ".next"` — Next.js output directory served as static assets
-  - `name = "tecnoindicator"` — Cloudflare Pages project name
-  - Build command: `pnpm run build`
-- **Preview workflow:** `.github/workflows/cloudflare-pages.yml` handles deployments:
-  - Triggers on PR `opened`, `reopened`, `synchronize` and on `push` to `main`
-  - Uses `cloudflare/wrangler-action@v3` to deploy the `.next` build output
-  - Posts the preview URL as a comment on the PR
-- **Build command:** `pnpm run build`
-- **Output directory:** `.next`
-- **Note:** Vercel deployment has been removed — `vercel.json` remains in the repo for reference but is not used for production deployment.
-- **Required secrets:** `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` must be configured in GitHub repository Settings → Secrets and variables → Actions for wrangler to authenticate in non-interactive CI environments.
+- **Build command:** `pnpm exec opennextjs-cloudflare build` (runs `next build`, then bundles the Worker + assets into `.open-next/`)
+- **Deploy command:** `pnpm exec opennextjs-cloudflare deploy` (builds then publishes to Cloudflare Workers Builds)
+- **Local preview:** `pnpm run preview` (`opennextjs-cloudflare build && opennextjs-cloudflare preview`, serves on `http://localhost:8787`)
+- **CI / Workers Builds:** set the build command to `pnpm exec opennextjs-cloudflare build` and deploy command to `pnpm exec opennextjs-cloudflare deploy` in your Workers Builds settings; see "Environment variables" below for build-time vars vs runtime secrets. The dashboard commands must be changed manually in Workers Builds settings — the repo cannot set that.
+- **Configuration:** `wrangler.toml` at the repo root configures the Worker:
+  - `main = ".open-next/worker.js"` — Worker entry point produced by OpenNext
+  - `name = "tecnoindicator"` — Workers project name
+  - `[assets] directory = ".open-next/assets", binding = "ASSETS"` — static assets bucket bound as `ASSETS`
+  - `compatibility_flags = ["nodejs_compat"]`, `compatibility_date = "2026-12-06"`
+  - Observability enabled (`[observability] enabled = true`)
+- **Why OpenNext / Workers instead of Pages + `.next`:** Plain `next build` emits `.next/` with no Worker entry point and no root `index.html`, so deploying `.next` directly via `wrangler deploy` produces 404s (no Worker to handle routes, no index.html at the site root). OpenNext solves this by generating `.open-next/worker.js` (the Worker) and `.open-next/assets/` (static bucket) from the `.next` output.
+- **Preview workflow:** `.github/workflows/nextjs.yml` (CI) handles typecheck/tests; preview URLs are created locally via `pnpm run preview`.
+- **Required secrets / auth:** Workers Builds authenticate via Cloudflare; configure `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in your CI provider secrets for non-interactive wrangler deploys. Runtime secrets (e.g. `TINYFISH_KEY_*`, `KILO_GATEWAY_KEY_*`, Supabase keys) are set in the Workers dashboard or via `wrangler secret put` — see [Environment variables](#-environment-variables).
 
 ---
 
@@ -539,7 +539,7 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 ## 🛠️ Tech Stack
 
 ### Frontend
-- **Next.js 16.4.3** (App Router) — React framework with server components
+- **Next.js 16.4.6** (App Router) — React framework with server components
 - **React / React DOM 19.2.6** — UI library (concurrent features)
 - **TypeScript 5.9.3** (`@types/node` 22.19.17, `@types/react` 19.2.7, `@types/react-dom` 19.2.3) — Static type checking across the entire codebase
 - **Tailwind CSS 4.1.17** (`tailwindcss` + `@tailwindcss/postcss`) — Utility-first styling; dark mode via `@custom-variant dark` (`.dark` class strategy)
@@ -579,11 +579,14 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 - **Playwright 1.64.0** — End-to-end testing (`playwright` dev dependency)
 - **dotenv 18.0.7** — Local environment loading
 - **@vercel/sandbox 3.7.0** — Used in the standalone `sandbox-quickstart/` dev environment
+- **@opennextjs/cloudflare ^1.21.0** (dependency) — OpenNext Cloudflare adapter; bundles the Next.js app into `.open-next/worker.js` (Worker entry) + `.open-next/assets/` (static bucket). Invoked via `opennextjs-cloudflare build / preview / deploy / upload`
+- **wrangler ^4.173.1** (devDependency) — Cloudflare Workers CLI; used for `wrangler deploy --dry-run`, `wrangler secret put`, and `wrangler types` (`cf-typegen` script generates `cloudflare-env.d.ts`)
+- **pnpm.onlyBuiltDependencies** (`esbuild`, `workerd`) — forces native builds of esbuild and workerd so the OpenNext Worker bundles correctly
 
 ### Deployment & Infrastructure
-- **Vercel** — Native Next.js hosting, edge functions, cron jobs
-- **Vercel Cron** (`vercel.json`) — Nightly factor re-curation (`0 2 * * *` UTC)
-- **Environment Variables** — Secure secret management (`.env.local` locally, Vercel dashboard in prod)
+- **Cloudflare Workers via OpenNext** — Primary deployment target. `wrangler.toml` (`main = ".open-next/worker.js"`, `[assets] directory = ".open-next/assets" binding = "ASSETS"`, `compatibility_flags = ["nodejs_compat"]`, `compatibility_date = "2026-12-06`). Build via `pnpm exec opennextjs-cloudflare build`, deploy via `pnpm exec opennextjs-cloudflare deploy`; local preview via `pnpm run preview`.
+- **vercel.json** — Retained in the repo for reference/local Vercel use; its `crons` do NOT run on Cloudflare Workers (nightly factor re-curation `0 2 * * *` UTC needs a Cloudflare Cron Trigger or external scheduler), and `@vercel/*` packages remain in the codebase.
+- **Environment Variables** — Build-time vars set in Workers Builds "Build variables and secrets"; runtime secrets set in the Workers dashboard or via `wrangler secret put`; optional local `.dev.vars` (gitignored). See [Environment variables](#-environment-variables).
 
 ---
 
@@ -593,27 +596,32 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 .
 ├── AGENT_PROMPT.md                       # Agent instructions (if present)
 ├── PRICES_PIPELINE_REPORT.md             # Pipeline documentation
-├── wrangler.toml                         # Cloudflare Pages configuration (pages_build_output_dir = ".next", project name = "tecnoindicator")
-├── next.config.ts                        # Next.js configuration
+├── wrangler.toml                         # Cloudflare Workers config (main = ".open-next/worker.js", assets = ".open-next/assets" ASSETS binding)
+├── next.config.ts                        # Next.js configuration (appends initOpenNextCloudflareForDev() for dev)
+├── open-next.config.ts                   # OpenNext Cloudflare adapter config (defineCloudflareConfig({}))
 ├── next-env.d.ts                         # Next.js TypeScript declarations
-├── package.json                          # Root dependencies & scripts
+├── package.json                          # Root dependencies & scripts (build, preview, deploy, upload, cf-typegen)
 ├── pnpm-lock.yaml                        # pnpm lockfile
 ├── postcss.config.mjs                    # PostCSS + Tailwind CSS 4 config
 ├── README.md                             # This file
 ├── tsconfig.json                         # TypeScript configuration
-├── vercel.json                           # Vercel deployment config (crons, headers) — NOT used for production (Cloudflare Pages is used instead)
+├── vercel.json                           # Retained Vercel deployment config (crons, headers); NOT used for production (Cloudflare Workers via OpenNext is used instead; Vercel crons not active on Workers)
 ├── .env.example                          # Environment variable template
 ├── .gitignore
 ├── LICENSE                               # MIT License
 ├── .next/                                # Next.js build output (gitignored)
+├── .open-next/                           # OpenNext build output (worker.js + assets, generated, gitignored)
 ├── node_modules/                         # Dependencies (gitignored)
 │
 ├── app/                                  # Next.js App Router (frontend + API)
 │   ├── api/                             # API route handlers (serverless functions)
+│   │   ├── alerts/route.ts              # List/create/delete price-threshold alerts (Supabase)
+│   │   │   └── evaluate/route.ts        # Evaluate alerts against live prices
 │   │   ├── ai-forecast/route.ts         # 11-year global forecast band
 │   │   ├── analytics/route.ts           # Global fuel/electricity/water indices
 │   │   ├── cron/
-│   │   │   └── curate-factors/route.ts  # Nightly AI factor re-curation (Vercel cron)
+│   │   │   ├── curate-factors/route.ts  # Nightly AI factor re-curation
+│   │   │   └── evaluate-alerts/route.ts # Scheduled alert evaluation
 │   │   ├── dynamic-factors/route.ts     # 8 curated global price factors
 │   │   ├── forecast/route.ts            # Public dashboard/BI forecast envelope (CORS/ETag/cache)
 │   │   ├── health/route.ts              # Gateway/key/cache status
@@ -713,6 +721,8 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 │   ├── lobotlogoonly.svg                # LoBot logo mark (SVG)
 │   ├── lobottecnoindicator.svg          # TecnoIndicator waveform mark (SVG)
 │   └── LoBot-Trademark.png              # LoBot brand wordmark (PNG)
+├── public/                              # Static assets served by the Worker
+│   └── _headers                         # Cache-Control: immutable for /_next/static/* (copied to .open-next/assets on build)
 ├── e2e/                                 # End-to-end tests (Playwright)
 ├── sandbox-quickstart/                  # Standalone dev sandbox (separate package.json)
 │   ├── .gitignore
@@ -772,8 +782,9 @@ We would like to give special thanks to the open-source community for Tailwind C
 
 ## 🔐 Environment variables
 
-Create a `.env.local` file (git-ignored) for local development. On Vercel, set
-these as project environment variables.
+Create a `.env.local` file (git-ignored) for local development. For local Cloudflare Workers preview, use an optional local `.dev.vars` file (git-ignored) with `NEXTJS_ENV=development`; `NEXT_PUBLIC_*` variables are inlined at build time while secrets are bound at runtime.
+
+**Workers Builds vs runtime secrets:** Set build-time variables (needed during `opennextjs-cloudflare build`) in Workers Builds "Build variables and secrets". Set runtime secrets (`TINYFISH_KEY_*`, `KILO_GATEWAY_KEY_*`, Supabase keys, Upstash credentials) in the Workers dashboard or via `wrangler secret put <NAME>` — they are not part of the build artifact. On Vercel, set these as project environment variables.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |

@@ -1,4 +1,11 @@
 name = "tecnoindicator"
+main = ".open-next/worker.js"
 compatibility_date = "2026-12-06"
-assets = { directory = ".next" }
+compatibility_flags = ["nodejs_compat"]
 
+[assets]
+directory = ".open-next/assets"
+binding = "ASSETS"
+
+[observability]
+enabled = true

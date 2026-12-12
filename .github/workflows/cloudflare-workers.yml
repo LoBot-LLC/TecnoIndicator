@@ -1,4 +1,4 @@
-name: Deploy to Cloudflare Pages
+name: Deploy to Cloudflare Workers
 
 on:
   pull_request:
@@ -32,30 +32,20 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build
-        run: pnpm run build
+      - name: Build (OpenNext for Cloudflare)
+        run: pnpm exec opennextjs-cloudflare build
 
-      - name: Deploy to Cloudflare Pages
-        id: deploy
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy .next --project-name=tecnoindicator --branch=${{ github.head_ref || github.ref_name }} --commit-dirty=true
+      - name: Deploy to Cloudflare Workers
+        run: pnpm exec opennextjs-cloudflare deploy
 
-      - name: Comment preview URL on PR
+      - name: Note workers.dev URL on PR
         if: github.event_name == 'pull_request'
         uses: actions/github-script@v9
         with:
           script: |
-            const deploymentUrl = `${{ steps.deploy.outputs.deployment-url }}`;
-            if (!deploymentUrl) {
-              core.warning('No deployment-url output found from deploy step.');
-              return;
-            }
             github.rest.issues.createComment({
               issue_number: context.issue.number,
               owner: context.repo.owner,
               repo: context.repo.repo,
-              body: `🚀 Cloudflare Pages preview deployed!\n\nURL: ${deploymentUrl}\nBranch: ${context.payload.pull_request.head.ref}\nCommit: ${context.payload.pull_request.head.sha}`,
+              body: `🚀 Cloudflare Workers deploy ready!\n\nProduction URL: https://tecnoindicator.lobotllc.workers.dev\nBranch: ${context.payload.pull_request.head.ref}\nCommit: ${context.payload.pull_request.head.sha}\n\nNote: this comment references the production workers.dev URL. PR previews require \`opennextjs-cloudflare upload\` / version rollouts and are not created by this workflow.`,
             });

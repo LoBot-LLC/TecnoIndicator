@@ -3,7 +3,7 @@ import { handleCurateFactorsCron } from "../../../../lib/api/handlers/cron-curat
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-/** Invoked by the Vercel cron configured in vercel.json. */
+/** Invoked by the Cloudflare Cron Trigger (schedule "0 2 * * *") configured in wrangler.jsonc. */
 export async function GET(request: Request): Promise<Response> {
   return handleCurateFactorsCron(request);
 }

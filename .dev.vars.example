@@ -1,0 +1,52 @@
+# Cloudflare Workers local dev variables (.dev.vars).
+# Copy this file to `.dev.vars` (gitignored) and fill in values.
+#
+# NOTE: `.dev.vars` is NEVER committed. Secrets must be set via `wrangler secret put <NAME>`
+# or the Cloudflare dashboard for production deployments — never as plaintext here.
+#
+# NEXTJS_ENV is used by the app to enable development-mode behavior.
+NEXTJS_ENV=development
+
+# TinyFish search/fetch API keys (https://api.tinyfish.ai) — up to 8 keys, rotated on rate limits.
+# SECRET — do not commit real values.
+TINYFISH_KEY_1=
+TINYFISH_KEY_2=
+TINYFISH_KEY_3=
+TINYFISH_KEY_4=
+TINYFISH_KEY_5=
+TINYFISH_KEY_6=
+TINYFISH_KEY_7=
+TINYFISH_KEY_8=
+
+# Kilo Gateway keys (https://api.kilo.ai) — the bare name works too.
+# SECRET — do not commit real values.
+KILO_GATEWAY_KEY_1=
+KILO_GATEWAY_KEY_2=
+KILO_GATEWAY_KEY_3=
+KILO_GATEWAY_KEY_4=
+KILO_GATEWAY_KEY_5=
+KILO_GATEWAY_KEY_6=
+KILO_GATEWAY_KEY_7=
+KILO_GATEWAY_KEY=
+
+# Optional shared cache. Without these, an in-memory per-instance cache is used.
+# SECRET — do not commit real values.
+UPSTASH_REDIS_REST_URL=
+UPSTASH_REDIS_REST_TOKEN=
+# REDIS_URL=
+# REDIS_TOKEN=
+
+# Optional overrides for the deterministic analytics constants (defaults already in code).
+FUEL_BASE_DIESEL_PRICE=
+FUEL_FACTOR=
+GRID_LOSS_FACTOR=
+WATER_SCARCITY_MULTIPLIER=
+
+# Optional: Vercel Analytics. Enable server-side tracking and Web Analytics on Vercel.
+VERCEL_WEB_ANALYTICS_ENDPOINT=
+
+# Supabase (required for price-threshold alerts). Project URL + anon key from
+# https://supabase.com/dashboard → Project Settings → API.
+# SECRET-adjacent (anon key is public by design, URL is not).
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=

@@ -4,29 +4,68 @@
 
 <img width="1984" height="992" alt="image" src="https://github.com/user-attachments/assets/ceaff96a-4022-4f32-9a8b-d194ffd9e484" />
 
-A commodity price forecasting dashboard for **oil**, **electricity**, and **water** that delivers interactive 10-year forecasts with scenario analysis, regional breakdowns, and **AI-curated factor insights** — every factor grounded in live dashboard statistics and linked to the exact source URLs the AI analyzed. Built with **Next.js 16 (App Router)** and deployed on Vercel: the UI is a React 19 client application, while market data, AI curation, and forecasting live in Next.js route handlers under `app/api/`.
+A commodity price forecasting dashboard for **oil**, **electricity**, and **water** that delivers interactive 10-year forecasts with scenario analysis, regional breakdowns, and **AI-curated factor insights** — every factor grounded in live dashboard statistics and linked to the exact source URLs the AI analyzed. Built with **Next.js 16 (App Router)** and deployed on **Cloudflare Workers via OpenNext**: the UI is a React 19 client application, while market data, AI curation, and forecasting live in Next.js route handlers under `app/api/`.
 
 **Live demo:** [https://tecnoindicator.lobotllc.workers.dev/](https://tecnoindicator.lobotllc.workers.dev/)
 
 ---
 
-## ☁️ Cloudflare Pages Deployment
+## ☁️ Cloudflare Workers Deployment (OpenNext)
 
-The project is deployed on **Cloudflare Pages** (Vercel is no longer used).
+The project is deployed on **Cloudflare Workers** via **OpenNext** (`@opennextjs/cloudflare@1.21.0`, pinned exact; `wrangler@4.173.1`, pinned exact). Vercel is no longer the production host.
 
-- **PR preview URLs** are automatically created on every pull request open/reopen/sync and on pushes to `main`.
-- **Configuration:** `wrangler.toml` at the repo root configures Pages:
-  - `pages_build_output_dir = ".next"` — Next.js output directory (wrangler.toml top-level field)
-  - `name = "tecnoindicator"` — Cloudflare Pages project name
-  - Build command: `pnpm run build`
-- **Preview workflow:** `.github/workflows/cloudflare-pages.yml` handles deployments:
-  - Triggers on PR `opened`, `reopened`, `synchronize` and on `push` to `main`
-  - Uses `cloudflare/wrangler-action@v3` to deploy the `.next` build output
-  - Posts the preview URL as a comment on the PR
-- **Build command:** `pnpm run build`
-- **Output directory:** `.next`
-- **Note:** Vercel deployment has been removed — `vercel.json` remains in the repo for reference but is not used for production deployment.
-- **Required secrets:** `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` must be configured in GitHub repository Settings → Secrets and variables → Actions for wrangler to authenticate in non-interactive CI environments.
+**Why the previous deploy failed:** the old `wrangler.toml` pointed Workers static assets at the raw `.next` directory (`pages_build_output_dir = ".next"`), which has no `index.html` at its root and no server code, so `*.workers.dev` returned 404s. `wrangler deploy` (Workers) is not a Pages deploy — a Next.js app needs its server handler bundled into a Worker, not just static files served.
+
+**Architecture:**
+
+- `opennextjs-cloudflare build` runs `next build`, then bundles the result into `.open-next/worker.js` (the Worker entry point: a `fetch` handler) plus `.open-next/assets` (static assets).
+- The generated worker is fetch-only, so the root `worker.ts` follows the official custom-worker pattern: it imports the generated handler, re-exports its `fetch`, and adds a `scheduled()` handler that dispatches Cron Triggers to the cron route handlers.
+
+**`wrangler.jsonc` summary:**
+
+- `name = "tecnoindicator"`, `main = "worker.ts"`, `compatibility_date = "2026-12-11"`
+- Compatibility flags: `nodejs_compat` + `global_fetch_strictly_public` (`nodejs_compat` populates `process.env` from vars/secrets, so the existing `process.env` code works unchanged)
+- Assets: `.open-next/assets` bound as `ASSETS`; `WORKER_SELF_REFERENCE` service binding to `tecnoindicator` itself
+- `observability.enabled = true`, `workers_dev = true` (the `*.workers.dev` URL)
+- Cron Triggers → routes (dispatched by `scheduled()` in `worker.ts`): `"0 2 * * *"` → `/api/cron/curate-factors`, `"0 3 * * *"` → `/api/cron/evaluate-alerts`
+
+**Commands:**
+
+| Command | Purpose |
+| --- | --- |
+| `pnpm run build` | `next build` only (plain Next.js production build) |
+| `pnpm run cf:build` | `opennextjs-cloudflare build` → `.open-next/` (worker + assets) |
+| `pnpm run preview` | `opennextjs-cloudflare build` + local Workers preview |
+| `pnpm run deploy` | `opennextjs-cloudflare build` + deploy to Cloudflare Workers |
+| `pnpm run upload` | `opennextjs-cloudflare build` + upload a new Worker version (version previews/rollouts) |
+| `pnpm run cf-typegen` | Regenerate `cloudflare-env.d.ts` (`wrangler types`) |
+| `pnpm dev` | Plain Next.js dev server; `initOpenNextCloudflareForDev()` in `next.config.ts` wires local dev to the Cloudflare bindings |
+
+**Caching:** the app has no ISR (routes are `force-dynamic` with `revalidate = 0`, and the pages are client-rendered), so `open-next.config.ts` enables only `enableCacheInterception: true` — no R2/KV/Durable Object provisioning. (The static-assets incremental-cache override does not exist in `@opennextjs/cloudflare@1.21.0`; only `r2-`/`kv-` overrides ship, both of which require extra infra.) If ISR is adopted later, revisit this: provision an R2 incremental cache and the Durable Object queue.
+
+**Environment variables — three scopes:**
+
+- **Build-time** (Cloudflare dashboard *Build variables*; `NEXT_PUBLIC_*` values are inlined at build): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- **Runtime secrets** (set with `wrangler secret put` or the dashboard): `TINYFISH_KEY_1`…`TINYFISH_KEY_8`, `KILO_GATEWAY_KEY` + `KILO_GATEWAY_KEY_1`…`KILO_GATEWAY_KEY_7`, `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`, `REDIS_URL`/`REDIS_TOKEN`
+- **Optional tuning vars** (code defaults in `lib/api/_shared/deterministicAnalytics.ts`; settable via `wrangler.jsonc` `vars` or dashboard Runtime variables): `FUEL_BASE_DIESEL_PRICE` (default `3.42`), `FUEL_FACTOR` (`0.08`), `GRID_LOSS_FACTOR` (`1.08`), `WATER_SCARCITY_MULTIPLIER` (`1.35`)
+
+Locally, copy `.dev.vars.example` to `.dev.vars` (gitignored) and fill in values.
+
+**Test cron locally:**
+
+```bash
+wrangler dev --test-scheduled
+curl "http://localhost:8787/__scheduled?cron=0+2+*+*+*"
+```
+
+**CI/CD:** `.github/workflows/cloudflare-workers.yml` runs on pull requests (`opened`, `reopened`, `synchronize`) and pushes to `main`: it installs with pnpm, runs `opennextjs-cloudflare build` + `deploy`, and needs the `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` GitHub secrets. The PR comment it posts references the production `workers.dev` URL — version previews are not created by this workflow (they require the `upload` step / version rollouts).
+
+**Known follow-ups / leftovers:**
+
+- The cron routes are currently **unauthenticated** (pre-existing — neither `handleCurateFactorsCron` nor `evaluate-alerts` checks a secret); add a `CRON_SECRET` check as hardening.
+- `vercel.json` is retained for reference only — its crons and `maxDuration` values are ignored on Workers.
+- Workers plan CPU limits apply instead of the Vercel-era `maxDuration = 300` on the cron routes — check the plan if a cron run is cut off.
+- `@vercel/analytics` + SpeedInsights off-Vercel: `app/layout.tsx` still renders `<VercelAnalytics />` and `<SpeedInsights />` unconditionally, `src/components/VercelAnalytics.tsx` calls `inject({ mode: "production" })` with no environment guard, and `app/api/telemetry/route.ts` guards its `@vercel/analytics/server` `track('active_user', …)` call behind `process.env.VERCEL` (added during migration; verified in Workers-runtime smoke tests — `POST /api/telemetry` → 200 with no off-Vercel warning spam). There is no Vercel project behind the `workers.dev` deployment for these to report to, so analytics are not collected into Vercel Web Analytics as they were on Vercel.
 
 ---
 
@@ -166,7 +205,8 @@ The backend runs as Next.js route handlers. The client calls these relative path
 | `/api/health` | Gateway/key availability plus real cache status |
 | `/api/ai-forecast` | 11-year global forecast band |
 | `/api/regional-forecast?region=` | 11-year region-specific forecast band |
-| `/api/cron/curate-factors` | Nightly factor re-curation (Vercel cron, `0 2 * * *` UTC) |
+| `/api/cron/curate-factors` | Nightly factor re-curation (Cloudflare Cron Trigger, `0 2 * * *` UTC) |
+| `/api/cron/evaluate-alerts` | Nightly alert evaluation (Cloudflare Cron Trigger, `0 3 * * *` UTC) |
 | `/api/telemetry` | Client-side analytics ingestion |
 | `/api/forecast` | Public, dashboard/BI-friendly forecast envelope (`version`, `bands`, `factors`, `sources`, `meta`) — see [Forecast API](#forecast-api-get-apiforecast) |
 | `CorrelationSection` (client-side) | Pearson-r correlation matrix (factors × commodities + per-region breakdown) computed in-browser from the forecast engine — see [Correlation Matrix](#-correlation-matrix) |
@@ -247,24 +287,24 @@ Errors use a consistent shape: `{ "error": { "code": "…", "message": "…" } }
 
 ```bash
 # Default global 10-year forecast (JSON)
-curl 'https://lobotllc.vercel.app/api/forecast'
+curl 'https://tecnoindicator.lobotllc.workers.dev/api/forecast'
 
 # One region, subset of commodities, fresh recompute
-curl 'https://lobotllc.vercel.app/api/forecast?region=asia&commodities=oil,water&horizon=5&fresh=1'
+curl 'https://tecnoindicator.lobotllc.workers.dev/api/forecast?region=asia&commodities=oil,water&horizon=5&fresh=1'
 
 # CSV for BI import
-curl 'https://lobotllc.vercel.app/api/forecast?format=csv' -o forecast.csv
+curl 'https://tecnoindicator.lobotllc.workers.dev/api/forecast?format=csv' -o forecast.csv
 
 # Conditional request (ETag)
 curl -H 'If-None-Match: <etag-from-previous-response>' -i \
-  'https://lobotllc.vercel.app/api/forecast'
+  'https://tecnoindicator.lobotllc.workers.dev/api/forecast'
 ```
 
 ---
 
 ## ⚙️ Factor Curation Pipeline
 
-- Runs daily at 02:00 UTC via `/api/cron/curate-factors` (vercel.json crons).
+- Runs daily at 02:00 UTC via `/api/cron/curate-factors` (vercel.json crons). **Superseded:** production now invokes it via a Cloudflare Cron Trigger (`wrangler.jsonc` `triggers.crons`, dispatched by `scheduled()` in `worker.ts`); the `vercel.json` crons/`maxDuration` entries below are retained for reference only and are ignored on Workers.
 - Curates factors for oil (USD/bbl), electricity (USD/MWh), and water (USD/m³) across global + 5 regions (asia, europe, africa, americas, oceania).
 - Produces up to 8 factor windows per scope, each with commodity, direction, magnitude, reason, source, confidence, bias, drift, timestamp; marked `aiCurated` true/false.
 - On failure, falls back to deterministic static factor windows with generic reasons (`aiCurated: false`); per-scope errors are isolated so one scope never blocks others.
@@ -547,11 +587,11 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 - **lucide-react 1.45.0** — Clean, consistent icon system
 - **clsx 2.1.1** + **tailwind-merge 3.4.0** — Conditional className utilities
 - **flags 4.3.1** — Feature flag / feature gating support
-- **@vercel/analytics 1.5.0 + @vercel/speed-insights 2.0.0** — Production analytics & performance
+- **@vercel/analytics 1.5.0 + @vercel/speed-insights 2.0.0** — Still installed and rendered unconditionally in `app/layout.tsx` (client `inject()` + `<SpeedInsights />`, plus server-side `track()` in `app/api/telemetry/route.ts` guarded by `process.env.VERCEL`), but with no Vercel project behind the Workers deployment they cannot report into Vercel Web Analytics/Speed Insights — see the follow-ups in [Cloudflare Workers Deployment](#-cloudflare-workers-deployment-opennext)
 
 ### Backend / API Layer
 - **Next.js Route Handlers** (`app/api/*`) — Serverless API endpoints
-- **Node.js 22** (`@types/node` 22.19.17) — Runtime environment (via Next.js on Vercel); strict `tsconfig.json` (`strict`, `noUnusedLocals`, bundler module resolution, `@/*` → `src/*`)
+- **Node.js 22** (`@types/node` 22.19.17) — Dev/build runtime types; in production the app runs on Cloudflare Workers via OpenNext (`nodejs_compat`); strict `tsconfig.json` (`strict`, `noUnusedLocals`, bundler module resolution, `@/*` → `src/*`)
 - **Kilo AI Gateway** — OpenAI-compatible inference API at `api.kilo.ai/api/gateway` (price extraction, factor curation, solutions, forecasting)
 - **TinyFish API** — Live web research via `api.search.tinyfish.ai` (search with `include_domains` restriction and `recency_minutes` for both factor curation and the live-prices pipeline) and `api.fetch.tinyfish.ai` (single + batch URL scraping, up to 10 URLs per request via `tinyfishScrapeBatch`); each scrape uses `ttl: 0` for live (non-cached) fetches, returns markdown-format responses for clean downstream parsing, and carries a `purpose` statement to tailor extraction to price-relevance.
 - **Live Prices Pipeline** (`lib/api/handlers/prices.ts`) — Per-commodity TinyFish search (`include_domains`, `recency_minutes`) → batch Fetch/Scrape (`ttl: 0`, markdown) → Kilo extraction → deterministic regex fallback, with per-commodity plausibility ranges (oil 40–200 USD/bbl, electricity 30–300 USD/MWh, water 0.5–15 USD/m³), comma-aware number parsing, per-unit qualifier preference, annual-bill rejection, and USD/kWh → USD/MWh normalization. Three-tier degradation: Kilo → deterministic regex → static benchmark defaults.
@@ -581,9 +621,11 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 - **@vercel/sandbox 3.7.0** — Used in the standalone `sandbox-quickstart/` dev environment
 
 ### Deployment & Infrastructure
-- **Vercel** — Native Next.js hosting, edge functions, cron jobs
-- **Vercel Cron** (`vercel.json`) — Nightly factor re-curation (`0 2 * * *` UTC)
-- **Environment Variables** — Secure secret management (`.env.local` locally, Vercel dashboard in prod)
+- **Cloudflare Workers + OpenNext** (`@opennextjs/cloudflare@1.21.0`) — Production hosting: `opennextjs-cloudflare build` bundles the Next.js app into `.open-next/worker.js` + `.open-next/assets`, deployed with Wrangler (see [Cloudflare Workers Deployment](#-cloudflare-workers-deployment-opennext))
+- **Wrangler** (`wrangler@4.173.1`, `wrangler.jsonc`) — Worker config: `worker.ts` entry (custom worker wrapping the generated handler), `nodejs_compat`, `ASSETS` binding, observability, `workers_dev`
+- **Cloudflare Cron Triggers** (`wrangler.jsonc` `triggers.crons`, dispatched by `scheduled()` in `worker.ts`) — Nightly factor re-curation (`0 2 * * *` UTC → `/api/cron/curate-factors`) and alert evaluation (`0 3 * * *` UTC → `/api/cron/evaluate-alerts`); these supersede the old Vercel crons in `vercel.json` (retained for reference only, ignored on Workers)
+- **GitHub Actions** (`.github/workflows/cloudflare-workers.yml`) — Builds and deploys on PRs and pushes to `main`
+- **Environment Variables** — Secure secret management (`.dev.vars` locally from `.dev.vars.example`; build variables + `wrangler secret put` runtime secrets in prod — see [Cloudflare Workers Deployment](#-cloudflare-workers-deployment-opennext))
 
 ---
 
@@ -593,7 +635,10 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 .
 ├── AGENT_PROMPT.md                       # Agent instructions (if present)
 ├── PRICES_PIPELINE_REPORT.md             # Pipeline documentation
-├── wrangler.toml                         # Cloudflare Pages configuration (pages_build_output_dir = ".next", project name = "tecnoindicator")
+├── wrangler.jsonc                        # Cloudflare Workers config (name tecnoindicator, main worker.ts, nodejs_compat, .open-next/assets ASSETS binding, Cron Triggers 0 2 / 0 3)
+├── worker.ts                             # Custom Worker entry: wraps the generated OpenNext handler (fetch) + scheduled() cron dispatcher
+├── open-next.config.ts                   # OpenNext Cloudflare config (enableCacheInterception only — no ISR/R2/KV)
+├── public/_headers                       # Static-asset response headers (immutable caching for /_next/static/*)
 ├── next.config.ts                        # Next.js configuration
 ├── next-env.d.ts                         # Next.js TypeScript declarations
 ├── package.json                          # Root dependencies & scripts
@@ -601,8 +646,9 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 ├── postcss.config.mjs                    # PostCSS + Tailwind CSS 4 config
 ├── README.md                             # This file
 ├── tsconfig.json                         # TypeScript configuration
-├── vercel.json                           # Vercel deployment config (crons, headers) — NOT used for production (Cloudflare Pages is used instead)
+├── vercel.json                           # Retained for reference only — NOT used for production (Cloudflare Workers is used instead; its crons/maxDuration are ignored there)
 ├── .env.example                          # Environment variable template
+├── .dev.vars.example                     # Cloudflare Workers local-dev variables template (copy to gitignored .dev.vars)
 ├── .gitignore
 ├── LICENSE                               # MIT License
 ├── .next/                                # Next.js build output (gitignored)
@@ -613,7 +659,8 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 │   │   ├── ai-forecast/route.ts         # 11-year global forecast band
 │   │   ├── analytics/route.ts           # Global fuel/electricity/water indices
 │   │   ├── cron/
-│   │   │   └── curate-factors/route.ts  # Nightly AI factor re-curation (Vercel cron)
+│   │   │   ├── curate-factors/route.ts  # Nightly AI factor re-curation (Cloudflare Cron Trigger 0 2 * * *)
+│   │   │   └── evaluate-alerts/route.ts # Nightly alert evaluation (Cloudflare Cron Trigger 0 3 * * *)
 │   │   ├── dynamic-factors/route.ts     # 8 curated global price factors
 │   │   ├── forecast/route.ts            # Public dashboard/BI forecast envelope (CORS/ETag/cache)
 │   │   ├── health/route.ts              # Gateway/key/cache status
@@ -728,7 +775,7 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 │   └── workflows/                       # CI/CD workflows
 │       ├── nextjs.yml
 │       ├── nodejs.yml
-│       └── cloudflare-pages.yml         # Cloudflare Pages deployment (PR previews + main branch)
+│       └── cloudflare-workers.yml       # Cloudflare Workers deployment via OpenNext (PRs + main branch)
 ```
 
 ---
@@ -772,18 +819,22 @@ We would like to give special thanks to the open-source community for Tailwind C
 
 ## 🔐 Environment variables
 
-Create a `.env.local` file (git-ignored) for local development. On Vercel, set
-these as project environment variables.
+Create a `.env.local` file (git-ignored) for local development — or `.dev.vars`
+for Workers local dev/preview (copy from `.dev.vars.example`). In production, set
+these in the scopes described under [Cloudflare Workers Deployment](#-cloudflare-workers-deployment-opennext)
+(dashboard build variables for `NEXT_PUBLIC_*`, `wrangler secret put` for runtime secrets).
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `TINYFISH_KEY_1` … `TINYFISH_KEY_5` | Required | TinyFish search/fetch API keys used to gather and scrape market evidence. Without them the app still runs and serves deterministic fallback data. |
-| `KILO_GATEWAY_KEY_1` … `KILO_GATEWAY_KEY_5` | Required | Kilo Gateway keys used for price extraction, factor curation, solution generation and forecasting. Also accepts bare `KILO_GATEWAY_KEY`. |
+| `TINYFISH_KEY_1` … `TINYFISH_KEY_8` | Required | TinyFish search/fetch API keys used to gather and scrape market evidence. Without them the app still runs and serves deterministic fallback data. |
+| `KILO_GATEWAY_KEY` + `KILO_GATEWAY_KEY_1` … `KILO_GATEWAY_KEY_7` | Required | Kilo Gateway keys used for price extraction, factor curation, solution generation and forecasting. |
+| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Required | Supabase project URL and anon key for price-threshold alerts. Build-time public vars, inlined into the client bundle at build; without them, alerts are unavailable. |
 | `FUEL_BASE_DIESEL_PRICE` | Optional | Override the base diesel price for fuel-levy calculations. |
 | `FUEL_FACTOR` | Optional | Override the fuel levy factor. |
 | `GRID_LOSS_FACTOR` | Optional | Override the electricity grid-loss factor. |
 | `WATER_SCARCITY_MULTIPLIER` | Optional | Override the water scarcity multiplier. |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Optional | Upstash Redis REST credentials for a shared cache across serverless instances. `REDIS_URL` / `REDIS_TOKEN` are accepted as aliases. Without Redis an in-memory per-instance cache is used. |
+| `VERCEL_WEB_ANALYTICS_ENDPOINT` | Optional | Legacy Vercel Web Analytics endpoint. Optional and currently unused in code. |
 
 The site degrades gracefully: with no keys configured every endpoint still
 returns a response, backed by public benchmark defaults, and the health endpoint

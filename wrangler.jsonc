@@ -1,0 +1,12 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "tecnoindicator",
+	"main": "worker.ts",
+	"compatibility_date": "2026-12-11",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+	"services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "tecnoindicator" }],
+	"observability": { "enabled": true },
+	"workers_dev": true,
+	"triggers": { "crons": ["0 2 * * *", "0 3 * * *"] }
+}

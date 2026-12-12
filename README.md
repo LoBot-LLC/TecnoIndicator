@@ -826,13 +826,15 @@ these in the scopes described under [Cloudflare Workers Deployment](#-cloudflare
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `TINYFISH_KEY_1` … `TINYFISH_KEY_5` | Required | TinyFish search/fetch API keys used to gather and scrape market evidence. Without them the app still runs and serves deterministic fallback data. |
-| `KILO_GATEWAY_KEY_1` … `KILO_GATEWAY_KEY_5` | Required | Kilo Gateway keys used for price extraction, factor curation, solution generation and forecasting. Also accepts bare `KILO_GATEWAY_KEY`. |
+| `TINYFISH_KEY_1` … `TINYFISH_KEY_8` | Required | TinyFish search/fetch API keys used to gather and scrape market evidence. Without them the app still runs and serves deterministic fallback data. |
+| `KILO_GATEWAY_KEY` + `KILO_GATEWAY_KEY_1` … `KILO_GATEWAY_KEY_7` | Required | Kilo Gateway keys used for price extraction, factor curation, solution generation and forecasting. |
+| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Required | Supabase project URL and anon key for price-threshold alerts. Build-time public vars, inlined into the client bundle at build; without them, alerts are unavailable. |
 | `FUEL_BASE_DIESEL_PRICE` | Optional | Override the base diesel price for fuel-levy calculations. |
 | `FUEL_FACTOR` | Optional | Override the fuel levy factor. |
 | `GRID_LOSS_FACTOR` | Optional | Override the electricity grid-loss factor. |
 | `WATER_SCARCITY_MULTIPLIER` | Optional | Override the water scarcity multiplier. |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Optional | Upstash Redis REST credentials for a shared cache across serverless instances. `REDIS_URL` / `REDIS_TOKEN` are accepted as aliases. Without Redis an in-memory per-instance cache is used. |
+| `VERCEL_WEB_ANALYTICS_ENDPOINT` | Optional | Legacy Vercel Web Analytics endpoint. Optional and currently unused in code. |
 
 The site degrades gracefully: with no keys configured every endpoint still
 returns a response, backed by public benchmark defaults, and the health endpoint

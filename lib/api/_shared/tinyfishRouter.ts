@@ -111,7 +111,7 @@ export class TinyFishRouter {
       lastSuccessAt: null,
     }));
 
-    // Probe all keys in PARALLEL with a short timeout to avoid Vercel function timeouts.
+    // Probe all keys in PARALLEL with a short timeout to avoid serverless/worker function timeouts.
     // Sequential probing with 10s timeouts each would take too long with many keys.
     const controller = new AbortController();
     const combinedSignal = abortSignal

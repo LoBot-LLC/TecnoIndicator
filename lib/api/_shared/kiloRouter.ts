@@ -147,7 +147,7 @@ await this.refreshKiloModels(true, abortSignal);
 
     // Probe keys against eligible models in PARALLEL with a timeout.
     // Prefer zero-cost models, but fall back to any available model.
-    // Sequential probing would cause Vercel function timeouts with many keys/models.
+    // Sequential probing would cause serverless/worker function timeouts with many keys/models.
     let eligibleModels = this.modelCandidates.filter(m => m.zeroCostVerified && m.available && !m.rateLimited);
     if (eligibleModels.length === 0) {
       eligibleModels = this.modelCandidates.filter(m => m.available && !m.rateLimited);

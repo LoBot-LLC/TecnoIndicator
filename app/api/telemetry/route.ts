@@ -1,4 +1,3 @@
-import { track } from '@vercel/analytics/server';
 import { reportValue } from 'flags';
 import { userActivityTracker } from '../../../lib/api/_shared/userActivity';
 
@@ -21,7 +20,7 @@ export const revalidate = 0;
 
 export async function GET(request: Request): Promise<Response> {
   // Extract the public IP address from the request
-  // Vercel and other platforms use x-forwarded-for; fall back to remoteAddress
+  // Netlify, Cloudflare, and other platforms use x-forwarded-for; fall back to remoteAddress
   const forwardedFor = request.headers.get('x-forwarded-for');
   const remoteAddr = request.headers.get('x-real-ip') || request.headers.get('remote-address');
 
@@ -47,9 +46,6 @@ export async function GET(request: Request): Promise<Response> {
 
     // Report analytics
     reportValue('tecnoindicator-active-users', hasActiveUsers ? 1 : 0);
-
-    // Track a custom event for Web Analytics
-    await track('active_user', { endpoint: '/api/telemetry', hasActiveUsers }, { request });
 
     return Response.json({
       ok: true,

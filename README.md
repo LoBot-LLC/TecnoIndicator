@@ -4,18 +4,20 @@
 
 <img width="1984" height="992" alt="image" src="https://github.com/user-attachments/assets/ceaff96a-4022-4f32-9a8b-d194ffd9e484" />
 
-A commodity price forecasting dashboard for **oil**, **electricity**, and **water** that delivers interactive 10-year forecasts with scenario analysis, regional breakdowns, and **AI-curated factor insights** — every factor grounded in live dashboard statistics and linked to the exact source URLs the AI analyzed. Built with **Next.js 16 (App Router)** and deployed on Vercel: the UI is a React 19 client application, while market data, AI curation, and forecasting live in Next.js route handlers under `app/api/`.
+A commodity price forecasting dashboard for **oil**, **electricity**, and **water** that delivers interactive 10-year forecasts with scenario analysis, regional breakdowns, and **AI-curated factor insights** — every factor grounded in live dashboard statistics and linked to the exact source URLs the AI analyzed. Built with **Next.js 16 (App Router)** and deployed on Netlify (with Cloudflare Workers via OpenNext as a fallback): the UI is a React 19 client application, while market data, AI curation, and forecasting live in Next.js route handlers under `app/api/`.
 
 **Live demo:** [https://tecnoindicator.netlify.app/](https://tecnoindicator.netlify.app/)
 
 ---
 
-## ☁️ Cloudflare Workers Deployment (via OpenNext)
+## 🚀 Deployment — Netlify (default) & Cloudflare Workers (fallback)
 
-The project is deployed on **Cloudflare Workers** via the [OpenNext Cloudflare adapter](https://github.com/opennextjs-org/opennextjs-cloudflare), not Vercel and not Cloudflare Pages. OpenNext bundles the Next.js app into a single Worker entry (`wrangler.toml` `main = ".open-next/worker.js"`) with static assets served from the `.open-next/assets` bucket (bound as `ASSETS`).
+**Netlify is the default deployment platform** — the live demo runs at [https://tecnoindicator.netlify.app/](https://tecnoindicator.netlify.app/). Nightly crons (factor re-curation `0 2 * * *` UTC, alert evaluation `0 3 * * *` UTC) should be scheduled via an external scheduler, Netlify scheduled functions, or Cloudflare Cron Triggers.
 
-- **Build command:** `pnpm exec opennextjs-cloudflare build` (runs `next build`, then bundles the Worker + assets into `.open-next/`)
-- **Deploy command:** `pnpm exec opennextjs-cloudflare deploy` (builds then publishes to Cloudflare Workers Builds)
+**Cloudflare Workers** via the [OpenNext Cloudflare adapter](https://github.com/opennextjs-org/opennextjs-cloudflare) is the **fallback deployment path**. OpenNext bundles the Next.js app into a single Worker entry (`wrangler.toml` `main = ".open-next/worker.js"`) with static assets served from the `.open-next/assets` bucket (bound as `ASSETS`).
+
+- **Fallback build command:** `pnpm exec opennextjs-cloudflare build` (runs `next build`, then bundles the Worker + assets into `.open-next/`)
+- **Fallback deploy command:** `pnpm exec opennextjs-cloudflare deploy` (builds then publishes to Cloudflare Workers Builds)
 - **Local preview:** `pnpm run preview` (`opennextjs-cloudflare build && opennextjs-cloudflare preview`, serves on `http://localhost:8787`)
 - **CI / Workers Builds:** set the build command to `pnpm exec opennextjs-cloudflare build` and deploy command to `pnpm exec opennextjs-cloudflare deploy` in your Workers Builds settings; see "Environment variables" below for build-time vars vs runtime secrets. The dashboard commands must be changed manually in Workers Builds settings — the repo cannot set that.
 - **Configuration:** `wrangler.toml` at the repo root configures the Worker:
@@ -166,7 +168,7 @@ The backend runs as Next.js route handlers. The client calls these relative path
 | `/api/health` | Gateway/key availability plus real cache status |
 | `/api/ai-forecast` | 11-year global forecast band |
 | `/api/regional-forecast?region=` | 11-year region-specific forecast band |
-| `/api/cron/curate-factors` | Nightly factor re-curation (Vercel cron, `0 2 * * *` UTC) |
+| `/api/cron/curate-factors` | Nightly factor re-curation (`0 2 * * *` UTC via external scheduler / Cloudflare Cron Trigger) |
 | `/api/telemetry` | Client-side analytics ingestion |
 | `/api/forecast` | Public, dashboard/BI-friendly forecast envelope (`version`, `bands`, `factors`, `sources`, `meta`) — see [Forecast API](#forecast-api-get-apiforecast) |
 | `CorrelationSection` (client-side) | Pearson-r correlation matrix (factors × commodities + per-region breakdown) computed in-browser from the forecast engine — see [Correlation Matrix](#-correlation-matrix) |
@@ -247,24 +249,24 @@ Errors use a consistent shape: `{ "error": { "code": "…", "message": "…" } }
 
 ```bash
 # Default global 10-year forecast (JSON)
-curl 'https://lobotllc.vercel.app/api/forecast'
+curl 'https://tecnoindicator.netlify.app/api/forecast'
 
 # One region, subset of commodities, fresh recompute
-curl 'https://lobotllc.vercel.app/api/forecast?region=asia&commodities=oil,water&horizon=5&fresh=1'
+curl 'https://tecnoindicator.netlify.app/api/forecast?region=asia&commodities=oil,water&horizon=5&fresh=1'
 
 # CSV for BI import
-curl 'https://lobotllc.vercel.app/api/forecast?format=csv' -o forecast.csv
+curl 'https://tecnoindicator.netlify.app/api/forecast?format=csv' -o forecast.csv
 
 # Conditional request (ETag)
 curl -H 'If-None-Match: <etag-from-previous-response>' -i \
-  'https://lobotllc.vercel.app/api/forecast'
+  'https://tecnoindicator.netlify.app/api/forecast'
 ```
 
 ---
 
 ## ⚙️ Factor Curation Pipeline
 
-- Runs daily at 02:00 UTC via `/api/cron/curate-factors` (vercel.json crons).
+- Runs daily at 02:00 UTC via `/api/cron/curate-factors` (external scheduler / Netlify scheduled functions / Cloudflare Cron Trigger).
 - Curates factors for oil (USD/bbl), electricity (USD/MWh), and water (USD/m³) across global + 5 regions (asia, europe, africa, americas, oceania).
 - Produces up to 8 factor windows per scope, each with commodity, direction, magnitude, reason, source, confidence, bias, drift, timestamp; marked `aiCurated` true/false.
 - On failure, falls back to deterministic static factor windows with generic reasons (`aiCurated: false`); per-scope errors are isolated so one scope never blocks others.
@@ -355,7 +357,7 @@ Maximum candidates per scope reduced from 15 to 10, cutting TinyFish scrape call
 
 **`tinyfishScrapeBatch`** (new method in `lib/api/_shared/tinyfishRouter.ts`): batch of up to 10 URLs/request, per-URL isolation, 15s fetch timeout, cache-aware (`tinyfish:scrape:{url}`, `SCRAPE_CACHE_MS` TTL), reuses key rotation/3-retry/backoff. The single-URL `tinyfishScrape` used by factor analysis stays at 10s.
 
-**Timeouts:** internal abort in `resolvePrices` increased 25s → 55s. Vercel `maxDuration` for `app/api/prices/route.ts` increased 60s → 120s.
+**Timeouts:** internal abort in `resolvePrices` increased 25s → 55s. Serverless function timeout for `app/api/prices/route.ts` increased 60s → 120s.
 
 **Three-tier degradation:** Kilo extraction → deterministic regex (scraped text then snippets) → static benchmark defaults.
 
@@ -387,7 +389,7 @@ Maximum candidates per scope reduced from 15 to 10, cutting TinyFish scrape call
    - Full text: 8000 → 5000 chars
    - Cuts Kilo inference input tokens ~40%, reducing latency and cost
 
-5. **Increased platform timeout** (`vercel.json`):
+5. **Increased platform timeout** (deployment config):
    - `dynamic-factors` / `regional-factors`: 60s → 120s `maxDuration`
    - Internal abort adjusted: 58s → 55s (5s buffer for response serialization)
    - Cron job remains at 300s for full pre-warming
@@ -547,11 +549,11 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 - **lucide-react 1.45.0** — Clean, consistent icon system
 - **clsx 2.1.1** + **tailwind-merge 3.4.0** — Conditional className utilities
 - **flags 4.3.1** — Feature flag / feature gating support
-- **@vercel/analytics 1.5.0 + @vercel/speed-insights 2.0.0** — Production analytics & performance
 
 ### Backend / API Layer
 - **Next.js Route Handlers** (`app/api/*`) — Serverless API endpoints
-- **Node.js 22** (`@types/node` 22.19.17) — Runtime environment (via Next.js on Vercel); strict `tsconfig.json` (`strict`, `noUnusedLocals`, bundler module resolution, `@/*` → `src/*`)
+- **Supabase** (`@supabase/supabase-js`, `@supabase/ssr`) — Price-threshold alerts storage and queries (schema in `supabase/schema.sql`)
+- **Node.js 22** (`@types/node` 22.19.17) — Runtime environment (via Next.js on Netlify / Cloudflare Workers); strict `tsconfig.json` (`strict`, `noUnusedLocals`, bundler module resolution, `@/*` → `src/*`)
 - **Kilo AI Gateway** — OpenAI-compatible inference API at `api.kilo.ai/api/gateway` (price extraction, factor curation, solutions, forecasting)
 - **TinyFish API** — Live web research via `api.search.tinyfish.ai` (search with `include_domains` restriction and `recency_minutes` for both factor curation and the live-prices pipeline) and `api.fetch.tinyfish.ai` (single + batch URL scraping, up to 10 URLs per request via `tinyfishScrapeBatch`); each scrape uses `ttl: 0` for live (non-cached) fetches, returns markdown-format responses for clean downstream parsing, and carries a `purpose` statement to tailor extraction to price-relevance.
 - **Live Prices Pipeline** (`lib/api/handlers/prices.ts`) — Per-commodity TinyFish search (`include_domains`, `recency_minutes`) → batch Fetch/Scrape (`ttl: 0`, markdown) → Kilo extraction → deterministic regex fallback, with per-commodity plausibility ranges (oil 40–200 USD/bbl, electricity 30–300 USD/MWh, water 0.5–15 USD/m³), comma-aware number parsing, per-unit qualifier preference, annual-bill rejection, and USD/kWh → USD/MWh normalization. Three-tier degradation: Kilo → deterministic regex → static benchmark defaults.
@@ -578,14 +580,14 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 - **PostCSS** — Tailwind CSS 4 processing pipeline
 - **Playwright 1.64.0** — End-to-end testing (`playwright` dev dependency)
 - **dotenv 18.0.7** — Local environment loading
-- **@vercel/sandbox 3.7.0** — Used in the standalone `sandbox-quickstart/` dev environment
 - **@opennextjs/cloudflare ^1.21.0** (dependency) — OpenNext Cloudflare adapter; bundles the Next.js app into `.open-next/worker.js` (Worker entry) + `.open-next/assets/` (static bucket). Invoked via `opennextjs-cloudflare build / preview / deploy / upload`
 - **wrangler ^4.173.1** (devDependency) — Cloudflare Workers CLI; used for `wrangler deploy --dry-run`, `wrangler secret put`, and `wrangler types` (`cf-typegen` script generates `cloudflare-env.d.ts`)
 - **pnpm.onlyBuiltDependencies** (`esbuild`, `workerd`) — forces native builds of esbuild and workerd so the OpenNext Worker bundles correctly
 
 ### Deployment & Infrastructure
-- **Cloudflare Workers via OpenNext** — Primary deployment target. `wrangler.toml` (`main = ".open-next/worker.js"`, `[assets] directory = ".open-next/assets" binding = "ASSETS"`, `compatibility_flags = ["nodejs_compat"]`, `compatibility_date = "2026-12-06`). Build via `pnpm exec opennextjs-cloudflare build`, deploy via `pnpm exec opennextjs-cloudflare deploy`; local preview via `pnpm run preview`.
-- **vercel.json** — Retained in the repo for reference/local Vercel use; its `crons` do NOT run on Cloudflare Workers (nightly factor re-curation `0 2 * * *` UTC needs a Cloudflare Cron Trigger or external scheduler), and `@vercel/*` packages remain in the codebase.
+- **Netlify** — Default deployment platform (live demo: [https://tecnoindicator.netlify.app/](https://tecnoindicator.netlify.app/)).
+- **Cloudflare Workers via OpenNext (fallback)** — `wrangler.toml` (`main = ".open-next/worker.js"`, `[assets] directory = ".open-next/assets" binding = "ASSETS"`, `compatibility_flags = ["nodejs_compat"]`, `compatibility_date = "2026-12-06`). Build via `pnpm exec opennextjs-cloudflare build`, deploy via `pnpm exec opennextjs-cloudflare deploy`; local preview via `pnpm run preview`.
+- **Scheduled jobs** — Nightly factor re-curation (`0 2 * * *` UTC) and alert evaluation (`0 3 * * *` UTC) require an external scheduler, Netlify scheduled functions, or a Cloudflare Cron Trigger.
 - **Environment Variables** — Build-time vars set in Workers Builds "Build variables and secrets"; runtime secrets set in the Workers dashboard or via `wrangler secret put`; optional local `.dev.vars` (gitignored). See [Environment variables](#-environment-variables).
 
 ---
@@ -595,17 +597,14 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 ```
 .
 ├── AGENT_PROMPT.md                       # Agent instructions (if present)
-├── PRICES_PIPELINE_REPORT.md             # Pipeline documentation
 ├── wrangler.toml                         # Cloudflare Workers config (main = ".open-next/worker.js", assets = ".open-next/assets" ASSETS binding)
 ├── next.config.ts                        # Next.js configuration (appends initOpenNextCloudflareForDev() for dev)
 ├── open-next.config.ts                   # OpenNext Cloudflare adapter config (defineCloudflareConfig({}))
-├── next-env.d.ts                         # Next.js TypeScript declarations
 ├── package.json                          # Root dependencies & scripts (build, preview, deploy, upload, cf-typegen)
 ├── pnpm-lock.yaml                        # pnpm lockfile
 ├── postcss.config.mjs                    # PostCSS + Tailwind CSS 4 config
 ├── README.md                             # This file
 ├── tsconfig.json                         # TypeScript configuration
-├── vercel.json                           # Retained Vercel deployment config (crons, headers); NOT used for production (Cloudflare Workers via OpenNext is used instead; Vercel crons not active on Workers)
 ├── .env.example                          # Environment variable template
 ├── .gitignore
 ├── LICENSE                               # MIT License
@@ -640,12 +639,13 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 │   └── sitemap.ts                       # sitemap.xml generation
 │
 ├── lib/                                  # Backend API implementation layer
-│   └── api/
+│   ├── api/
 │       ├── handlers/                    # Endpoint business logic
 │       │   ├── __tests__/
 │       │   │   ├── forecast.test.mjs    # Forecast envelope unit tests
 │       │   │   └── language.test.mjs    # `lang` parsing and translation tests
 │       │   ├── ai-forecast.ts           # Forecast band generation
+│       │   ├── alerts.ts                # Price-threshold alerts (Supabase)
 │       │   ├── analytics.ts             # Global indices computation
 │       │   ├── cron-curate-factors.ts   # Nightly curation job
 │       │   ├── dynamic-factors.ts       # Global factor curation
@@ -670,10 +670,14 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 │           ├── tinyfishRouter.ts        # TinyFish search (+ include_domains) + single/batch scrape routing
 │           ├── types.ts                 # Shared TypeScript interfaces
 │           └── validation.ts            # Request validation helpers
+│   └── supabase/                        # Supabase clients
+│       ├── client.ts                    # Browser Supabase client
+│       └── server.ts                    # Server-side Supabase client
 │
 ├── src/                                  # Frontend source code
 │   ├── components/                      # React UI components
 │   │   ├── AboutSection.tsx             # Project description & mission — includes "Web-grounded factor correlation" and "Reason–price correlation" methodology cards
+│   │   ├── AlertsPanel.tsx              # Price-threshold alerts UI
 │   │   ├── CorrelationSection.tsx       # NEW factor×commodity correlation heatmap + per-region breakdown
 │   │   ├── CurrencySelector.tsx         # Multi-currency picker
 │   │   ├── FactorsSection.tsx           # 8 dynamic factors grid
@@ -689,7 +693,6 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 │   │   ├── SettingsMenu.tsx             # Units, theme, currency preferences
 │   │   ├── SolutionsSection.tsx         # AI strategy recommendations
 │   │   ├── Ticker.tsx                   # Animated price ticker
-│   │   └── VercelAnalytics.tsx          # Analytics consent + init
 │   ├── context/                         # React Context providers
 │   │   ├── CurrencyContext.tsx          # Currency state & formatting
 │   │   ├── FontContext.tsx              # Font loading & selection
@@ -704,14 +707,20 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 │   │   ├── regionText.ts                # localizeRegion — translated region names, blurbs and drivers
 │   │   └── withLang.ts                  # Appends `lang=` to API URLs
 │   ├── lib/                             # Frontend business logic
+│   │   ├── alerts/                      # Alert helpers
+│   │   │   └── userKey.ts               # Per-user alert key management
 │   │   ├── currencies.ts                # Currency codes, symbols, formatting
 │   │   ├── correlation.ts               # Pearson-r series builders + matrix computation (derivedDrift fix for TinyFish factors)
-│   │   ├── __tests__/                   # Correlation matrix pure-logic tests (15 tests, 6 suites; run via `npx tsx`)
-│   │   │   └── correlation.test.mjs
+│   │   ├── __tests__/                   # Pure-logic tests (run via `npx tsx`)
+│   │   │   ├── alerts.test.mjs
+│   │   │   ├── correlation.test.mjs
+│   │   │   ├── forecast.test.mjs
+│   │   │   └── regionDetail.test.mjs
 │   │   ├── events.ts                    # Event bus for cross-component comms
 │   │   ├── fonts.ts                     # Font definitions & loading
 │   │   ├── markdown.ts                  # Markdown report generation
 │   │   ├── model.ts                     # Forecast engine + static FACTORS/REGIONAL_FACTORS
+│   │   ├── regionDetail.ts              # Region detail page data helpers
 │   │   ├── truncate.ts                  # Sentence-boundary truncation helper (truncateAtSentence)
 │   │   └── units.ts                     # Unit conversion & display
 │   └── utils/                           # Shared frontend utilities
@@ -724,21 +733,16 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 ├── public/                              # Static assets served by the Worker
 │   └── _headers                         # Cache-Control: immutable for /_next/static/* (copied to .open-next/assets on build)
 ├── e2e/                                 # End-to-end tests (Playwright)
-├── sandbox-quickstart/                  # Standalone dev sandbox (separate package.json)
-│   ├── .gitignore
-│   ├── index.ts
-│   ├── package.json
-│   └── pnpm-lock.yaml
-├── supabase/                            # Supabase configuration / migrations (if present)
-│
+│   └── region-detail.test.mjs
+├── supabase/                            # Supabase configuration / migrations
+│   └── schema.sql                       # Price-threshold alerts schema (run in Supabase SQL Editor)
 ├── .github/
 │   ├── ISSUE_TEMPLATE/
 │   │   ├── bug_report.md                # Bug report template
 │   │   └── feature_request.md           # Feature request template
 │   └── workflows/                       # CI/CD workflows
 │       ├── nextjs.yml
-│       ├── nodejs.yml
-│       └── cloudflare-pages.yml         # Cloudflare Pages deployment (PR previews + main branch)
+│       └── nodejs.yml
 ```
 
 ---
@@ -784,7 +788,7 @@ We would like to give special thanks to the open-source community for Tailwind C
 
 Create a `.env.local` file (git-ignored) for local development. For local Cloudflare Workers preview, use an optional local `.dev.vars` file (git-ignored) with `NEXTJS_ENV=development`; `NEXT_PUBLIC_*` variables are inlined at build time while secrets are bound at runtime.
 
-**Workers Builds vs runtime secrets:** Set build-time variables (needed during `opennextjs-cloudflare build`) in Workers Builds "Build variables and secrets". Set runtime secrets (`TINYFISH_KEY_*`, `KILO_GATEWAY_KEY_*`, Supabase keys, Upstash credentials) in the Workers dashboard or via `wrangler secret put <NAME>` — they are not part of the build artifact. On Vercel, set these as project environment variables.
+**Workers Builds vs runtime secrets:** Set build-time variables (needed during `opennextjs-cloudflare build`) in Workers Builds "Build variables and secrets". Set runtime secrets (`TINYFISH_KEY_*`, `KILO_GATEWAY_KEY_*`, Supabase keys, Upstash credentials) in the Workers dashboard or via `wrangler secret put <NAME>` — they are not part of the build artifact. On Netlify, set these as environment variables under Site configuration → Environment variables.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |

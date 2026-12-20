@@ -6,8 +6,6 @@ import { UnitProvider } from "../src/context/UnitContext";
 import { FontProvider } from "../src/context/FontContext";
 import { LanguageProvider } from "../src/i18n/LanguageContext";
 import "./globals.css";
-import VercelAnalytics from "../src/components/VercelAnalytics";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 
 export const metadata: Metadata = {
   title: "TecnoIndicator — Oil, Electricity & Water Price Forecasts",
@@ -27,8 +25,8 @@ const ORGANIZATION_SCHEMA = {
   "@context": "https://schema.org",
   "@type": "Organization",
   name: "TecnoIndicator",
-  url: "https://tecnoindicator.vercel.app",
-  logo: "https://tecnoindicator.vercel.app/favicon.ico",
+  url: "https://tecnoindicator.netlify.app",
+  logo: "https://tecnoindicator.netlify.app/favicon.ico",
   sameAs: [
     "https://github.com/ilovecheesez/tecnoindicator",
   ],
@@ -39,7 +37,7 @@ const WEBSITE_SCHEMA = {
   "@context": "https://schema.org",
   "@type": "Website",
   name: "TecnoIndicator",
-  url: "https://tecnoindicator.vercel.app",
+  url: "https://tecnoindicator.netlify.app",
   description:
     "TecnoIndicator — real-time 10-year forecasts for global oil, electricity & water prices. Interactive scenarios, key drivers and exportable analytics.",
   inLanguage: "en-US",
@@ -93,8 +91,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </FontProvider>
           </CurrencyProvider>
         </ThemeProvider>
-        <VercelAnalytics />
-        <SpeedInsights />
       </body>
     </html>
   );

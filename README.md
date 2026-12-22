@@ -4,17 +4,32 @@
 
 <img width="1984" height="992" alt="image" src="https://github.com/user-attachments/assets/ceaff96a-4022-4f32-9a8b-d194ffd9e484" />
 
-A commodity price forecasting dashboard for **oil**, **electricity**, and **water** that delivers interactive 10-year forecasts with scenario analysis, regional breakdowns, and **AI-curated factor insights** — every factor grounded in live dashboard statistics and linked to the exact source URLs the AI analyzed. Built with **Next.js 16 (App Router)** and deployed on Netlify (with Cloudflare Workers via OpenNext and Vercel as fallbacks): the UI is a React 19 client application, while market data, AI curation, and forecasting live in Next.js route handlers under `app/api/`.
+A commodity price forecasting dashboard for **oil**, **electricity**, and **water** that delivers interactive 10-year forecasts with scenario analysis, regional breakdowns, and **AI-curated factor insights** — every factor grounded in live dashboard statistics and linked to the exact source URLs the AI analyzed. Built with **Next.js 16 (App Router)** and deployed on Vercel (with Cloudflare Workers via OpenNext as a fallback): the UI is a React 19 client application, while market data, AI curation, and forecasting live in Next.js route handlers under `app/api/`.
 
-**Live demo:** [https://tecnoindicator.netlify.app/](https://tecnoindicator.netlify.app/)
+**Live demo:** [https://tecnoindicator.vercel.app/](https://tecnoindicator.vercel.app/)
 
 ---
 
-## 🚀 Deployment — Netlify (default), Cloudflare Workers & Vercel (fallbacks)
+## 🚀 Deployment — Vercel (default) & Cloudflare Workers (fallback)
 
-**Netlify is the default deployment platform** — the live demo runs at [https://tecnoindicator.netlify.app/](https://tecnoindicator.netlify.app/). Nightly crons (factor re-curation `0 2 * * *` UTC, alert evaluation `0 3 * * *` UTC) should be scheduled via an external scheduler, Netlify scheduled functions, or Cloudflare Cron Triggers. Vercel production deployments also honor the `crons` defined in `vercel.json`.
+### Vercel (default)
 
-**Cloudflare Workers** via the [OpenNext Cloudflare adapter](https://github.com/opennextjs-org/opennextjs-cloudflare) is the **fallback #1 deployment path**. OpenNext bundles the Next.js app into a single Worker entry (`wrangler.toml` `main = ".open-next/worker.js"`) with static assets served from the `.open-next/assets` bucket (bound as `ASSETS`).
+**Vercel is the default deployment platform** — the live demo runs at [https://tecnoindicator.vercel.app/](https://tecnoindicator.vercel.app/). Vercel production deployments honor the `crons` defined in `vercel.json` automatically (factor re-curation at `0 2 * * *` UTC, alert evaluation at `0 3 * * *` UTC).
+
+Configuration lives in `vercel.json` at the repo root (schema `https://openapi.vercel.sh/vercel.json`):
+
+- **Framework & commands:** `framework: "nextjs"`, `buildCommand: "pnpm run build"`, `devCommand: "pnpm run dev"`, `installCommand: "pnpm install"`
+- **Functions (`maxDuration` per API route):** `prices` 120s, `dynamic-factors` 120s, `regional-factors` 120s, `cron/curate-factors` 300s, `cron/evaluate-alerts` 300s, all other functions 60s
+- **Crons:** `/api/cron/curate-factors` at `0 2 * * *` UTC and `/api/cron/evaluate-alerts` at `0 3 * * *` UTC
+- **Regions & compute:** `regions: ["iad1"]`, `fluid: true`
+- **Build environment:** Node 22.x via `package.json` `engines.node` (matches CI Node 22 and `@types/node` 22.19.17; Vercel's default for new projects is Node 26.x and it supports 26.x / 24.x / 22.x), pnpm 10.11.1 via `packageManager`
+- **Deploy:** use the `vercel` CLI (`npx vercel@latest`, latest 69.7.0) or Vercel Git integration. Environment variables are set in the Vercel Project Settings → Environment Variables or via `vercel env`.
+
+### Cloudflare Workers via OpenNext (fallback)
+
+**Cloudflare Workers** via the [OpenNext Cloudflare adapter](https://github.com/opennextjs-org/opennextjs-cloudflare) is the **fallback deployment path**. OpenNext bundles the Next.js app into a single Worker entry (`wrangler.toml` `main = ".open-next/worker.js"`) with static assets served from the `.open-next/assets` bucket (bound as `ASSETS`).
+
+> **Note:** Cloudflare Pages only supports static-export Next.js apps (no SSR or API routes) and is not supported for this full-stack app; use Cloudflare Workers via OpenNext instead.
 
 - **Fallback build command:** `pnpm exec opennextjs-cloudflare build` (runs `next build`, then bundles the Worker + assets into `.open-next/`)
 - **Fallback deploy command:** `pnpm exec opennextjs-cloudflare deploy` (builds then publishes to Cloudflare Workers Builds)
@@ -29,16 +44,7 @@ A commodity price forecasting dashboard for **oil**, **electricity**, and **wate
 - **Why OpenNext / Workers instead of Pages + `.next`:** Plain `next build` emits `.next/` with no Worker entry point and no root `index.html`, so deploying `.next` directly via `wrangler deploy` produces 404s (no Worker to handle routes, no index.html at the site root). OpenNext solves this by generating `.open-next/worker.js` (the Worker) and `.open-next/assets/` (static bucket) from the `.next` output.
 - **Preview workflow:** `.github/workflows/nextjs.yml` (CI) handles typecheck/tests; preview URLs are created locally via `pnpm run preview`.
 - **Required secrets / auth:** Workers Builds authenticate via Cloudflare; configure `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in your CI provider secrets for non-interactive wrangler deploys. Runtime secrets (e.g. `TINYFISH_KEY_*`, `KILO_GATEWAY_KEY_*`, Supabase keys) are set in the Workers dashboard or via `wrangler secret put` — see [Environment variables](#-environment-variables).
-
-**Vercel** is the **fallback #2 deployment path**. Configuration lives in `vercel.json` at the repo root (schema `https://openapi.vercel.sh/vercel.json`):
-
-- **Framework & commands:** `framework: "nextjs"`, `buildCommand: "pnpm run build"`, `devCommand: "pnpm run dev"`, `installCommand: "pnpm install"`
-- **Functions (`maxDuration` per API route):** `prices` 120s, `dynamic-factors` 120s, `regional-factors` 120s, `cron/curate-factors` 300s, `cron/evaluate-alerts` 300s, all other functions 60s
-- **Crons:** `/api/cron/curate-factors` at `0 2 * * *` UTC and `/api/cron/evaluate-alerts` at `0 3 * * *` UTC
-- **Regions & compute:** `regions: ["iad1"]`, `fluid: true`
-- **Build environment:** Node 22.x via `package.json` `engines.node` (matches CI Node 22 and `@types/node` 22.19.17; Vercel's default for new projects is Node 26.x and it supports 26.x / 24.x / 22.x), pnpm 10.11.1 via `packageManager`
-- **Deploy:** use the `vercel` CLI (`npx vercel@latest`, latest 69.7.0) or Vercel Git integration. Environment variables are set in the Vercel project settings or via `vercel env`.
-- **Note:** the `crons` in `vercel.json` only run on Vercel production deployments. On Netlify and Cloudflare Workers an external scheduler / Netlify scheduled functions / Cloudflare Cron Trigger is still required.
+- **Note:** the `crons` in `vercel.json` only run on Vercel production deployments. On Cloudflare Workers an external scheduler / Cloudflare Cron Trigger is still required.
 
 ---
 
@@ -178,7 +184,7 @@ The backend runs as Next.js route handlers. The client calls these relative path
 | `/api/health` | Gateway/key availability plus real cache status |
 | `/api/ai-forecast` | 11-year global forecast band |
 | `/api/regional-forecast?region=` | 11-year region-specific forecast band |
-| `/api/cron/curate-factors` | Nightly factor re-curation (`0 2 * * *` UTC via external scheduler / Cloudflare Cron Trigger / Vercel Cron) |
+| `/api/cron/curate-factors` | Nightly factor re-curation (`0 2 * * *` UTC via Vercel Cron; Cloudflare needs an external scheduler / Cron Trigger) |
 | `/api/telemetry` | Client-side analytics ingestion |
 | `/api/forecast` | Public, dashboard/BI-friendly forecast envelope (`version`, `bands`, `factors`, `sources`, `meta`) — see [Forecast API](#forecast-api-get-apiforecast) |
 | `CorrelationSection` (client-side) | Pearson-r correlation matrix (factors × commodities + per-region breakdown) computed in-browser from the forecast engine — see [Correlation Matrix](#-correlation-matrix) |
@@ -259,24 +265,24 @@ Errors use a consistent shape: `{ "error": { "code": "…", "message": "…" } }
 
 ```bash
 # Default global 10-year forecast (JSON)
-curl 'https://tecnoindicator.netlify.app/api/forecast'
+curl 'https://tecnoindicator.vercel.app/api/forecast'
 
 # One region, subset of commodities, fresh recompute
-curl 'https://tecnoindicator.netlify.app/api/forecast?region=asia&commodities=oil,water&horizon=5&fresh=1'
+curl 'https://tecnoindicator.vercel.app/api/forecast?region=asia&commodities=oil,water&horizon=5&fresh=1'
 
 # CSV for BI import
-curl 'https://tecnoindicator.netlify.app/api/forecast?format=csv' -o forecast.csv
+curl 'https://tecnoindicator.vercel.app/api/forecast?format=csv' -o forecast.csv
 
 # Conditional request (ETag)
 curl -H 'If-None-Match: <etag-from-previous-response>' -i \
-  'https://tecnoindicator.netlify.app/api/forecast'
+  'https://tecnoindicator.vercel.app/api/forecast'
 ```
 
 ---
 
 ## ⚙️ Factor Curation Pipeline
 
-- Runs daily at 02:00 UTC via `/api/cron/curate-factors` (external scheduler / Netlify scheduled functions / Cloudflare Cron Trigger / Vercel Cron).
+- Runs daily at 02:00 UTC via `/api/cron/curate-factors` (Vercel production uses the crons in `vercel.json`; Cloudflare needs an external scheduler / Cron Trigger).
 - Curates factors for oil (USD/bbl), electricity (USD/MWh), and water (USD/m³) across global + 5 regions (asia, europe, africa, americas, oceania).
 - Produces up to 8 factor windows per scope, each with commodity, direction, magnitude, reason, source, confidence, bias, drift, timestamp; marked `aiCurated` true/false.
 - On failure, falls back to deterministic static factor windows with generic reasons (`aiCurated: false`); per-scope errors are isolated so one scope never blocks others.
@@ -563,7 +569,7 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 ### Backend / API Layer
 - **Next.js Route Handlers** (`app/api/*`) — Serverless API endpoints
 - **Supabase** (`@supabase/supabase-js`, `@supabase/ssr`) — Price-threshold alerts storage and queries (schema in `supabase/schema.sql`)
-- **Node.js 22** (`@types/node` 22.19.17) — Runtime environment (via Next.js on Netlify / Cloudflare Workers / Vercel); strict `tsconfig.json` (`strict`, `noUnusedLocals`, bundler module resolution, `@/*` → `src/*`)
+- **Node.js 22** (`@types/node` 22.19.17) — Runtime environment (via Next.js on Vercel / Cloudflare Workers); strict `tsconfig.json` (`strict`, `noUnusedLocals`, bundler module resolution, `@/*` → `src/*`)
 - **Kilo AI Gateway** — OpenAI-compatible inference API at `api.kilo.ai/api/gateway` (price extraction, factor curation, solutions, forecasting)
 - **TinyFish API** — Live web research via `api.search.tinyfish.ai` (search with `include_domains` restriction and `recency_minutes` for both factor curation and the live-prices pipeline) and `api.fetch.tinyfish.ai` (single + batch URL scraping, up to 10 URLs per request via `tinyfishScrapeBatch`); each scrape uses `ttl: 0` for live (non-cached) fetches, returns markdown-format responses for clean downstream parsing, and carries a `purpose` statement to tailor extraction to price-relevance.
 - **Live Prices Pipeline** (`lib/api/handlers/prices.ts`) — Per-commodity TinyFish search (`include_domains`, `recency_minutes`) → batch Fetch/Scrape (`ttl: 0`, markdown) → Kilo extraction → deterministic regex fallback, with per-commodity plausibility ranges (oil 40–200 USD/bbl, electricity 30–300 USD/MWh, water 0.5–15 USD/m³), comma-aware number parsing, per-unit qualifier preference, annual-bill rejection, and USD/kWh → USD/MWh normalization. Three-tier degradation: Kilo → deterministic regex → static benchmark defaults.
@@ -595,11 +601,10 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 - **pnpm.onlyBuiltDependencies** (`esbuild`, `workerd`) — forces native builds of esbuild and workerd so the OpenNext Worker bundles correctly
 
 ### Deployment & Infrastructure
-- **Netlify** — Default deployment platform (live demo: [https://tecnoindicator.netlify.app/](https://tecnoindicator.netlify.app/)).
-- **Cloudflare Workers via OpenNext (fallback #1)** — `wrangler.toml` (`main = ".open-next/worker.js"`, `[assets] directory = ".open-next/assets" binding = "ASSETS"`, `compatibility_flags = ["nodejs_compat"]`, `compatibility_date = "2026-12-06`). Build via `pnpm exec opennextjs-cloudflare build`, deploy via `pnpm exec opennextjs-cloudflare deploy`; local preview via `pnpm run preview`.
-- **Vercel (fallback #2)** — `vercel.json` (schema `https://openapi.vercel.sh/vercel.json`): `framework: "nextjs"`, pnpm build/dev/install commands, `functions` `maxDuration` per API route (prices/dynamic-factors/regional-factors 120s, cron routes 300s, others 60s), `crons` (`0 2 * * *` curate-factors, `0 3 * * *` evaluate-alerts UTC), `regions: ["iad1"]`, `fluid: true`. Build on Node 22.x via `package.json` `engines.node` (pnpm 10.11.1 via `packageManager`).
-- **Scheduled jobs** — Nightly factor re-curation (`0 2 * * *` UTC) and alert evaluation (`0 3 * * *` UTC) require an external scheduler, Netlify scheduled functions, or a Cloudflare Cron Trigger; Vercel production deployments use the `crons` in `vercel.json`.
-- **Environment Variables** — Build-time vars set in Workers Builds "Build variables and secrets"; runtime secrets set in the Workers dashboard or via `wrangler secret put`; optional local `.dev.vars` (gitignored). See [Environment variables](#-environment-variables).
+- **Vercel (default)** — Default deployment platform (live demo: [https://tecnoindicator.vercel.app/](https://tecnoindicator.vercel.app/)). `vercel.json` (schema `https://openapi.vercel.sh/vercel.json`): `framework: "nextjs"`, pnpm build/dev/install commands, `functions` `maxDuration` per API route (prices/dynamic-factors/regional-factors 120s, cron routes 300s, others 60s), `crons` (`0 2 * * *` curate-factors, `0 3 * * *` evaluate-alerts UTC), `regions: ["iad1"]`, `fluid: true`. Build on Node 22.x via `package.json` `engines.node` (pnpm 10.11.1 via `packageManager`).
+- **Cloudflare Workers via OpenNext (fallback)** — `wrangler.toml` (`main = ".open-next/worker.js"`, `[assets] directory = ".open-next/assets" binding = "ASSETS"`, `compatibility_flags = ["nodejs_compat"]`, `compatibility_date = "2026-12-06`). Build via `pnpm exec opennextjs-cloudflare build`, deploy via `pnpm exec opennextjs-cloudflare deploy`; local preview via `pnpm run preview`. Cloudflare Pages is not supported (static export only).
+- **Scheduled jobs** — Vercel production deployments use the `crons` in `vercel.json` (nightly factor re-curation `0 2 * * *` UTC and alert evaluation `0 3 * * *` UTC); Cloudflare Workers require an external scheduler or a Cloudflare Cron Trigger.
+- **Environment Variables** — On Vercel, set these in Project Settings → Environment Variables (or `vercel env`). On Cloudflare Workers, build-time vars go in Workers Builds "Build variables and secrets"; runtime secrets set in the Workers dashboard or via `wrangler secret put`; optional local `.dev.vars` (gitignored). See [Environment variables](#-environment-variables).
 
 ---
 
@@ -616,7 +621,7 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 ├── postcss.config.mjs                    # PostCSS + Tailwind CSS 4 config
 ├── README.md                             # This file
 ├── tsconfig.json                         # TypeScript configuration
-├── vercel.json                           # Vercel fallback deployment config (framework nextjs, pnpm commands, functions maxDuration, crons, regions iad1, fluid compute)
+├── vercel.json                           # Vercel default deployment config (framework nextjs, pnpm commands, functions maxDuration, crons, regions iad1, fluid compute)
 ├── .env.example                          # Environment variable template
 ├── .gitignore
 ├── LICENSE                               # MIT License
@@ -801,7 +806,7 @@ We would like to give special thanks to the open-source community for Tailwind C
 
 Create a `.env.local` file (git-ignored) for local development. For local Cloudflare Workers preview, use an optional local `.dev.vars` file (git-ignored) with `NEXTJS_ENV=development`; `NEXT_PUBLIC_*` variables are inlined at build time while secrets are bound at runtime.
 
-**Workers Builds vs runtime secrets:** Set build-time variables (needed during `opennextjs-cloudflare build`) in Workers Builds "Build variables and secrets". Set runtime secrets (`TINYFISH_KEY_*`, `KILO_GATEWAY_KEY_*`, Supabase keys, Upstash credentials) in the Workers dashboard or via `wrangler secret put <NAME>` — they are not part of the build artifact. On Netlify, set these as environment variables under Site configuration → Environment variables. On Vercel, set these in Project Settings → Environment Variables (or `vercel env`).
+**Workers Builds vs runtime secrets:** On Vercel, set these in Project Settings → Environment Variables (or `vercel env`). On Cloudflare Workers, set build-time variables (needed during `opennextjs-cloudflare build`) in Workers Builds "Build variables and secrets" and set runtime secrets (`TINYFISH_KEY_*`, `KILO_GATEWAY_KEY_*`, Supabase keys, Upstash credentials) in the Workers dashboard or via `wrangler secret put <NAME>` — they are not part of the build artifact.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |

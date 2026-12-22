@@ -25,7 +25,7 @@ import {
   type Solution,
 } from "@/lib/model";
 
-const SITE_URL = "https://tecnoindicator.netlify.app";
+const SITE_URL = "https://tecnoindicator.vercel.app";
 
 const TELEMETRY_POLL_MS = 60_000;
 const ANALYTICS_POLL_MS = 60_000;

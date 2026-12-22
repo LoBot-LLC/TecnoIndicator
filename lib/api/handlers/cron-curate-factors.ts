@@ -11,8 +11,8 @@ export interface CronCurationResult {
 
 /**
  * GET /api/cron/curate-factors — invoked by the Vercel cron defined in
- * vercel.json (`0 2 * * *`); on Netlify/Cloudflare an external scheduler
- * (Netlify scheduled functions or Cloudflare Cron Trigger) is needed.
+ * vercel.json (`0 2 * * *`); on Cloudflare an external scheduler
+ * (Cloudflare Cron Trigger) is needed.
  * Refreshes the rolling factor window for the
  * global scope and every region, writing each one to the canonical
  * `dynamic-factors:{scope}` key.

@@ -20,6 +20,6 @@ export default function robots(): MetadataRoute.Robots {
       ],
     },
     // Point crawlers to the sitemap for better indexing
-    sitemap: "https://tecnoindicator.netlify.app/sitemap.xml",
+    sitemap: "https://tecnoindicator.vercel.app/sitemap.xml",
   };
 }

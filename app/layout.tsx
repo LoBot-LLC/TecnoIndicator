@@ -25,8 +25,8 @@ const ORGANIZATION_SCHEMA = {
   "@context": "https://schema.org",
   "@type": "Organization",
   name: "TecnoIndicator",
-  url: "https://tecnoindicator.netlify.app",
-  logo: "https://tecnoindicator.netlify.app/favicon.ico",
+  url: "https://tecnoindicator.vercel.app",
+  logo: "https://tecnoindicator.vercel.app/favicon.ico",
   sameAs: [
     "https://github.com/ilovecheesez/tecnoindicator",
   ],
@@ -37,7 +37,7 @@ const WEBSITE_SCHEMA = {
   "@context": "https://schema.org",
   "@type": "Website",
   name: "TecnoIndicator",
-  url: "https://tecnoindicator.netlify.app",
+  url: "https://tecnoindicator.vercel.app",
   description:
     "TecnoIndicator — real-time 10-year forecasts for global oil, electricity & water prices. Interactive scenarios, key drivers and exportable analytics.",
   inLanguage: "en-US",

@@ -7,7 +7,7 @@
 
 import type { MetadataRoute } from "next";
 
-const baseUrl = "https://tecnoindicator.netlify.app";
+const baseUrl = "https://tecnoindicator.vercel.app";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   // For a single-page application, we include the main URL and the key anchor sections

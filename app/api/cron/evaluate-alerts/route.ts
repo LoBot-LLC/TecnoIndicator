@@ -5,8 +5,7 @@ export const revalidate = 0;
 export const maxDuration = 300;
 
 /**
- * Invoked by the nightly cron scheduler (Netlify scheduled functions /
- * Cloudflare Cron Trigger), daily.
+ * Invoked by the Vercel cron configured in vercel.json (daily).
  * Evaluates ALL active alerts against the current forecast bands.
  */
 export async function POST(): Promise<Response> {
@@ -19,7 +18,7 @@ export async function POST(): Promise<Response> {
   }
 }
 
-/** Cron schedulers issue GET requests; treat them the same as POST. */
+/** Vercel crons issue GET requests; treat them the same as POST. */
 export async function GET(): Promise<Response> {
   return POST();
 }

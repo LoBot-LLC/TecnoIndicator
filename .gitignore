@@ -16,5 +16,6 @@ temp/
 .idea/
 .env*
 .open-next/
+.vercel
 .wrangler/
 .dev.vars*

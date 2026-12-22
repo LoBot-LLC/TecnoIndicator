@@ -8,7 +8,7 @@ import { readFactorWindow } from "./factor-analysis";
 import { getGlobalAnalytics, getRegionalAnalytics } from "../_shared/deterministicAnalytics";
 import type { AnalyticsSnapshot, RegionalAnalyticsSnapshot } from "../_shared/types";
 
-/** Matches the nightly cron schedule (`0 2 * * *`, UTC). */
+/** Matches the schedule in vercel.json (`0 2 * * *`, UTC). */
 const CRON_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const CRON_HOUR_UTC = 2;
 const FACTOR_POLL_INTERVAL_MS = 120_000;
@@ -64,7 +64,7 @@ interface HealthResponse {
   };
 }
 
-/** Next 02:00 UTC boundary, matching the nightly cron schedule. */
+/** Next 02:00 UTC boundary, matching the Vercel cron schedule. */
 function nextCronRun(now: Date = new Date()): string {
   const next = new Date(now);
   next.setUTCHours(CRON_HOUR_UTC, 0, 0, 0);

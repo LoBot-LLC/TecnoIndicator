@@ -17,10 +17,10 @@ jobs:
       - name: Use pnpm
         uses: pnpm/action-setup@v4
 
-      - name: Use Node.js 26 with pnpm
+      - name: Use Node.js latest with pnpm
         uses: actions/setup-node@v7
         with:
-          node-version: '26'
+          node-version: 'latest'
           cache: 'pnpm'
           cache-dependency-path: pnpm-lock.yaml
 

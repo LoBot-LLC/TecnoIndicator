@@ -572,6 +572,8 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 - **Node.js 26** (`@types/node` 22.19.17) — Runtime environment (via Next.js on Vercel / Cloudflare Workers); strict `tsconfig.json` (`strict`, `noUnusedLocals`, bundler module resolution, `@/*` → `src/*`)
 - **Kilo AI Gateway** — OpenAI-compatible inference API at `api.kilo.ai/api/gateway` (price extraction, factor curation, solutions, forecasting)
 - **TinyFish API** — Live web research via `api.search.tinyfish.ai` (search with `include_domains` restriction and `recency_minutes` for both factor curation and the live-prices pipeline) and `api.fetch.tinyfish.ai` (single + batch URL scraping, up to 10 URLs per request via `tinyfishScrapeBatch`); each scrape uses `ttl: 0` for live (non-cached) fetches, returns markdown-format responses for clean downstream parsing, and carries a `purpose` statement to tailor extraction to price-relevance.
+- **GDELT DOC 2.0** (keyless fallback) — `api.gdeltproject.org/api/v2/doc/doc` with `mode=artlist&format=json`; returns recent worldwide news articles with `url`, `title`, `seendate`, `domain`, `sourcecountry`. Used when all TinyFish keys are unavailable; region-tailored via `sourcecountry:` operators per continent.
+- **Google News RSS** (keyless fallback) — `news.google.com/rss/search` returns RSS XML of recent headlines matching a query; parsed for `title`, `link`, `pubDate`, `source`. Region-tailored via `hl`/`gl`/`ceid` edition params per continent. Combined with GDELT in `lib/api/_shared/keylessRouter.ts` (`keylessRouter`) as a unified keyless search fallback.
 - **Live Prices Pipeline** (`lib/api/handlers/prices.ts`) — Per-commodity TinyFish search (`include_domains`, `recency_minutes`) → batch Fetch/Scrape (`ttl: 0`, markdown) → Kilo extraction → deterministic regex fallback, with per-commodity plausibility ranges (oil 40–200 USD/bbl, electricity 30–300 USD/MWh, water 0.5–15 USD/m³), comma-aware number parsing, per-unit qualifier preference, annual-bill rejection, and USD/kWh → USD/MWh normalization. Three-tier degradation: Kilo → deterministic regex → static benchmark defaults.
 - **Single-Source-of-Truth Live Flow** — `src/hook/useLiveMarket.ts` refreshes `liveQuotes` (price + source + asOf) on every fetch/poll, and the Hero "Market Snapshot" / live global feed renders those URL-sourced numbers (matching the Interactive price forecast cards) with no ad-hoc unit conversion.
 - **In-memory cache** (`lib/api/_shared/cache.ts`) — Per-instance cache with TTLs, optionally backed by Upstash Redis REST (`lib/api/_shared/redis.ts`, no SDK dependency) for cross-instance sharing
@@ -686,6 +688,7 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 │           ├── textUtils.ts             # Word/sentence-boundary truncation utilities
 │           ├── translate.ts             # Best-effort Kilo Gateway translation of web-searched content (cached)
 │           ├── tinyfishRouter.ts        # TinyFish search (+ include_domains) + single/batch scrape routing
+│           ├── keylessRouter.ts         # Keyless GDELT DOC 2.0 + Google News RSS fallback search
 │           ├── types.ts                 # Shared TypeScript interfaces
 │           └── validation.ts            # Request validation helpers
 │   └── supabase/                        # Supabase clients

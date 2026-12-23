@@ -1,5 +1,6 @@
 import { kiloRouter } from "../_shared/kiloRouter";
 import { tinyfishRouter } from "../_shared/tinyfishRouter";
+import { keylessRouter } from "../_shared/keylessRouter";
 import {
   REGION_LABELS,
   REGION_NAMES,
@@ -2333,6 +2334,85 @@ export async function runFactorAnalysis(
     }
 
     if (candidates.length === 0) {
+      // Keyless fallback: when TinyFish search returns nothing (or all TinyFish
+      // keys are unavailable), use GDELT and Google News RSS to find candidate
+      // URLs. For regional scopes, tailor queries to the user's chosen continent.
+      const keylessQueries = scope === "global"
+        ? GLOBAL_QUERIES.map((q) => `${q} ${RECENT_MONTH()}`)
+        : REGION_QUERIES[scope as Region].map((q) => `${q} ${RECENT_MONTH()}`);
+
+      const regionParam = scope === "global" ? undefined : scope;
+
+      const keylessResults = await Promise.all(
+        keylessQueries.flatMap((q) => [
+          keylessRouter.gdeltSearch(q, { region: regionParam, limit: 10, recencyMinutes: 10080 }),
+          keylessRouter.googleNewsRssSearch(q, { region: regionParam, limit: 10 }),
+        ]),
+      );
+
+      const keylessAllResults = keylessResults.flatMap((r) => r.results);
+      const seenUrls = new Set<string>();
+      const keylessCandidates = keylessAllResults
+        .filter((r: { url: string; publishedAt?: string }) => {
+          if (!r.url || seenUrls.has(r.url)) return false;
+          seenUrls.add(r.url);
+          return isRecentPublishedAt(r.publishedAt);
+        })
+        .slice(0, 8)
+        .map((r: { url: string; title: string; snippet: string }) => ({
+          url: r.url,
+          title: r.title,
+          snippet: r.snippet,
+          text: undefined as string | undefined,
+        }));
+
+      console.warn(`Factor analysis: ${keylessCandidates.length} keyless candidates (GDELT + Google News RSS) for scope "${scope}"`);
+
+      if (keylessCandidates.length > 0) {
+        // Try to scrape keyless URLs. TinyFish scrape is preferred (clean markdown
+        // extraction); fall back to direct fetch when TinyFish keys are unavailable.
+        const keylessExcerpts = await Promise.all(
+          keylessCandidates.map(async (c: { url: string; title: string; snippet: string; text: string | undefined }) => {
+            try {
+              const scraped = await tinyfishRouter.tinyfishScrape(c.url, signal, {
+                purpose: scrapePurpose("article"),
+              });
+              if (scraped) {
+                return { ...c, text: scraped.text, title: scraped.title || c.title };
+              }
+            } catch {
+              // TinyFish unavailable — try direct fetch
+            }
+            try {
+              const resp = await fetch(c.url, { signal: signal ?? AbortSignal.timeout(15_000), headers: { Accept: "text/html,application/xhtml+xml" } });
+              if (resp.ok) {
+                const html = await resp.text();
+                const text = stripHtmlToText(html);
+                const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+                return {
+                  ...c,
+                  text: text.slice(0, 10000),
+                  title: titleMatch?.[1]?.trim() || c.title || c.url,
+                };
+              }
+            } catch {
+              // Direct fetch failed — skip this candidate
+            }
+            return c;
+          }),
+        );
+
+        const deterministic = buildFactorsFromCandidates(keylessExcerpts, scope, currentPrices, now);
+        if (deterministic.length > 0) {
+          console.warn(`Factor analysis: built ${deterministic.length} deterministic URL-backed factors from keyless sources for scope "${scope}"`);
+          return {
+            factors: await validateAndRepairWindow(mergeRollingWindow(existing, deterministic), currentPrices, signal),
+            aiCurated: false,
+            updatedAt: now,
+          };
+        }
+      }
+
       console.warn(`Factor analysis: no TinyFish candidates for scope "${scope}"; trying known reputable URLs as fallback`);
       const knownExcerpts = await Promise.all(
         KNOWN_REPUTABLE_URLS.map(async (url) => {
@@ -2627,4 +2707,24 @@ Every explanation you output must follow the GOOD format: literal "With <commodi
     const repaired = await validateAndRepairWindow(existing, currentPrices, signal);
     return { factors: repaired, aiCurated: carriedAiCurated, updatedAt: now };
   }
+}
+
+/**
+ * Strips HTML tags to plain text for direct-fetch fallback when TinyFish
+ * scraping is unavailable. Removes scripts, styles, and collapses whitespace.
+ */
+function stripHtmlToText(html: string): string {
+  let text = html
+    .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text;
 }

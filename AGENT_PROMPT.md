@@ -9,6 +9,6 @@ Before you conduct your operations, you need to **websearch + webfetch** so you 
 
 Implement an _accurate_ plan for your subagents because this plan will become the **foundation** of all the tasks needed for the subagents to complete.
 
-Use the relevant **skills** in your environment to help you and your subagents complete the task _effectively_ and _effortlessly_.
+You are **obligated** to use at least one of the relevant **skills** in your environment to help you and your subagents complete the task _effectively_ and _effortlessly_.
 
 Delegating every single task to subagents is **REQUIRED** until 4 agents (total) are launched. (**DO NOT** launch more than 2 subagents at the same time or 4 agents total, if more than 2 agents are launched at the same time or 4 agents are launched total, force shut excessive active subagents down until that requirement is satisfied.)

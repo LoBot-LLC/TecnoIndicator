@@ -6,8 +6,6 @@ import { UnitProvider } from "../src/context/UnitContext";
 import { FontProvider } from "../src/context/FontContext";
 import { LanguageProvider } from "../src/i18n/LanguageContext";
 import "./globals.css";
-import VercelAnalytics from "../src/components/VercelAnalytics";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 
 export const metadata: Metadata = {
   title: "TecnoIndicator — Oil, Electricity & Water Price Forecasts",
@@ -93,8 +91,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </FontProvider>
           </CurrencyProvider>
         </ThemeProvider>
-        <VercelAnalytics />
-        <SpeedInsights />
       </body>
     </html>
   );

@@ -14,8 +14,8 @@ tmp/
 temp/
 .vscode/
 .idea/
-.vercel
 .env*
 .open-next/
+.vercel
 .wrangler/
 .dev.vars*

@@ -1,4 +1,3 @@
-import { track } from '@vercel/analytics/server';
 import { reportValue } from 'flags';
 import { userActivityTracker } from '../../../lib/api/_shared/userActivity';
 
@@ -47,9 +46,6 @@ export async function GET(request: Request): Promise<Response> {
 
     // Report analytics
     reportValue('tecnoindicator-active-users', hasActiveUsers ? 1 : 0);
-
-    // Track a custom event for Web Analytics
-    await track('active_user', { endpoint: '/api/telemetry', hasActiveUsers }, { request });
 
     return Response.json({
       ok: true,

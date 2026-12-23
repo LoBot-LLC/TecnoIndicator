@@ -1,9 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "buildCommand": "npm run build",
-  "devCommand": "npm run dev",
-  "installCommand": "npm install",
+  "buildCommand": "pnpm run build",
+  "devCommand": "pnpm run dev",
+  "installCommand": "pnpm install",
+  "regions": ["iad1"],
+  "fluid": true,
   "functions": {
     "app/api/prices/route.ts": { "maxDuration": 120 },
     "app/api/analytics/route.ts": { "maxDuration": 60 },
@@ -21,12 +23,5 @@
   "crons": [
     { "path": "/api/cron/curate-factors", "schedule": "0 2 * * *" },
     { "path": "/api/cron/evaluate-alerts", "schedule": "0 3 * * *" }
-  ],
-  "git": {
-    "deploymentEnabled": true,
-    "previewBranch": "*"
-  },
-  "github": {
-    "enabled": true
-  }
+  ]
 }

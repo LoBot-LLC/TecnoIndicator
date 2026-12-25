@@ -340,9 +340,13 @@ export default function Hero({
               })}
             </div>
 
-            {/* floating badge */}
-            <div className="absolute -bottom-3 left-6 rounded-full border border-line bg-panel px-3 py-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-500 shadow-lg">
-              {t("hero.floatBadge")}
+            {/* Card footer note — kept in normal flow below the rows so it
+                can never overlap the Water row (absolute positioning is
+                removed from flow; see .github/skills/SKILL.md §7). */}
+            <div className="mt-4 flex">
+              <span className="inline-flex max-w-full items-center rounded-full border border-line bg-panel px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm dark:text-slate-500">
+                {t("hero.floatBadge")}
+              </span>
             </div>
             </div>
           </div>

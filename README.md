@@ -88,6 +88,10 @@ documented as a reusable skill in [`.github/skills/SKILL.md`](.github/skills/SKI
 - **Guard** — `node scripts/readability.test.mjs` asserts the `--page` /
   `--page-rgb` sync, surface alpha floors, gradient rules, and that no
   retired font family (Inter / Space Grotesk) or font CDN remains in code.
+- **Hero snapshot card** — the "Model runs 100% in-browser…" note sits in
+  normal flow below the commodity rows (never absolutely positioned), so it
+  can never paint over the Water row; documented in
+  [`.github/skills/SKILL.md`](.github/skills/SKILL.md) §7.
 
 ## Getting started
 

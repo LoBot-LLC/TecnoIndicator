@@ -99,3 +99,18 @@ A1 (fonts/tokens) ──► A2 (components) ──┐
 ```
 
 A2 and A3 may overlap only after A1 lands; A4 starts only after A2+A3.
+
+## Hotfix amendment — hero badge overlap (2026-12-25, follow-up)
+
+Bug: the snapshot card's "Model runs 100% in-browser · Americas →
+Oceania" pill (`absolute -bottom-3`) overlapped the Water commodity row.
+
+| Order | Agent | Scope | Acceptance |
+| --- | --- | --- | --- |
+| 0 | Research | Websearch + webfetch Tailwind position semantics; read `.github/skills/SKILL.md` | Root cause confirmed: absolute = out of flow, siblings paint underneath |
+| 1 | A1 Layout fix | `src/components/Hero.tsx` only — pill moved in-flow below rows (`mt-4`) | No `-bottom-*` badge remains (`grep` audit); no logic/i18n changes |
+| 2 | A2 Verify | Typecheck, unit tests, readability guard, production build, served-HTML smoke test | All green; home + `/api/health` 200 |
+| 3 | A3 Docs | This plan, `SKILL.md` §7 verified-fix log, `README.md` design note | Fix documented; stack/structure re-verified (unchanged) |
+
+Same hard rules apply: ≤2 agents concurrent (this hotfix ran sequentially),
+skill-first, functionality preserved, no local commit as the finish line.

@@ -132,3 +132,13 @@ as part of a UI task.
 - **Water accent unified to homepage `--color-signal` `#22d3ee`**
   (was sky `#38bdf8` in `--color-water` and 8 hardcoded copies incl.
   `COMMODITIES` in `src/lib/model.ts` and Chart.js datasets).
+- **Absolutely-positioned badges overlap their siblings (verified fix).**
+  The hero snapshot card's "Model runs 100% in-browser…" pill used
+  `absolute -bottom-3 left-6` inside the card's relative `.tilt-inner`.
+  Absolutely-positioned elements leave normal flow — neighbours act as
+  if they don't exist — so the pill painted straight over the Water row
+  (its `USD/m³` unit was partially covered). Verified fix: keep such
+  notes **static in flow** below the rows (`mt-4 flex` wrapper + inline
+  pill span); the card grows to fit and nothing can be covered. Audit:
+  `grep -rn "absolute -bottom" src app` must stay empty; confirm the
+  served HTML (`curl localhost:3100/`) has no `-bottom-3` badge class.

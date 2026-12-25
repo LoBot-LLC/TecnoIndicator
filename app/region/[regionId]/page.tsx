@@ -409,7 +409,7 @@ export default function RegionDetailPage() {
           data-testid="region-error"
           className="mx-auto max-w-2xl rounded-2xl border border-line bg-panel/60 p-8 text-center"
         >
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-teal-400 dark:text-teal-300/80">
+          <p className="eyebrow">
             {t("regionalDetail.forecastChart")}
           </p>
           <h1 className="mt-3 font-display text-2xl font-bold text-slate-900 dark:text-white">
@@ -434,13 +434,13 @@ export default function RegionDetailPage() {
       <div className="mx-auto max-w-7xl">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-teal-400 dark:text-teal-300/80">
+            <p className="eyebrow">
               <span aria-hidden="true">{region?.flag} </span>
               {t("regionalDetail.forecastChart")}
             </p>
             <h1
               data-testid="region-title"
-              className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl"
+              className="reading-text display-md mt-3 text-slate-900 dark:text-white"
             >
               {regionName}
             </h1>

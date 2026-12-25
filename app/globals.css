@@ -2,71 +2,532 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ------------------------------------------------------------------ *
+ *  Design tokens — Signal Horizon (mirrors LoBot-LLC/homepage)
+ *
+ *  Same teal/emerald hue family as the previous brand, re-tuned for a
+ *  cinematic deep-space surface. Legacy utility names (`bg-base`,
+ *  `bg-panel`, `border-line`, `text-slate-*`, `text-oil/elec/water`)
+ *  are kept as aliases re-pointed at the new palette so every existing
+ *  component re-skins centrally. See `.github/skills/SKILL.md`.
+ * ------------------------------------------------------------------ */
 @theme {
-  /* Light mode defaults (no class) */
-  --color-base: #f8fafc;
+  /* Page + surfaces (light defaults; `.dark` below re-points them) */
+  --color-base: #f4faf9;
   --color-panel: #ffffff;
-  --color-panel-2: #f1f5f9;
-  --color-line: #e2e8f0;
-  --color-line-strong: #cbd5e1;
+  --color-panel-2: #e8f4f2;
+  --color-line: rgb(9 62 66 / 0.12);
+  --color-line-strong: rgb(9 62 66 / 0.24);
+
+  /* Brand — homepage scale */
+  --color-brand-50: #f0fdfa;
+  --color-brand-100: #ccfbf1;
+  --color-brand-200: #99f6e4;
+  --color-brand-300: #5eead4;
+  --color-brand-400: #2dd4bf;
+  --color-brand-500: #14b8a6;
+  --color-brand-600: #0d9488;
+  --color-brand-700: #0f766e;
+  --color-brand-800: #115e59;
+  --color-brand-900: #134e4a;
+  --color-teal-glow: #2dd4bf;
+  --color-ember: #fb7185;
+  --color-signal: #22d3ee;
+
+  /* Deep-space ink ramp */
+  --color-ink-950: #04060b;
+  --color-ink-900: #070c14;
+  --color-ink-800: #0a121c;
+  --color-ink-700: #0f1b26;
+  --color-ink-600: #16242f;
+
+  /* Mist ramp (light surfaces / dark-mode text) */
+  --color-mist-50: #f6fbfa;
+  --color-mist-100: #eaf5f3;
+  --color-mist-200: #d6e9e6;
+
+  /* Commodity accents — oil amber, electricity brand teal, water signal cyan */
   --color-oil: #f5b840;
   --color-elec: #2dd4bf;
-  --color-water: #38bdf8;
-  --color-slate-50: #f8fafc;
-  --color-slate-200: #e2e8f0;
-  --color-slate-300: #cbd5e1;
-  --color-slate-400: #94a3b8;
-  --color-slate-500: #64748b;
-  --color-slate-600: #475569;
-  --color-slate-700: #334155;
-  --color-slate-800: #1e293b;
-  --color-slate-900: #0f172a;
-  --color-corr-text: #0b1220;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Space Grotesk", "Inter", ui-sans-serif, sans-serif;
+  --color-water: #22d3ee;
+
+  /* Slate aliases → mist/ink semantics (see skill §2). Light: higher =
+     darker. Dark overrides invert: higher = lighter, matching the
+     `dark:text-slate-500` (muted) / `dark:text-slate-900` (brightest)
+     usage pattern across components. */
+  --color-slate-50: #f6fbfa;
+  --color-slate-200: #d6e9e6;
+  --color-slate-300: #a8c8c4;
+  --color-slate-400: #587379;
+  --color-slate-500: #3d5b62;
+  --color-slate-600: #2e4a50;
+  --color-slate-700: #1d3a40;
+  --color-slate-800: #122b30;
+  --color-slate-900: #071417;
+  --color-corr-text: #071417;
+
+  /* Self-hosted type system (see app/fonts.css) */
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Helvetica Now Display", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
+  --font-serif: "Instrument Serif", "Iowan Old Style", "Times New Roman", serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Dark mode theme overrides - applied when .dark class is on html */
+:root {
+  color-scheme: light;
+  --page: #f4faf9;
+  --page-2: #e8f4f2;
+  /* Channel form of --page, for scrims: `rgb(var(--page-rgb) / 0.84)`.
+     Asserted in sync with --page by scripts/readability.test.mjs. */
+  --page-rgb: 244 250 249;
+  --ink: #071417;
+  --ink-soft: #3d5b62;
+  /* 4.80:1 on --page and 4.50:1 on --page-2 (WCAG 2.2 SC 1.4.3). */
+  --ink-mute: #587379;
+  --edge: rgb(9 62 66 / 0.12);
+  --edge-strong: rgb(9 62 66 / 0.24);
+  --surface: rgb(255 255 255 / 0.86);
+  --surface-2: rgb(255 255 255 / 0.72);
+  --surface-solid: #ffffff;
+  --glow: rgb(20 184 166 / 0.22);
+  --select: rgb(45 212 191 / 0.35);
+}
+
 .dark {
-  --color-base: #060a13;
-  --color-panel: #0a1122;
-  --color-panel-2: #0d1628;
-  --color-line: #1b2740;
-  --color-line-strong: #2a3b5f;
-  --color-slate-50: #0f172a;
-  --color-slate-200: #1e293b;
-  --color-slate-300: #334155;
-  --color-slate-400: #475569;
-  --color-slate-500: #64748b;
-  --color-slate-600: #94a3b8;
-  --color-slate-700: #cbd5e1;
-  --color-slate-800: #e2e8f0;
-  --color-slate-900: #f8fafc;
-  --color-corr-text: #f8fafc;
+  color-scheme: dark;
+  --page: #04060b;
+  --page-2: #070d14;
+  --page-rgb: 4 6 11;
+  --ink: #eaf7f5;
+  --ink-soft: #a9c5c8;
+  /* 6.76:1 on --page — headroom for the veil plus the brightest frame
+     behind a micro-label. */
+  --ink-mute: #7d9aa0;
+  --edge: rgb(148 233 220 / 0.14);
+  --edge-strong: rgb(148 233 220 / 0.28);
+  --surface: rgb(7 16 22 / 0.8);
+  --surface-2: rgb(10 22 30 / 0.62);
+  --surface-solid: #071016;
+  --glow: rgb(45 212 191 / 0.28);
+  --select: rgb(45 212 191 / 0.28);
+
+  /* Legacy aliases re-pointed at the deep-space ramp */
+  --color-base: #04060b;
+  --color-panel: #071016;
+  --color-panel-2: #0a121c;
+  --color-line: rgb(148 233 220 / 0.14);
+  --color-line-strong: rgb(148 233 220 / 0.28);
+  --color-slate-50: #070c14;
+  --color-slate-200: #0f1b26;
+  --color-slate-300: #16242f;
+  --color-slate-400: #6b8a90;
+  --color-slate-500: #7d9aa0;
+  --color-slate-600: #a9c5c8;
+  --color-slate-700: #cfe3e0;
+  --color-slate-800: #eaf5f3;
+  --color-slate-900: #f6fbfa;
+  --color-corr-text: #eaf7f5;
+}
+
+* {
+  border-color: var(--edge);
 }
 
 html {
   scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background-color: var(--color-base);
-  color: var(--color-slate-900);
-  font-family: var(--font-sans, "Inter", ui-sans-serif, system-ui, sans-serif);
+  background-color: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  /* Geist has a tall x-height; a hair of tracking keeps 16px UI text calm. */
+  letter-spacing: -0.005em;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  overflow-x: hidden;
+  font-variant-numeric: tabular-nums lining-nums;
+  overflow-x: clip;
+}
+
+/* Avoid a lone word on the last line of body copy. */
+p {
+  text-wrap: pretty;
 }
 
 ::selection {
-  color: #f0fdfa;
-  background: rgba(45, 212, 191, 0.28);
+  background: var(--select);
+  color: var(--ink);
 }
 
-/* ---------- backdrop helpers ---------- */
+/* ------------------------------------------------------------------ *
+ *  Atmosphere — fixed grade layers UNDER the content (homepage stack)
+ *  atmosphere(0) → reading-layer(2) → vignette/grain(1,2) → main(10)
+ * ------------------------------------------------------------------ */
+.atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgb(45 212 191 / 0.16), transparent 60%),
+    radial-gradient(70% 60% at 90% 20%, rgb(34 211 238 / 0.09), transparent 65%),
+    radial-gradient(80% 70% at 5% 70%, rgb(16 185 129 / 0.08), transparent 70%),
+    linear-gradient(180deg, var(--page) 0%, var(--page-2) 55%, var(--page) 100%);
+}
+
+.grain {
+  position: fixed;
+  inset: -50%;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
+  animation: grain-shift 7s steps(6) infinite;
+}
+.dark .grain {
+  opacity: 0.055;
+}
+@keyframes grain-shift {
+  0% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-2%, 1%, 0); }
+  40% { transform: translate3d(1%, -2%, 0); }
+  60% { transform: translate3d(-1%, 2%, 0); }
+  80% { transform: translate3d(2%, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+.vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 45%, transparent 45%, rgb(2 6 10 / 0.55) 100%);
+}
+html:not(.dark) .vignette {
+  background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgb(9 62 66 / 0.12) 100%);
+}
+
+/* ------------------------------------------------------------------ *
+ *  The reading layer — a known surface between atmosphere and words.
+ *  Children of a fixed stage so they never travel with the scroll.
+ * ------------------------------------------------------------------ */
+.reading-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.reading-layer__base,
+.reading-layer__column,
+.reading-layer__edge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* 1 — the wash: strong under the navbar, gone at mid-height, strong
+   again under the footer. */
+.reading-layer__base {
+  background: linear-gradient(
+    180deg,
+    rgb(var(--page-rgb) / 0.88) 0%,
+    rgb(var(--page-rgb) / 0.46) 16%,
+    rgb(var(--page-rgb) / 0.3) 46%,
+    rgb(var(--page-rgb) / 0.4) 74%,
+    rgb(var(--page-rgb) / 0.94) 100%
+  );
+}
+
+/* 2 — the reading column (page-solid under the left copy on desktop). */
+.reading-layer__column {
+  background: linear-gradient(
+    100deg,
+    rgb(var(--page-rgb) / 0.84) 0%,
+    rgb(var(--page-rgb) / 0.68) 32%,
+    rgb(var(--page-rgb) / 0.24) 58%,
+    transparent 78%
+  );
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+}
+
+/* 3 — the seam frame: soft edges so no stage boundary shows behind type. */
+.reading-layer__edge {
+  background:
+    linear-gradient(90deg, rgb(var(--page-rgb) / 0.72) 0%, transparent 6%),
+    linear-gradient(270deg, rgb(var(--page-rgb) / 0.72) 0%, transparent 6%);
+}
+
+@media (max-width: 1023px) {
+  .reading-layer__column {
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      rgb(var(--page-rgb) / 0.34) 22%,
+      rgb(var(--page-rgb) / 0.26) 78%,
+      transparent 100%
+    );
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .reading-layer__edge {
+    background: none;
+  }
+}
+
+/* Page-coloured halo for text sitting straight on the atmosphere. */
+.reading-text {
+  text-shadow:
+    0 1px 1px rgb(var(--page-rgb) / 0.92),
+    0 0 22px rgb(var(--page-rgb) / 0.72);
+}
+.reading-text .text-gradient,
+.reading-text.text-gradient {
+  text-shadow: none;
+}
+
+/* Feathered sheet for long-form columns. */
+.reading-sheet {
+  position: relative;
+  isolation: isolate;
+}
+.reading-sheet::before {
+  content: "";
+  position: absolute;
+  inset: -2.5rem -1.75rem;
+  z-index: -1;
+  border-radius: 2.75rem;
+  background: rgb(var(--page-rgb) / 0.84);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  backdrop-filter: blur(16px) saturate(120%);
+  -webkit-mask-image: radial-gradient(125% 105% at 50% 50%, #000 54%, transparent 100%);
+  mask-image: radial-gradient(125% 105% at 50% 50%, #000 54%, transparent 100%);
+  pointer-events: none;
+}
+@media (max-width: 639px) {
+  .reading-sheet::before {
+    inset: -1.5rem -0.75rem;
+    border-radius: 1.75rem;
+    background: rgb(var(--page-rgb) / 0.92);
+  }
+}
+
+/* Visitors who ask the OS for more contrast get the atmosphere almost
+   fully retired behind the copy — only the alpha changes. */
+@media (prefers-contrast: more) {
+  .reading-layer__base {
+    background: rgb(var(--page-rgb) / 0.94);
+  }
+  .reading-layer__column {
+    background: rgb(var(--page-rgb) / 0.96);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .reading-layer__edge {
+    background: none;
+  }
+  .reading-text {
+    text-shadow: none;
+  }
+  .glass,
+  .reading-sheet::before {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ *  Type — Bricolage display, Geist text, Geist Mono labels,
+ *  Instrument Serif accent. (Skill §4–5: gradient longhands only,
+ *  no filter on gradient type, light stops re-stopped ≥5:1.)
+ * ------------------------------------------------------------------ */
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.032em;
+  line-height: 0.95;
+  font-optical-sizing: auto;
+  text-wrap: balance;
+  hyphens: none;
+  hanging-punctuation: first last;
+}
+
+.display-xl {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 0.86;
+  font-size: clamp(2.6rem, 8.4vw, 7.75rem);
+  font-optical-sizing: auto;
+  text-wrap: balance;
+  hyphens: none;
+  overflow-wrap: break-word;
+  hanging-punctuation: first last;
+}
+
+.display-lg {
+  font-family: var(--font-display);
+  font-weight: 680;
+  letter-spacing: -0.038em;
+  line-height: 0.9;
+  font-size: clamp(2rem, 5.2vw, 4.35rem);
+  font-optical-sizing: auto;
+  text-wrap: balance;
+  hyphens: none;
+  overflow-wrap: break-word;
+  hanging-punctuation: first last;
+  text-align: left;
+  padding-inline-start: 0;
+}
+
+.display-md {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.026em;
+  line-height: 1;
+  font-size: clamp(1.55rem, 2.9vw, 2.5rem);
+  font-optical-sizing: auto;
+  text-wrap: balance;
+  hyphens: none;
+  hanging-punctuation: first last;
+}
+
+/* One italic serif word inside an otherwise grotesque headline. */
+.serif-accent {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.075em;
+  letter-spacing: -0.02em;
+  line-height: 0.86;
+  padding-right: 0.045em;
+}
+
+.text-gradient {
+  background-image: linear-gradient(100deg, #5eead4 0%, #2dd4bf 32%, #22d3ee 66%, #34d399 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: #99f6e4;
+}
+html:not(.dark) .text-gradient {
+  background-image: linear-gradient(100deg, #0f766e 0%, #0e7490 42%, #047857 76%, #115e59 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: #0f766e;
+}
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .text-gradient {
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+  html:not(.dark) .text-gradient {
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+.text-muted {
+  color: var(--ink-soft);
+}
+.text-faint {
+  color: var(--ink-mute);
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--color-brand-400) 82%, var(--ink));
+}
+html:not(.dark) .eyebrow {
+  color: color-mix(in oklab, var(--color-brand-700) 88%, #04181a);
+}
+.eyebrow::before {
+  content: "";
+  width: 1.75rem;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.hairline {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(90deg, transparent, var(--edge-strong), transparent);
+}
+
+/* ------------------------------------------------------------------ *
+ *  Surfaces — glass with enforced alpha floors (skill §2)
+ * ------------------------------------------------------------------ */
+.glass {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    0 1px 0 0 rgb(255 255 255 / 0.06) inset,
+    0 24px 60px -32px rgb(0 0 0 / 0.65);
+}
+html:not(.dark) .glass {
+  box-shadow:
+    0 1px 0 0 rgb(255 255 255 / 0.8) inset,
+    0 20px 48px -34px rgb(9 62 66 / 0.45);
+}
+
+.glass-soft {
+  background: var(--surface-2);
+  border: 1px solid var(--edge);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.edge-glow {
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--color-brand-400) 35%, transparent),
+    0 0 48px -12px var(--glow);
+}
+
+/* 3D tilt card — rotation driven by --rx/--ry set on pointer move. */
+.tilt {
+  transform-style: preserve-3d;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(0);
+  transition: transform 0.35s var(--ease-out-expo), box-shadow 0.35s var(--ease-out-expo);
+  will-change: transform;
+}
+.tilt-inner {
+  transform: translateZ(28px);
+}
+.sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  background: radial-gradient(
+    380px circle at var(--mx, 50%) var(--my, 50%),
+    rgb(94 234 212 / 0.16),
+    transparent 65%
+  );
+}
+.tilt:hover .sheen {
+  opacity: 1;
+}
+
+/* ---------- backdrop helpers (retained, re-tinted to signal hues) ---------- */
 .bg-grid {
-  background-image: linear-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+  background-image: linear-gradient(rgb(148 233 220 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(148 233 220 / 0.05) 1px, transparent 1px);
   background-size: 44px 44px;
 }
 
@@ -76,21 +537,21 @@ body {
 }
 
 .glow-teal {
-  background: radial-gradient(closest-side, rgba(45, 212, 191, 0.16), transparent);
+  background: radial-gradient(closest-side, rgb(45 212 191 / 0.16), transparent);
 }
 .glow-amber {
-  background: radial-gradient(closest-side, rgba(245, 184, 64, 0.13), transparent);
+  background: radial-gradient(closest-side, rgb(245 184 64 / 0.13), transparent);
 }
 .glow-water {
-  background: radial-gradient(closest-side, rgba(56, 189, 248, 0.14), transparent);
+  background: radial-gradient(closest-side, rgb(34 211 238 / 0.14), transparent);
 }
 
-/* ---------- scroll reveal ---------- */
+/* ---------- scroll reveal (expo easing) ---------- */
 .reveal {
   opacity: 0;
 }
 .reveal.in-view {
-  animation: reveal-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: reveal-up 0.9s var(--ease-out-expo) both;
 }
 @keyframes reveal-up {
   0% {
@@ -178,7 +639,7 @@ body {
 @keyframes flash-up {
   0% {
     color: #fb7185;
-    text-shadow: 0 0 18px rgba(251, 113, 133, 0.5);
+    text-shadow: 0 0 18px rgb(251 113 133 / 0.5);
   }
   100% {
     color: inherit;
@@ -192,7 +653,7 @@ body {
 @keyframes flash-down {
   0% {
     color: #34d399;
-    text-shadow: 0 0 18px rgba(52, 211, 153, 0.5);
+    text-shadow: 0 0 18px rgb(52 211 153 / 0.5);
   }
   100% {
     color: inherit;
@@ -214,10 +675,10 @@ body {
 }
 @keyframes export-pulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.45);
+    box-shadow: 0 0 0 0 rgb(45 212 191 / 0.45);
   }
   100% {
-    box-shadow: 0 0 0 18px rgba(45, 212, 191, 0);
+    box-shadow: 0 0 0 18px rgb(45 212 191 / 0);
   }
 }
 
@@ -263,12 +724,12 @@ input[type="range"].slider::-webkit-slider-thumb {
   border-radius: 50%;
   background: var(--color-panel);
   border: 3px solid var(--color-elec);
-  box-shadow: 0 0 0 5px rgba(45, 212, 191, 0.14), 0 4px 14px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0 0 5px rgb(45 212 191 / 0.14), 0 4px 14px rgb(0 0 0 / 0.55);
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 input[type="range"].slider::-webkit-slider-thumb:hover {
   transform: scale(1.15);
-  box-shadow: 0 0 0 8px rgba(45, 212, 191, 0.18), 0 4px 14px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0 0 8px rgb(45 212 191 / 0.18), 0 4px 14px rgb(0 0 0 / 0.55);
 }
 input[type="range"].slider::-moz-range-track {
   height: 6px;
@@ -286,10 +747,10 @@ input[type="range"].slider::-moz-range-thumb {
   border-radius: 50%;
   background: var(--color-panel);
   border: 3px solid var(--color-elec);
-  box-shadow: 0 0 0 5px rgba(45, 212, 191, 0.14);
+  box-shadow: 0 0 0 5px rgb(45 212 191 / 0.14);
 }
 input[type="range"].slider:focus-visible {
-  outline: 2px solid rgba(45, 212, 191, 0.6);
+  outline: 2px solid rgb(45 212 191 / 0.6);
   outline-offset: 4px;
   border-radius: 999px;
 }
@@ -300,25 +761,18 @@ input[type="range"].slider:focus-visible {
   height: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--color-base);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--color-line);
-  border: 2px solid var(--color-base);
-  border-radius: 8px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-line-strong);
+  background: color-mix(in oklab, var(--ink-mute) 45%, transparent);
+  border-radius: 999px;
 }
 
 /* ---------- focus ---------- */
-a:focus-visible,
-button:focus-visible,
-[tabindex]:focus-visible,
-summary:focus-visible {
-  outline: 2px solid rgba(45, 212, 191, 0.65);
-  outline-offset: 2px;
-  border-radius: 8px;
+:focus-visible {
+  outline: 2px solid var(--color-brand-400);
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
 /* Native form controls in dark mode - ensure readable dropdown options */
@@ -329,8 +783,8 @@ summary:focus-visible {
 }
 .dark select option,
 .dark select optgroup {
-  background-color: var(--color-panel);
-  color: var(--color-slate-800);
+  background-color: var(--surface-solid);
+  color: var(--ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -352,7 +806,12 @@ summary:focus-visible {
   .spin-once,
   .export-pulse,
   .flash-up,
-  .flash-down {
+  .flash-down,
+  .grain {
     animation: none !important;
+  }
+  .tilt {
+    transition: none;
+    transform: none;
   }
 }

@@ -89,7 +89,7 @@ const COMM_META: Record<
 > = {
   oil: { label: "regionalEvaluation.commodity.oil", icon: Fuel, color: "#f5b840", decimals: 1, baseUnit: "bbl" },
   electricity: { label: "regionalEvaluation.commodity.electricity", icon: Zap, color: "#2dd4bf", decimals: 0, baseUnit: "MWh" },
-  water: { label: "regionalEvaluation.commodity.water", icon: Droplets, color: "#38bdf8", decimals: 2, baseUnit: "m³" },
+  water: { label: "regionalEvaluation.commodity.water", icon: Droplets, color: "#22d3ee", decimals: 2, baseUnit: "m³" },
 };
 
 const OUTLOOK_KEYS: Record<RegionEvaluation["outlook"], TranslationKey> = {
@@ -611,7 +611,7 @@ export default function RegionalEvaluation({
               usePointStyle: true,
               pointStyle: "rectRounded",
               padding: 14,
-              font: { family: "Inter", size: 11 },
+              font: { family: "Geist Variable", size: 11 },
             },
           },
           tooltip: {
@@ -635,7 +635,7 @@ export default function RegionalEvaluation({
             border: { color: colors.xBorder },
             ticks: {
               color: colors.xTicks,
-              font: { family: "Inter", size: 11 },
+              font: { family: "Geist Variable", size: 11 },
             },
           },
           y: {
@@ -643,7 +643,7 @@ export default function RegionalEvaluation({
             border: { display: false },
             ticks: {
               color: colors.yTicks,
-              font: { family: "Inter", size: 10 },
+              font: { family: "Geist Variable", size: 10 },
             },
           },
         },
@@ -790,10 +790,10 @@ export default function RegionalEvaluation({
         <Reveal>
           <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-teal-400 dark:text-teal-300/80">
+              <p className="eyebrow">
                 {t("regionalEvaluation.intro.eyebrow")}
               </p>
-              <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
+              <h2 className="reading-text display-md mt-3 text-slate-900 dark:text-white">
                 {t("regionalEvaluation.intro.title")}
               </h2>
               <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
@@ -929,7 +929,7 @@ export default function RegionalEvaluation({
         {/* comparison chart + detail */}
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.2fr_0.8fr]">
           <Reveal delay={140}>
-            <div className="rounded-2xl border border-line bg-panel/60 p-5 sm:p-6">
+            <div className="glass rounded-[1.75rem] p-5 sm:p-6">
               <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
@@ -964,7 +964,7 @@ export default function RegionalEvaluation({
           </Reveal>
 
           <Reveal delay={180}>
-            <div className="flex h-full flex-col rounded-2xl border border-line bg-panel/60 p-5 sm:p-6">
+            <div className="flex h-full flex-col glass rounded-[1.75rem] p-5 sm:p-6">
               <div className="flex items-center gap-3">
                 <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-line bg-base/50 text-2xl">
                   {selected.region.flag}
@@ -1099,7 +1099,7 @@ export default function RegionalEvaluation({
 
         {/* comparison table */}
         <Reveal delay={200}>
-          <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-panel/60">
+          <div className="glass-soft mt-6 overflow-hidden rounded-2xl">
             <div className="border-b border-line px-5 py-4 sm:px-6">
               <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">
                 {t("regionalEvaluation.scoreboard.title")}

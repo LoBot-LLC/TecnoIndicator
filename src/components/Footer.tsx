@@ -25,7 +25,7 @@ interface FooterProps {
 export default function Footer({ lastUpdated }: FooterProps) {
   const { t } = useLanguage();
   return (
-    <footer className="border-t border-line bg-panel/40">
+    <footer className="border-t border-line bg-[var(--surface-2)] backdrop-blur-md">
       <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8">
         <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>
@@ -38,14 +38,14 @@ export default function Footer({ lastUpdated }: FooterProps) {
               target="_blank"
               rel="noreferrer"
               aria-label={t("footer.githubAria")}
-              className="mt-5 inline-flex items-center gap-2.5 rounded-xl border border-line bg-panel/5 px-4 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-100 transition-all duration-200 hover:border-teal-400/40 hover:text-teal-600 dark:hover:text-teal-200"
+              className="glass-soft mt-5 inline-flex items-center gap-2.5 rounded-full px-4 py-2.5 text-sm font-semibold text-slate-800 transition-all duration-300 ease-out-expo hover:-translate-y-0.5 hover:text-teal-700 dark:text-slate-100 dark:hover:text-teal-200"
             >
               <GithubIcon className="h-4 w-4" />
             </a>
             <a
               href={LINKEDIN_URL}
               aria-label={t("footer.linkedinAria")}
-              className="mt-5 inline-flex items-center gap-2.5 rounded-xl border border-line bg-panel/5 px-4 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-100 transition-all duration-200 hover:border-teal-400/40 hover:text-teal-600 dark:hover:text-teal-200"
+              className="glass-soft mt-5 inline-flex items-center gap-2.5 rounded-full px-4 py-2.5 text-sm font-semibold text-slate-800 transition-all duration-300 ease-out-expo hover:-translate-y-0.5 hover:text-teal-700 dark:text-slate-100 dark:hover:text-teal-200"
             >
               <LinkedinIcon className="h-4 w-4" />
             </a>
@@ -53,21 +53,21 @@ export default function Footer({ lastUpdated }: FooterProps) {
               href={COMPANY_URL}
               rel="noreferrer"
               aria-label={t("footer.websiteAria")}
-              className="mt-5 inline-flex items-center gap-2.5 rounded-xl border border-line bg-panel/5 px-4 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-100 transition-all duration-200 hover:border-teal-400/40 hover:text-teal-600 dark:hover:text-teal-200"
+              className="glass-soft mt-5 inline-flex items-center gap-2.5 rounded-full px-4 py-2.5 text-sm font-semibold text-slate-800 transition-all duration-300 ease-out-expo hover:-translate-y-0.5 hover:text-teal-700 dark:text-slate-100 dark:hover:text-teal-200"
             >
               <LoBotIcon className="h-4 w-4" />
             </a>
             <a
               href={FACEBOOK_URL}
               aria-label={t("footer.facebookAria")}
-              className="mt-5 inline-flex items-center gap-2.5 rounded-xl border border-line bg-panel/5 px-4 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-100 transition-all duration-200 hover:border-teal-400/40 hover:text-teal-600 dark:hover:text-teal-200"
+              className="glass-soft mt-5 inline-flex items-center gap-2.5 rounded-full px-4 py-2.5 text-sm font-semibold text-slate-800 transition-all duration-300 ease-out-expo hover:-translate-y-0.5 hover:text-teal-700 dark:text-slate-100 dark:hover:text-teal-200"
             >
               <FacebookIcon className="h-4 w-4" />
             </a>
           </div>
 
           <nav aria-label={t("footer.navAria")}>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-600 dark:text-slate-500">
+            <p className="eyebrow">
               {t("footer.navigate")}
             </p>
             <ul className="mt-4 space-y-2.5">
@@ -85,7 +85,7 @@ export default function Footer({ lastUpdated }: FooterProps) {
           </nav>
 
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-600 dark:text-slate-500">
+            <p className="eyebrow">
               {t("footer.resources")}
             </p>
             <ul className="mt-4 space-y-2.5">

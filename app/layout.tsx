@@ -5,6 +5,7 @@ import { ThemeProvider } from "../src/context/ThemeContext";
 import { UnitProvider } from "../src/context/UnitContext";
 import { FontProvider } from "../src/context/FontContext";
 import { LanguageProvider } from "../src/i18n/LanguageContext";
+import "./fonts.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -47,8 +48,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
-    { media: "(prefers-color-scheme: dark)", color: "#060a13" },
+    { media: "(prefers-color-scheme: light)", color: "#f4faf9" },
+    { media: "(prefers-color-scheme: dark)", color: "#04060b" },
   ],
 };
 
@@ -73,20 +74,27 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(WEBSITE_SCHEMA).replace(/</g, "\\u003c") }}
         />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
-        />
         <link rel="icon" href={FAVICON} />
       </head>
-      <body>
+      <body className="relative min-h-screen antialiased">
+        {/* Signal Horizon atmosphere stage (all layers sit UNDER content):
+            atmosphere(0) → reading-layer(2) → vignette/grain(1,2) → main(10) */}
+        <div className="atmosphere" aria-hidden="true">
+          <div className="reading-layer" aria-hidden="true">
+            <div className="reading-layer__base" />
+            <div className="reading-layer__column" />
+            <div className="reading-layer__edge" />
+          </div>
+        </div>
+        <div className="vignette" aria-hidden="true" />
+        <div className="grain" aria-hidden="true" />
         <ThemeProvider>
           <CurrencyProvider>
             <FontProvider>
               <UnitProvider>
-                <LanguageProvider>{children}</LanguageProvider>
+                <LanguageProvider>
+                  <div className="relative z-10">{children}</div>
+                </LanguageProvider>
               </UnitProvider>
             </FontProvider>
           </CurrencyProvider>

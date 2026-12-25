@@ -16,10 +16,10 @@ export default function Logo({ onClick, variant = "tecnoindicator" }: LogoProps)
         className="group inline-flex items-center gap-3"
         aria-label={t("logo.homeLobot")}
       >
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-teal-400/30 bg-teal-400/10 text-teal-400 dark:text-teal-300 shadow-[0_0_24px_rgba(45,212,191,0.18)] transition-transform duration-300 group-hover:scale-105">
+        <span className="glass-soft flex h-10 w-10 items-center justify-center rounded-full text-teal-700 transition-transform duration-300 ease-out-expo group-hover:scale-105 dark:text-teal-300">
           <LoBotIcon className="h-10 w-10" />
         </span>
-        <span className="font-display text-lg font-semibold tracking-tight text-white">
+        <span className="font-display text-lg text-slate-900 dark:text-white">
           LoBot
         </span>
       </a>

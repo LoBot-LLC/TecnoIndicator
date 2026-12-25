@@ -128,26 +128,40 @@ export default function Hero({
       name: t("hero.water"),
       unit: `${selectedCurrency}/${waterLabel(lengthUnit)}`,
       icon: Droplets,
-      color: "#38bdf8",
+      color: "#22d3ee",
       decimals: 2,
     },
   ];
 
+  // Pointer-driven 3D tilt for the snapshot card (desktop, fine pointers,
+  // motion allowed). The `.tilt` transform is retired under reduced-motion
+  // in globals.css, and --rx/--ry are cleared on leave.
+  const handleTilt = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const el = e.currentTarget;
+    const rect = el.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    el.style.setProperty("--ry", `${(px - 0.5) * 7}deg`);
+    el.style.setProperty("--rx", `${(0.5 - py) * 7}deg`);
+    el.style.setProperty("--mx", `${px * 100}%`);
+    el.style.setProperty("--my", `${py * 100}%`);
+  };
+  const resetTilt = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.style.setProperty("--rx", "0deg");
+    e.currentTarget.style.setProperty("--ry", "0deg");
+  };
+
   return (
     <section className="relative overflow-hidden">
-      {/* backdrop */}
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 bg-grid mask-fade-y opacity-70 dark:opacity-50" />
-        <div className="glow-teal absolute -left-24 top-10 h-72 w-72" />
-        <div className="glow-amber absolute right-0 top-32 h-80 w-80" />
-        <div className="glow-water absolute bottom-0 left-1/3 h-64 w-64" />
-      </div>
-
-      <div className="relative mx-auto grid max-w-7xl gap-12 px-5 pb-16 pt-14 sm:px-8 lg:grid-cols-[1.15fr_0.95fr] lg:gap-10 lg:pb-20 lg:pt-20">
+      {/* Atmosphere + reading layer live in the root layout (fixed stage);
+          the copy column additionally gets a page-coloured halo. */}
+      <div className="reading-text relative mx-auto grid max-w-7xl gap-12 px-5 pb-16 pt-14 sm:px-8 lg:grid-cols-[1.15fr_0.95fr] lg:gap-10 lg:pb-20 lg:pt-20">
         {/* Copy */}
         <div>
           <Reveal>
-            <div className="inline-flex items-center gap-2 rounded-full border border-teal-400/25 bg-teal-400/10 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-teal-600 dark:text-teal-200">
+            <div className="glass-soft inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-teal-700 dark:text-teal-200">
               <span className="relative flex h-2 w-2">
                 <span className="ping-ring absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-teal-400 pulse-dot" />
@@ -157,9 +171,9 @@ export default function Hero({
           </Reveal>
 
           <Reveal delay={80}>
-            <h1 className="mt-6 font-display text-4xl font-bold leading-[1.08] tracking-tight text-slate-900 dark:text-white sm:text-5xl lg:text-[3.35rem]">
-              LoBot
-              <span className="text-teal-600 dark:text-teal-300"> TecnoIndicator</span>
+            <h1 className="display-lg mt-6 text-slate-900 dark:text-white">
+              LoBot{" "}
+              <span className="serif-accent text-gradient">TecnoIndicator</span>
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600 dark:text-slate-500 sm:text-lg">
               {t("hero.leadStart")}{" "}
@@ -187,20 +201,20 @@ export default function Hero({
             <div className="mt-8 flex flex-wrap gap-3">
               <a
                 href="#forecast"
-                className="inline-flex items-center gap-2 rounded-xl bg-teal-400 px-5 py-3 text-sm font-semibold text-slate-900 shadow-[0_0_28px_rgba(45,212,191,0.35)] transition-all hover:bg-teal-300"
+                className="inline-flex items-center gap-2 rounded-full bg-brand-400 px-5 py-3 text-sm font-semibold text-slate-900 shadow-[0_0_28px_rgba(45,212,191,0.35)] transition-all duration-300 ease-out-expo hover:-translate-y-0.5 hover:bg-brand-300"
               >
                 {t("hero.startForecast")}
                 <ArrowRight className="h-4 w-4" />
               </a>
               <a
                 href="#regions"
-                className="inline-flex items-center gap-2 rounded-xl border border-line bg-panel/5 px-5 py-3 text-sm font-semibold text-slate-800 dark:text-slate-100 transition-all hover:border-line-strong hover:bg-panel/10"
+                className="glass-soft inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-slate-800 transition-all duration-300 ease-out-expo hover:-translate-y-0.5 hover:border-brand-400/40 dark:text-slate-100"
               >
                 {t("hero.evaluateRegions")}
               </a>
               <a
                 href="#factors"
-                className="inline-flex items-center gap-2 rounded-xl border border-transparent px-4 py-3 text-sm font-semibold text-slate-600 transition-colors hover:text-teal-600 dark:text-slate-500 dark:hover:text-teal-200"
+                className="inline-flex items-center gap-2 rounded-full border border-transparent px-4 py-3 text-sm font-semibold text-slate-600 transition-colors hover:text-teal-600 dark:text-slate-500 dark:hover:text-teal-200"
               >
                 {t("hero.exploreDrivers")}
                 <ChevronDown className="h-4 w-4" />
@@ -213,10 +227,10 @@ export default function Hero({
               {STATS.map((s) => (
                 <div
                   key={s.labelKey}
-                  className="rounded-2xl border border-line bg-panel/50 px-4 py-4"
+                  className="glass-soft rounded-2xl px-4 py-4"
                 >
-                  <p className="font-display text-2xl font-bold text-slate-900 dark:text-white">{s.value}</p>
-                  <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.16em] text-slate-600 dark:text-slate-500">
+                  <p className="font-display text-2xl text-slate-900 dark:text-white">{s.value}</p>
+                  <p className="mt-1 font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-slate-600 dark:text-slate-400">
                     {t(s.labelKey)}
                   </p>
                 </div>
@@ -227,7 +241,13 @@ export default function Hero({
 
         {/* Dashboard preview */}
         <Reveal delay={120} className="lg:pt-4">
-          <div className="relative float-y rounded-3xl border border-line bg-panel/80 p-5 shadow-2xl shadow-slate-900/40 dark:shadow-slate-900/40 dark:shadow-black/40 backdrop-blur sm:p-6">
+          <div
+            className="glass tilt edge-glow rounded-[1.75rem] p-5 sm:p-6"
+            onPointerMove={handleTilt}
+            onPointerLeave={resetTilt}
+          >
+            <div className="sheen" aria-hidden="true" />
+            <div className="tilt-inner relative">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-600 dark:text-slate-500">
@@ -277,7 +297,7 @@ export default function Hero({
                     <path
                       d={forecastPath(forecastPoints, "water", 560, 180, yMin, yMax)}
                       fill="none"
-                      stroke="#38bdf8"
+                      stroke="#22d3ee"
                       strokeWidth="2"
                       strokeLinecap="round"
                       opacity="0.85"
@@ -320,9 +340,14 @@ export default function Hero({
               })}
             </div>
 
-            {/* floating badge */}
-            <div className="absolute -bottom-3 left-6 rounded-full border border-line bg-panel px-3 py-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-500 shadow-lg">
-              {t("hero.floatBadge")}
+            {/* Card footer note — kept in normal flow below the rows so it
+                can never overlap the Water row (absolute positioning is
+                removed from flow; see .github/skills/SKILL.md §7). */}
+            <div className="mt-4 flex">
+              <span className="inline-flex max-w-full items-center rounded-full border border-line bg-panel px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm dark:text-slate-500">
+                {t("hero.floatBadge")}
+              </span>
+            </div>
             </div>
           </div>
         </Reveal>

@@ -396,14 +396,14 @@ function buildConfig(
     },
     ticks: {
       color: hexToRgba(color, 0.8),
-      font: { family: "Inter", size: 10 },
+      font: { family: "Geist Variable", size: 10 },
       maxTicksLimit: 6,
     },
     title: {
       display: true,
       text: title,
       color: hexToRgba(color, 0.55),
-      font: { family: "Inter", size: 10, weight: 600 as const },
+      font: { family: "Geist Variable", size: 10, weight: 600 as const },
     },
     ...axisRange(points, id, lengthUnit, energyUnit),
   });
@@ -452,7 +452,7 @@ function buildConfig(
             usePointStyle: true,
             pointStyle: "circle",
             padding: 16,
-            font: { family: "Inter", size: 11 },
+            font: { family: "Geist Variable", size: 11 },
           },
         },
         tooltip: {
@@ -463,8 +463,8 @@ function buildConfig(
           bodyColor: colors.tooltipBody,
           padding: 12,
           cornerRadius: 10,
-          titleFont: { family: "Space Grotesk", size: 13, weight: 600 as const },
-          bodyFont: { family: "Inter", size: 12 },
+          titleFont: { family: "Bricolage Grotesque Variable", size: 13, weight: 600 as const },
+          bodyFont: { family: "Geist Variable", size: 12 },
           callbacks: {
             label: (ctx: TooltipItem<ChartKind>) => {
               const ds = ctx.dataset as FancyDataset;
@@ -482,7 +482,7 @@ function buildConfig(
           border: { color: colors.xBorder },
           ticks: {
             color: colors.xTicks,
-            font: { family: "Inter", size: 11 },
+            font: { family: "Geist Variable", size: 11 },
           },
         },
         yOil: axisOpts("oil", t("forecast.oilHeader", { currency: currencyCode, unit: "bbl" }), "#f5b840"),
@@ -494,7 +494,7 @@ function buildConfig(
         yWater: axisOpts(
           "water",
           t("forecast.waterHeader", { currency: currencyCode, unit: waterLabel(lengthUnit) }),
-          "#38bdf8",
+          "#22d3ee",
         ),
       },
     },
@@ -875,10 +875,10 @@ export default function ForecastTool({
         <Reveal>
           <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-teal-400 dark:text-teal-300/80">
+              <p className="eyebrow">
                 {t("forecast.eyebrow")}
               </p>
-              <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
+              <h2 className="reading-text display-md mt-3 text-slate-900 dark:text-white">
                 {t("forecast.title")}
               </h2>
             </div>
@@ -887,7 +887,7 @@ export default function ForecastTool({
 
         {/* live bar */}
         <Reveal delay={60}>
-          <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-line bg-panel/60 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-3.5">
+          <div className="glass-soft mb-6 flex flex-col gap-3 rounded-2xl p-3 sm:flex-row sm:items-center sm:justify-between sm:p-3.5">
             <div className="flex flex-wrap items-center gap-3">
               <span
                 className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${
@@ -945,7 +945,7 @@ export default function ForecastTool({
 
         {/* region + horizon controls */}
         <Reveal delay={90}>
-          <div className="mb-6 rounded-2xl border border-line bg-panel/60 p-5 sm:p-6">
+          <div className="glass mb-6 rounded-[1.75rem] p-5 sm:p-6">
             <div className="mb-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{t("forecast.evalRegion")}</p>
@@ -1092,7 +1092,7 @@ export default function ForecastTool({
         {/* chart */}
         <Reveal delay={160}>
           <div
-            className={`mt-6 rounded-2xl border border-line bg-panel/60 p-5 sm:p-6 ${exportFlash ? "export-pulse" : ""}`}
+            className={`glass mt-6 rounded-[1.75rem] p-5 sm:p-6 ${exportFlash ? "export-pulse" : ""}`}
           >
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -1154,7 +1154,7 @@ export default function ForecastTool({
 
         {/* table */}
         <Reveal delay={200}>
-          <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-panel/60">
+          <div className="glass-soft mt-6 overflow-hidden rounded-2xl">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
               <div>
                 <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-white">{t("forecast.tableTitle")}</h3>
@@ -1205,7 +1205,7 @@ export default function ForecastTool({
                     <th
                       className="px-3 py-2 text-center font-semibold"
                       colSpan={3}
-                      style={{ color: "#38bdf8" }}
+                      style={{ color: "#22d3ee" }}
                     >
                       {t("forecast.waterHeader", { currency: selectedCurrency, unit: waterLabel(lengthUnit) })}
                     </th>
@@ -1273,7 +1273,7 @@ export default function ForecastTool({
 
         {/* assumptions */}
         <Reveal delay={220}>
-          <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-panel/50">
+          <div className="glass-soft mt-6 overflow-hidden rounded-2xl">
             <button
               type="button"
               onClick={() => setAssumptionsOpen((v) => !v)}

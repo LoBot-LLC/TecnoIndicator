@@ -94,7 +94,7 @@ export const COMMODITIES: Commodity[] = [
     maxVol: 0.22,
     cycleAmp: 0.02,
     cyclePhase: 3.1,
-    color: "#38bdf8",
+    color: "#22d3ee",
     floor: 1.1,
     ceil: 7.5,
     decimals: 2,

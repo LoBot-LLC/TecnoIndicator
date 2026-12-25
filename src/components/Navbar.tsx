@@ -65,10 +65,10 @@ export default function Navbar() {
   return (
     <header
       id="top"
-      className={`sticky top-0 z-50 border-b transition-all duration-300 ${
+      className={`sticky top-0 z-50 border-b transition-all duration-300 ease-out-expo ${
         scrolled
-          ? "border-line bg-base/85 backdrop-blur-xl shadow-[0_8px_30px_rgba(0,0,0,0.35)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.5)]"
-          : "border-transparent bg-base/40 backdrop-blur-md"
+          ? "border-line bg-[var(--surface)] backdrop-blur-xl shadow-[0_8px_30px_rgba(0,0,0,0.35)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.5)]"
+          : "border-transparent bg-base/30 backdrop-blur-md"
       }`}
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
@@ -80,7 +80,7 @@ export default function Navbar() {
             <a
               key={l.href}
               href={l.href}
-              className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100/50 hover:text-teal-600 dark:text-slate-100 dark:hover:bg-panel/10 dark:hover:text-teal-200"
+              className="rounded-full px-3.5 py-2 font-mono text-[13px] font-medium text-slate-600 transition-colors hover:bg-brand-400/10 hover:text-teal-700 dark:text-slate-100 dark:hover:bg-panel/10 dark:hover:text-teal-200"
             >
               {t(l.labelKey)}
             </a>
@@ -98,7 +98,7 @@ export default function Navbar() {
               onClick={() => setExportOpen((v) => !v)}
               aria-expanded={exportOpen}
               aria-haspopup="true"
-              className="flex items-center gap-2 rounded-lg border border-line bg-panel/5 px-4 py-2 text-sm font-medium text-slate-800 dark:text-slate-100 transition-all duration-200 hover:border-teal-400/40 hover:text-teal-600 dark:hover:text-teal-200"
+              className="glass-soft flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-slate-800 transition-all duration-300 ease-out-expo hover:border-teal-400/40 hover:text-teal-700 dark:text-slate-100 dark:hover:text-teal-200"
             >
               <Download className="h-4 w-4 text-teal-600 dark:text-teal-300" />
               {t("nav.export")}
@@ -107,7 +107,7 @@ export default function Navbar() {
               />
             </button>
             {exportOpen && (
-              <div className="absolute right-0 mt-2 w-52 overflow-hidden rounded-xl border border-line bg-panel shadow-2xl shadow-slate-900/50 dark:shadow-slate-900/50 dark:shadow-slate-900/5 dark:shadow-black/50">
+              <div className="glass absolute right-0 mt-2 w-52 overflow-hidden rounded-2xl shadow-2xl">
                 <button
                   type="button"
                   onClick={() => doExport("png")}

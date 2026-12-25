@@ -201,10 +201,10 @@ export default function SolutionsSection({
 <Reveal>
           <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-teal-400 dark:text-teal-300/80">
+              <p className="eyebrow">
                 {t("solutionsSection.header.eyebrow")}
               </p>
-              <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
+              <h2 className="reading-text display-md mt-3 text-slate-900 dark:text-white">
                 {t("solutionsSection.header.title")}
               </h2>
               <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-500">

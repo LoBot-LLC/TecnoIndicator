@@ -12,17 +12,13 @@ export interface FontContextValue {
 }
 const FontContext = createContext<FontContextValue | undefined>(undefined);
 
-function loadGoogleFont(googleFamily: string, key: string) {
-  if (typeof document === "undefined") return;
-  const id = `gf-${key}`;
-  if (document.getElementById(id)) return;
-  const link = document.createElement("link");
-  link.id = id;
-  link.rel = "stylesheet";
-  link.href = `https://fonts.googleapis.com/css2?family=${googleFamily}&display=swap`;
-  document.head.appendChild(link);
-}
-
+/**
+ * Fonts are self-hosted via Fontsource (`app/fonts.css`) — this provider
+ * only re-points the `--font-sans` / `--font-display` CSS variables.
+ * It never injects a third-party stylesheet. Legacy stored keys from
+ * the previous Google-Fonts picker miss `FONTS` and fall back to the
+ * Signal Geist default (and are overwritten below).
+ */
 export function FontProvider({ children }: { children: React.ReactNode }) {
   const [fontKey, setFontKeyState] = useState<string>(DEFAULT_FONT_KEY);
 
@@ -37,11 +33,10 @@ export function FontProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const font = getFont(fontKey);
-    loadGoogleFont(font.googleFamily, font.key);
-    document.documentElement.style.setProperty("--font-sans", font.family);
-    document.documentElement.style.setProperty("--font-display", font.family);
+    document.documentElement.style.setProperty("--font-sans", font.sans);
+    document.documentElement.style.setProperty("--font-display", font.display);
     try {
-      window.localStorage.setItem(STORAGE_KEY, fontKey);
+      window.localStorage.setItem(STORAGE_KEY, font.key);
     } catch {
       /* ignore */
     }

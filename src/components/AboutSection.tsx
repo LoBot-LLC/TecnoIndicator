@@ -45,7 +45,7 @@ function buildMethods(t: TranslateFn): Method[] {
     },
     {
       icon: FunctionSquare,
-      color: "#38bdf8",
+      color: "#22d3ee",
       title: t("about.m3Title"),
       text: () => t("about.m3Text"),
     },
@@ -96,10 +96,10 @@ export default function AboutSection() {
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <Reveal>
           <div className="max-w-2xl">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-teal-400 dark:text-teal-300/80">
+            <p className="eyebrow">
               {t("about.eyebrow")}
             </p>
-            <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
+            <h2 className="reading-text display-md mt-3 text-slate-900 dark:text-white">
               {t("about.title")}
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-500">

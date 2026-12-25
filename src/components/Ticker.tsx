@@ -12,7 +12,7 @@ const META: Record<
 > = {
   oil: { name: "BRENT CRUDE", icon: Fuel, color: "#f5b840" },
   electricity: { name: "ticker.globalPower", icon: Zap, color: "#2dd4bf" },
-  water: { name: "ticker.globalWater", icon: Droplets, color: "#38bdf8" },
+  water: { name: "ticker.globalWater", icon: Droplets, color: "#22d3ee" },
 };
 
 interface TickerProps {
@@ -47,7 +47,7 @@ export default function Ticker({ prices, deltas }: TickerProps) {
         return (
           <div key={`${keyPrefix}-${it.id}`} className="flex items-center gap-3 whitespace-nowrap">
             <Icon className="h-3.5 w-3.5" style={{ color: it.color }} />
-            <span className="text-[11px] font-semibold tracking-[0.18em] text-slate-700 dark:text-slate-100">
+            <span className="font-mono text-[11px] font-medium tracking-[0.18em] text-slate-700 dark:text-slate-100">
               {it.name === "BRENT CRUDE" ? it.name : t(it.name)}
             </span>
             <span className="font-display text-sm font-semibold text-slate-900 dark:text-white">
@@ -70,7 +70,7 @@ export default function Ticker({ prices, deltas }: TickerProps) {
   );
 
   return (
-    <div className="marquee border-y border-line bg-panel/60 py-2.5" aria-hidden="true">
+    <div className="marquee border-y border-line bg-[var(--surface-2)] py-2.5 backdrop-blur-md" aria-hidden="true">
       <div className="marquee-track">
         {row("a")}
         {row("b")}

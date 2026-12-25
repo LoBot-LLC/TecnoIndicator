@@ -35,7 +35,7 @@ const TILES = [
     labelKey: "marketIndex.waterLabel" as TranslationKey,
     hintKey: "marketIndex.waterHint" as TranslationKey,
     icon: Droplets,
-    color: "#38bdf8",
+    color: "#22d3ee",
   },
 ];
 

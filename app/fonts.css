@@ -1,0 +1,21 @@
+/* ------------------------------------------------------------------ *
+ *  Type system — Signal Horizon (mirrors LoBot-LLC/homepage)
+ *
+ *  Self-hosted through Fontsource so the site never waits on a
+ *  third-party font CDN (and keeps working with the network locked
+ *  down). Every family ships split by `unicode-range`, so an English
+ *  visitor downloads the Latin subset only.
+ *
+ *    display  Bricolage Grotesque Variable  (wght + optical size)
+ *    text     Geist Variable                (wght 100–900)
+ *    labels   Geist Mono Variable           (wght 100–900)
+ *    accent   Instrument Serif              (400 normal + italic)
+ *
+ *  All four are open-licence (OFL). See .github/skills/SKILL.md.
+ * ------------------------------------------------------------------ */
+
+@import "@fontsource-variable/bricolage-grotesque/opsz.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource/instrument-serif/400-italic.css";

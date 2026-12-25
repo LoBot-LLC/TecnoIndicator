@@ -1,0 +1,134 @@
+---
+name: signal-horizon-redesign
+description: Verified rules for keeping TecnoIndicator visually consistent with LoBot-LLC/homepage ("Signal Horizon") — self-hosted fonts, palette tokens, reading-layer scrims, glass surfaces and gradient-type survival rules. Use whenever changing fonts, colours, surfaces, atmosphere or motion in this repo.
+---
+
+# Skill: Signal Horizon redesign (verified)
+
+Source of truth: `LoBot-LLC/homepage` — `src/app/fonts.css`,
+`src/app/globals.css`, `src/app/layout.tsx`. Port the CSS/DOM readability
+architecture; do **not** port the three.js world engine into this data
+dashboard (no WebGL dependency — see `docs/SUBAGENT_PLAN.md` Agent 3).
+
+## 1. Fonts — self-hosted, never a CDN (verified fix)
+
+- Import in `app/fonts.css` (imported before `globals.css` in layout):
+  `@fontsource-variable/bricolage-grotesque/opsz.css` (display),
+  `@fontsource-variable/geist` (sans), `@fontsource-variable/geist-mono`
+  (labels), `@fontsource/instrument-serif/400.css` + `400-italic.css`.
+- Family names are `"Bricolage Grotesque Variable"`, `"Geist Variable"`,
+  `"Geist Mono Variable"`, `"Instrument Serif"`. Wire them as Tailwind
+  v4 `--font-sans/--font-display/--font-mono/--font-serif` in `@theme`.
+- **Verified pitfall:** the old runtime loader in `FontContext` injected
+  `fonts.googleapis.com` links and the layout preconnected to Google.
+  Both are removed. The font picker (`src/lib/fonts.ts`) now offers only
+  self-hosted system families; `FontContext` sets CSS variables only.
+  Legacy stored keys (e.g. `inter`, `space-grotesk`) must fall back to
+  the default instead of breaking — `getFont()` guarantees this.
+- Audit: `grep -rn "googleapis\|Inter\|Space Grotesk" app src` → no hits
+  (except changelog comments).
+
+## 2. Tokens — channel form for scrims (verified)
+
+- Homepage palette: brand teal scale anchored `--color-brand-400:
+  #2dd4bf`, `--color-ember: #fb7185`, `--color-signal: #22d3ee`;
+  ink scale `#04060b…#16242f`; mist `#f6fbfa…`.
+- Page vars come in pairs: `--page` (hex) **and** `--page-rgb`
+  (space-separated channels). Scrims must use `rgb(var(--page-rgb) / α)`.
+  `color-mix()` scrims get transpiled to opaque fallbacks in some
+  pipelines and hide the atmosphere — never use them for scrims.
+  Assert `--page-rgb` equals `--page`'s channels (`scripts/readability.test.mjs`).
+- Alpha floors (asserted): `--surface` ≥0.80 dark / ≥0.86 light —
+  panels over a live background must be surfaces, not tints.
+- `--ink-mute` must clear WCAG 2.2 AA (≥4.5:1) on `--page` *and*
+  `--page-2` in both themes: light `#587379`, dark `#7d9aa0`.
+- Legacy classes (`bg-base`, `bg-panel`, `border-line`, `border-line-strong`,
+  `text-slate-50…900`, `text-oil/elec/water`, `bg-panel-2`) are kept as
+  aliases pointing at the new vars so existing components re-skin
+  centrally. Change the token, not 200 call sites.
+
+## 3. Reading layer — architecture, not screenshots (verified)
+
+Layer order, bottom → top: `.atmosphere` (z 0) → `.reading-layer__base/
+__column/__edge` (z 2, inside a fixed stage) → `.vignette` (z 1) +
+`.grain` (z 2) → `main` (z 10) → navbar (z 50) → settings portals.
+
+- Grain/vignette sit **under** content. Grain over headlines destroys
+  legibility for zero benefit.
+- `.reading-layer__base`: vertical wash, strong top/bottom, weak middle.
+- `.reading-layer__column`: horizontal page-solid gradient under the
+  left copy column on desktop; gentle vertical band below `lg`.
+- `.reading-text`: halo via `text-shadow` in page-rgb only.
+- `.reading-sheet`: feathered `::before` sheet for long-form columns.
+- `@media (prefers-contrast: more)`: raise scrim alphas to ~0.94–0.96,
+  drop text-shadow and backdrop-filter. This is the one place hiding
+  the atmosphere is correct.
+- `@media (prefers-reduced-motion: reduce)`: reveal/marquee/pulse/
+  float animations off, content fully visible.
+
+## 4. Gradient type — two survival rules (verified, homepage globals.css)
+
+1. Longhands only: `background-image` + `background-clip: text`.
+   **Never** the `background` shorthand (resets the clip) and re-declare
+   the clip in every theme override.
+2. **Never** `filter` on the element (Chromium clips glyphs at the
+   layer edge). Transparent fill only inside
+   `@supports (background-clip: text)`.
+3. Light-theme stops must clear 5:1 on `--page`: dark pastels
+   (`#5eead4…`) measure ~1.4:1 on light — re-stop to
+   `#0f766e/#0e7490/#047857/#115e59` under `html:not(.dark)`.
+
+## 5. Type craft
+
+- `.font-display`: Bricolage, 700, `letter-spacing:-0.032em`,
+  `line-height:0.95`, `text-wrap:balance`, `hanging-punctuation:first last`.
+  Larger steps: `.display-xl/.display-lg/.display-md` clamps.
+- `.serif-accent`: exactly one italic Instrument Serif word inside a
+  grotesque headline — the anti-template move. Use sparingly (hero H1).
+- `.eyebrow`: Geist Mono, 0.6875rem, `0.24em` tracking, with a 1.75rem
+  hairline `::before`. Body: Geist, `letter-spacing:-0.005em`,
+  `tabular-nums lining-nums` (dashboard numerals must not jitter).
+
+## 6. Verification (run all before claiming done)
+
+```bash
+pnpm install --frozen-lockfile   # or pnpm install
+pnpm typecheck
+pnpm test                        # unit: lib/api + src/lib
+pnpm test:e2e                    # node --test e2e/*.test.mjs
+pnpm build                       # production build
+node scripts/readability.test.mjs  # token/alpha/channel sync guard
+grep -rn "googleapis\|Space Grotesk" app src   # must be empty
+```
+
+Node note: `package.json` declares `engines.node: 26.x`; older Node
+(here 22) still installs/builds with warnings — do not "fix" engines
+as part of a UI task.
+
+## 7. Verified-fix log (2026 Signal Horizon redesign)
+
+- **Google Fonts fully removed.** Layout preconnects + stylesheet and
+  `FontContext` runtime `<link>` injection deleted; fonts self-host via
+  Fontsource (`app/fonts.css`). Guard: `scripts/readability.test.mjs`
+  greps `app/`+`src/` code for `fonts.googleapis|fonts.gstatic` and the
+  retired `"Inter"` / `Space Grotesk` families — must stay empty.
+- **Chart.js fonts were still naming retired families** (`ForecastTool`,
+  `RegionalEvaluation` axis/tooltip fonts: `"Inter"`, `"Space Grotesk"`).
+  With the CDN gone they silently fell back to system sans. Verified fix:
+  `"Geist Variable"` for axes/tooltips, `"Bricolage Grotesque Variable"`
+  for the chart title font. Caught by the readability guard, not by eye.
+- **Logo wordmark invisible in light mode.** `Logo` variant="lobot"
+  hardcoded `text-white` (footer on light surface = white-on-white).
+  Fixed to `text-slate-900 dark:text-white`.
+- **`.glass` vs Tailwind utilities:** unlayered custom CSS (`.glass`,
+  `.eyebrow`, `.font-display`) outranks layered utilities regardless of
+  specificity — e.g. `border-x-0`/`hover:border-*` utilities will *not*
+  override `.glass`. Use `bg-[var(--surface)]` utilities or unlayered
+  rules deliberately; don't fight the cascade.
+- **Legacy slate inversion kept on purpose.** Components rely on the
+  dark-mode slate inversion (`dark:text-slate-500` = muted on dark).
+  The redesign re-points the tokens (mist/ink hues, same luminance
+  order) instead of rewriting every `dark:` class.
+- **Water accent unified to homepage `--color-signal` `#22d3ee`**
+  (was sky `#38bdf8` in `--color-water` and 8 hardcoded copies incl.
+  `COMMODITIES` in `src/lib/model.ts` and Chart.js datasets).

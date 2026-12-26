@@ -114,3 +114,64 @@ Oceania" pill (`absolute -bottom-3`) overlapped the Water commodity row.
 
 Same hard rules apply: ≤2 agents concurrent (this hotfix ran sequentially),
 skill-first, functionality preserved, no local commit as the finish line.
+
+## Hotfix amendment 2 — export dropdown overlay (2026-12-25, follow-up)
+
+Bug: the navbar Export dropdown (PNG/CSV/MD) floated over page content,
+competing for screen space and convoluting the header/hero UI.
+
+| Order | Agent | Scope | Acceptance |
+| --- | --- | --- | --- |
+| 0 | Research | Websearch + webfetch APG disclosure pattern; read `.github/skills/SKILL.md` | Pattern chosen: non-modal disclosure, in-flow reveal, Escape returns focus |
+| 1 | A1 Navbar rework | `src/components/Navbar.tsx` — remove absolute dropdown; toggle gains `aria-expanded`/`aria-controls`/focus-return; compact pill actions | No `absolute right-0` menu remains; export events unchanged |
+| 2 | A2 Motion | `app/globals.css` — `.export-bar-in` keyframe + reduced-motion exclusion | Entrance uses `--ease-out-expo`; disabled under reduced motion |
+| 3 | A3 Verify + docs | Typecheck, unit tests, readability guard, build, served-HTML smoke; `SKILL.md` §7, this plan, `README.md` note | All green; stack/structure re-verified (unchanged) |
+
+Same hard rules apply: ≤2 agents concurrent (ran sequentially), skill-first,
+functionality preserved, no local commit as the finish line.
+
+## Hotfix amendment 4 — export dropdown convolution (2026-12-25, follow-up)
+
+Bug (repeat report): even the anchored dropdown competes for screen
+space and convolutes the UI. Format stays an anchored dropdown per
+amendment 3; the fix is footprint + dismissal.
+
+| Order | Agent | Scope | Acceptance |
+| --- | --- | --- | --- |
+| 0 | Research | Websearch + webfetch MDN Popover/light-dismiss + UX guidance on mouse-leave | Mouse-leave auto-close rejected (interruptive); deliberate dismissal only |
+| 1 | A1 Navbar compact | `src/components/Navbar.tsx` — menu w-56→w-48, mt-2→mt-1.5, rounded-2xl/shadow-2xl→rounded-xl/shadow-lg, items py-2.5/text-sm→py-2/text-[13px] nowrap; close on scroll + on blur-out of wrapper | Menu ~105px tall; all locales fit unwrapped |
+| 2 | A2 Verify | Typecheck, unit tests, readability guard, build, served-HTML smoke | All green; `mt-1.5 w-48 … shadow-lg` in built chunk |
+| 3 | A3 Docs | `SKILL.md` §7 amendment, this plan, `README.md` bullet | Verified values recorded; stack/structure unchanged |
+
+Same hard rules apply: ≤2 agents concurrent (ran sequentially), skill-first,
+functionality preserved, no local commit as the finish line.
+
+## Hotfix amendment 5 — export format: in-flow bar (2026-12-25, follow-up)
+
+Latest product direction supersedes amendments 3–4: use the in-flow bar.
+Any anchored dropdown still overlays the hero and competes for space.
+
+| Order | Agent | Scope | Acceptance |
+| --- | --- | --- | --- |
+| 0 | Research | Websearch + webfetch APG disclosure (in-flow panel variant); read `.github/skills/SKILL.md` | Disclosure semantics retained (`aria-expanded`/`aria-controls`, Escape returns focus) |
+| 1 | A1 Navbar rework | `src/components/Navbar.tsx` — remove anchored dropdown + scroll-close; standalone toggle + in-flow `#export-actions` bar with compact pills; tab-out closes via header `onBlur` | No `export-menu`/`absolute right-0` remains; export events unchanged |
+| 2 | A2 Motion | `app/globals.css` — `.export-bar-in` replaces `.export-menu-in`; reduced-motion list updated | Expo entrance; disabled under reduced motion |
+| 3 | A3 Verify + docs | Typecheck, unit tests, readability guard, build, served-HTML smoke; `SKILL.md` §7 correction 2, this plan, `README.md` bullet | All green; stack/structure re-verified (unchanged) |
+
+Same hard rules apply: ≤2 agents concurrent (ran sequentially), skill-first,
+functionality preserved, no local commit as the finish line.
+
+## Hotfix amendment 3 — export format correction (2026-12-25, follow-up)
+
+Product correction: amendment 2's in-flow header bar is the wrong format.
+The PNG/CSV/MD options must be a dropdown attached to the Export button.
+
+| Order | Agent | Scope | Acceptance |
+| --- | --- | --- | --- |
+| 0 | Research | Websearch + webfetch APG menu-button pattern; read `.github/skills/SKILL.md` | Anchored menu-button semantics; Escape returns focus |
+| 1 | A1 Navbar rework | `src/components/Navbar.tsx` — remove in-flow bar; `relative` wrapper + `absolute right-0 top-full` glass dropdown (`#export-menu`, w-56, compact items) | No `export-actions` remains; toggle keeps `aria-expanded`/`aria-controls` + focus-return |
+| 2 | A2 Motion | `app/globals.css` — `.export-menu-in` (fade/slide/scale from top-right) replaces `.export-bar-in`; reduced-motion exclusion updated | Entrance uses `--ease-out-expo`; disabled under reduced motion |
+| 3 | A3 Verify + docs | Typecheck, unit tests, readability guard, build, served-HTML smoke; `SKILL.md` §7 correction, this plan, `README.md` note | All green; stack/structure re-verified (unchanged) |
+
+Same hard rules apply: ≤2 agents concurrent (ran sequentially), skill-first,
+functionality preserved, no local commit as the finish line.

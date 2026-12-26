@@ -142,3 +142,67 @@ as part of a UI task.
   pill span); the card grows to fit and nothing can be covered. Audit:
   `grep -rn "absolute -bottom" src app` must stay empty; confirm the
   served HTML (`curl localhost:3100/`) has no `-bottom-3` badge class.
+- **Floating header dropdowns convolute the UI (verified fix).** The
+  navbar Export menu was an absolutely-positioned glass card
+  (`absolute right-0 mt-2 w-52`) floating over page content — it competed
+  for the same screen space as the hero and visually detached from its
+  trigger. Verified fix: a **non-modal disclosure** (WAI APG pattern) —
+  the toggle carries `aria-expanded` + `aria-controls="export-actions"`,
+  and the actions render as a slim **in-flow bar inside the sticky
+  header** (`#export-actions`, `.export-bar-in` entrance, compact pills).
+  The header grows; nothing overlays content. Escape closes and returns
+  focus to the toggle; pointer-down outside the header, nav-link clicks,
+  and choosing an action close it. Audit: no `absolute right-0` dropdown
+  may remain in `Navbar.tsx`; served HTML must contain
+  `aria-controls="export-actions"` and zero `glass absolute` menus.
+  Same lesson as the badge fix above: in-flow beats absolute in headers.
+- **Correction — Export must be an anchored dropdown (verified fix,
+  supersedes the in-flow bar above).** Product feedback: the in-flow
+  header bar was the wrong format; the PNG/CSV/MD options belong in a
+  dropdown attached to the Export button. Verified implementation: the
+  toggle sits in a `relative` wrapper; the menu is
+  `absolute right-0 top-full mt-2 w-56 origin-top-right` glass with
+  compact `p-1.5` items and a `.export-menu-in` entrance (fade +
+  translateY(-4px) scale(.98), expo easing, reduced-motion safe).
+  Semantics kept from the disclosure research: `aria-expanded` +
+  `aria-controls="export-menu"`, items are real buttons next in DOM
+  order (Tab flows toggle → items), Escape closes and returns focus to
+  the toggle, outside-pointer-down / nav-link click / item choice
+  closes. Lessons that still hold from the original complaint: keep it
+  compact (w-56, py-2.5 items), attached (top-full of the trigger, not
+  detached), and dismissible — a dropdown, but one that never reads as
+  a floating panel. Audit: no `export-actions`/`export-bar-in` strings
+  may remain; served HTML carries `aria-controls="export-menu"`.
+- **Anchored dropdown must still be minimal (verified amendment).**
+  Even an attached dropdown reads as "competing for space" if it's big
+  or lingers in the sticky header. Current verified sizing: `w-48`,
+  `mt-1.5`, `rounded-xl p-1 shadow-lg`, items `px-2.5 py-2 text-[13px]`
+  with 14px icons and `whitespace-nowrap` (fits EN/ES/VI labels without
+  wrapping) — ~105px tall vs ~136px before. Dismissal stays deliberate
+  (research: click-opened menus must not auto-close on mouse-leave —
+  it interrupts mid-selection), but two deliberate signals were added:
+  **scrolling** closes it, and **Tabbing focus out** of the
+  toggle+menu wrapper closes it (`onBlur` + `relatedTarget` check).
+  Escape still returns focus to the toggle. Audit: menu classes in the
+  built chunk read `mt-1.5 w-48 … rounded-xl p-1 shadow-lg`.
+- **Correction 2 — Export format is the in-flow bar (verified fix,
+  supersedes the anchored-dropdown entries above).** Latest product
+  direction: any dropdown anchored to the button still competes for
+  screen space over the hero; the required format is the **in-flow
+  bar** — the sticky header itself expands (`#export-actions`,
+  `.export-bar-in` entrance) and page content is pushed down, so
+  nothing ever overlays anything (APG disclosure: panel in page flow
+  vs panel opening over content). Current verified implementation:
+  toggle keeps `aria-expanded` + `aria-controls="export-actions"` +
+  Escape-returns-focus; bar holds a mono `Export` label and compact
+  pills (`px-3 py-1.5 text-[13px]`, 14px icons, `whitespace-nowrap`).
+  Dismissal: outside-click (header ref), Escape, tabbing focus out of
+  the header, nav-link click, item choice. The dropdown-era
+  scroll-close was removed — in a sticky in-flow bar it would collapse
+  the header mid-scroll for no benefit. Audit: no `export-menu` /
+  `absolute right-0` strings may remain in Navbar/globals; served HTML
+  carries `aria-controls="export-actions"`, built CSS carries
+  `.export-bar-in`. Format history: floating dropdown → in-flow bar →
+  anchored dropdown → compact dropdown → **in-flow bar (current)**;
+  follow the latest product direction, keep the compact sizing and
+  deliberate dismissal either way.

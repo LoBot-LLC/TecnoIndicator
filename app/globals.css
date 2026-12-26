@@ -682,6 +682,23 @@ html:not(.dark) .glass {
   }
 }
 
+/* In-flow export bar (Navbar disclosure): expands the sticky header
+   itself — fades/slides down from the header row and pushes page
+   content down, so it never overlays or covers anything. */
+.export-bar-in {
+  animation: export-bar-in 0.28s var(--ease-out-expo) both;
+}
+@keyframes export-bar-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .draw-line {
   stroke-dasharray: 1400;
   stroke-dashoffset: 1400;
@@ -805,6 +822,7 @@ input[type="range"].slider:focus-visible {
   .draw-line,
   .spin-once,
   .export-pulse,
+  .export-bar-in,
   .flash-up,
   .flash-down,
   .grain {

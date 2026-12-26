@@ -156,3 +156,20 @@ as part of a UI task.
   may remain in `Navbar.tsx`; served HTML must contain
   `aria-controls="export-actions"` and zero `glass absolute` menus.
   Same lesson as the badge fix above: in-flow beats absolute in headers.
+- **Correction — Export must be an anchored dropdown (verified fix,
+  supersedes the in-flow bar above).** Product feedback: the in-flow
+  header bar was the wrong format; the PNG/CSV/MD options belong in a
+  dropdown attached to the Export button. Verified implementation: the
+  toggle sits in a `relative` wrapper; the menu is
+  `absolute right-0 top-full mt-2 w-56 origin-top-right` glass with
+  compact `p-1.5` items and a `.export-menu-in` entrance (fade +
+  translateY(-4px) scale(.98), expo easing, reduced-motion safe).
+  Semantics kept from the disclosure research: `aria-expanded` +
+  `aria-controls="export-menu"`, items are real buttons next in DOM
+  order (Tab flows toggle → items), Escape closes and returns focus to
+  the toggle, outside-pointer-down / nav-link click / item choice
+  closes. Lessons that still hold from the original complaint: keep it
+  compact (w-56, py-2.5 items), attached (top-full of the trigger, not
+  detached), and dismissible — a dropdown, but one that never reads as
+  a floating panel. Audit: no `export-actions`/`export-bar-in` strings
+  may remain; served HTML carries `aria-controls="export-menu"`.

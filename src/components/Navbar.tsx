@@ -103,22 +103,57 @@ export default function Navbar() {
           {/* Settings (currency, theme, fonts, units) */}
           <SettingsMenu />
 
-          {/* Export disclosure toggle — reveals the in-flow export bar below
-              the header row (never a floating overlay over page content). */}
-          <button
-            type="button"
-            ref={exportButtonRef}
-            onClick={() => setExportOpen((v) => !v)}
-            aria-expanded={exportOpen}
-            aria-controls="export-actions"
-            className="glass-soft flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-slate-800 transition-all duration-300 ease-out-expo hover:border-teal-400/40 hover:text-teal-700 dark:text-slate-100 dark:hover:text-teal-200"
-          >
-            <Download className="h-4 w-4 text-teal-600 dark:text-teal-300" />
-            {t("nav.export")}
-            <ChevronDown
-              className={`h-3.5 w-3.5 text-slate-700 dark:text-slate-200 transition-transform ${exportOpen ? "rotate-180" : ""}`}
-            />
-          </button>
+          {/* Export dropdown — anchored directly to the Export button
+              (absolute, top-full of this relative wrapper), compact and
+              dismissible: outside click, Escape (focus returns here),
+              nav-link click, or choosing an action closes it. */}
+          <div className="relative">
+            <button
+              type="button"
+              ref={exportButtonRef}
+              onClick={() => setExportOpen((v) => !v)}
+              aria-expanded={exportOpen}
+              aria-controls="export-menu"
+              className="glass-soft flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-slate-800 transition-all duration-300 ease-out-expo hover:border-teal-400/40 hover:text-teal-700 dark:text-slate-100 dark:hover:text-teal-200"
+            >
+              <Download className="h-4 w-4 text-teal-600 dark:text-teal-300" />
+              {t("nav.export")}
+              <ChevronDown
+                className={`h-3.5 w-3.5 text-slate-700 dark:text-slate-200 transition-transform ${exportOpen ? "rotate-180" : ""}`}
+              />
+            </button>
+            {exportOpen && (
+              <div
+                id="export-menu"
+                className="glass export-menu-in absolute right-0 top-full z-50 mt-2 w-56 origin-top-right overflow-hidden rounded-2xl p-1.5 shadow-2xl"
+              >
+                <button
+                  type="button"
+                  onClick={() => doExport("png")}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm text-slate-800 transition-colors hover:bg-brand-400/10 hover:text-teal-700 dark:text-slate-100 dark:hover:bg-brand-400/10 dark:hover:text-teal-200"
+                >
+                  <FileImage className="h-4 w-4 shrink-0 text-oil" />
+                  {t("nav.export.png")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => doExport("csv")}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm text-slate-800 transition-colors hover:bg-brand-400/10 hover:text-teal-700 dark:text-slate-100 dark:hover:bg-brand-400/10 dark:hover:text-teal-200"
+                >
+                  <FileText className="h-4 w-4 shrink-0 text-water" />
+                  {t("nav.export.csv")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => doExport("md")}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm text-slate-800 transition-colors hover:bg-brand-400/10 hover:text-teal-700 dark:text-slate-100 dark:hover:bg-brand-400/10 dark:hover:text-teal-200"
+                >
+                  <FileCode2 className="h-4 w-4 shrink-0 text-teal-400 dark:text-teal-300" />
+                  {t("nav.export.md")}
+                </button>
+              </div>
+            )}
+          </div>
 
         {/* GitHub */}
         <a
@@ -143,45 +178,6 @@ export default function Navbar() {
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
-
-      {/* Export actions — in-flow disclosure bar. It expands the sticky
-          header itself, so it never floats over or covers page content. */}
-      {exportOpen && (
-        <div
-          id="export-actions"
-          className="export-bar-in hidden border-t border-line bg-[var(--surface-2)] backdrop-blur-md md:block"
-        >
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-5 py-2.5 sm:px-8">
-            <span className="mr-1 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-slate-600 dark:text-slate-400">
-              {t("nav.export")}
-            </span>
-            <button
-              type="button"
-              onClick={() => doExport("png")}
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel/60 px-3 py-1.5 text-[13px] font-medium text-slate-800 transition-all duration-300 ease-out-expo hover:-translate-y-px hover:border-teal-400/40 hover:text-teal-700 dark:text-slate-100 dark:hover:text-teal-200"
-            >
-              <FileImage className="h-3.5 w-3.5 text-oil" />
-              {t("nav.export.png")}
-            </button>
-            <button
-              type="button"
-              onClick={() => doExport("csv")}
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel/60 px-3 py-1.5 text-[13px] font-medium text-slate-800 transition-all duration-300 ease-out-expo hover:-translate-y-px hover:border-teal-400/40 hover:text-teal-700 dark:text-slate-100 dark:hover:text-teal-200"
-            >
-              <FileText className="h-3.5 w-3.5 text-water" />
-              {t("nav.export.csv")}
-            </button>
-            <button
-              type="button"
-              onClick={() => doExport("md")}
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel/60 px-3 py-1.5 text-[13px] font-medium text-slate-800 transition-all duration-300 ease-out-expo hover:-translate-y-px hover:border-teal-400/40 hover:text-teal-700 dark:text-slate-100 dark:hover:text-teal-200"
-            >
-              <FileCode2 className="h-3.5 w-3.5 text-teal-400 dark:text-teal-300" />
-              {t("nav.export.md")}
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Mobile panel */}
       {mobileOpen && (

@@ -129,3 +129,18 @@ competing for screen space and convoluting the header/hero UI.
 
 Same hard rules apply: ≤2 agents concurrent (ran sequentially), skill-first,
 functionality preserved, no local commit as the finish line.
+
+## Hotfix amendment 3 — export format correction (2026-12-25, follow-up)
+
+Product correction: amendment 2's in-flow header bar is the wrong format.
+The PNG/CSV/MD options must be a dropdown attached to the Export button.
+
+| Order | Agent | Scope | Acceptance |
+| --- | --- | --- | --- |
+| 0 | Research | Websearch + webfetch APG menu-button pattern; read `.github/skills/SKILL.md` | Anchored menu-button semantics; Escape returns focus |
+| 1 | A1 Navbar rework | `src/components/Navbar.tsx` — remove in-flow bar; `relative` wrapper + `absolute right-0 top-full` glass dropdown (`#export-menu`, w-56, compact items) | No `export-actions` remains; toggle keeps `aria-expanded`/`aria-controls` + focus-return |
+| 2 | A2 Motion | `app/globals.css` — `.export-menu-in` (fade/slide/scale from top-right) replaces `.export-bar-in`; reduced-motion exclusion updated | Entrance uses `--ease-out-expo`; disabled under reduced motion |
+| 3 | A3 Verify + docs | Typecheck, unit tests, readability guard, build, served-HTML smoke; `SKILL.md` §7 correction, this plan, `README.md` note | All green; stack/structure re-verified (unchanged) |
+
+Same hard rules apply: ≤2 agents concurrent (ran sequentially), skill-first,
+functionality preserved, no local commit as the finish line.

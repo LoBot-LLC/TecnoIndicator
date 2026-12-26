@@ -173,3 +173,15 @@ as part of a UI task.
   detached), and dismissible — a dropdown, but one that never reads as
   a floating panel. Audit: no `export-actions`/`export-bar-in` strings
   may remain; served HTML carries `aria-controls="export-menu"`.
+- **Anchored dropdown must still be minimal (verified amendment).**
+  Even an attached dropdown reads as "competing for space" if it's big
+  or lingers in the sticky header. Current verified sizing: `w-48`,
+  `mt-1.5`, `rounded-xl p-1 shadow-lg`, items `px-2.5 py-2 text-[13px]`
+  with 14px icons and `whitespace-nowrap` (fits EN/ES/VI labels without
+  wrapping) — ~105px tall vs ~136px before. Dismissal stays deliberate
+  (research: click-opened menus must not auto-close on mouse-leave —
+  it interrupts mid-selection), but two deliberate signals were added:
+  **scrolling** closes it, and **Tabbing focus out** of the
+  toggle+menu wrapper closes it (`onBlur` + `relatedTarget` check).
+  Escape still returns focus to the toggle. Audit: menu classes in the
+  built chunk read `mt-1.5 w-48 … rounded-xl p-1 shadow-lg`.

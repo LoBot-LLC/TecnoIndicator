@@ -55,6 +55,15 @@ export default function Navbar() {
     };
   }, [exportOpen]);
 
+  // Scrolling away is a deliberate "done with this" signal: don't let the
+  // anchored menu ride along in the sticky header covering content.
+  useEffect(() => {
+    if (!exportOpen) return;
+    const onScroll = () => setExportOpen(false);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [exportOpen]);
+
   const doExport = (kind: "png" | "csv" | "md") => {
     emit(
       kind === "png"
@@ -104,10 +113,19 @@ export default function Navbar() {
           <SettingsMenu />
 
           {/* Export dropdown — anchored directly to the Export button
-              (absolute, top-full of this relative wrapper), compact and
-              dismissible: outside click, Escape (focus returns here),
-              nav-link click, or choosing an action closes it. */}
-          <div className="relative">
+              (absolute, top-full of this relative wrapper). Deliberately
+              small footprint (w-48, 13px rows, soft shadow) so it never
+              dominates the header, and dismissible by deliberate actions
+              only: outside click, Escape (focus returns here), scrolling,
+              tabbing out, nav-link click, or choosing an action. */}
+          <div
+            className="relative"
+            onBlur={(e) => {
+              if (exportOpen && !e.currentTarget.contains(e.relatedTarget as Node)) {
+                setExportOpen(false);
+              }
+            }}
+          >
             <button
               type="button"
               ref={exportButtonRef}
@@ -125,30 +143,30 @@ export default function Navbar() {
             {exportOpen && (
               <div
                 id="export-menu"
-                className="glass export-menu-in absolute right-0 top-full z-50 mt-2 w-56 origin-top-right overflow-hidden rounded-2xl p-1.5 shadow-2xl"
+                className="glass export-menu-in absolute right-0 top-full z-50 mt-1.5 w-48 origin-top-right overflow-hidden rounded-xl p-1 shadow-lg"
               >
                 <button
                   type="button"
                   onClick={() => doExport("png")}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm text-slate-800 transition-colors hover:bg-brand-400/10 hover:text-teal-700 dark:text-slate-100 dark:hover:bg-brand-400/10 dark:hover:text-teal-200"
+                  className="flex w-full items-center gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-left text-[13px] text-slate-800 transition-colors hover:bg-brand-400/10 hover:text-teal-700 dark:text-slate-100 dark:hover:bg-brand-400/10 dark:hover:text-teal-200"
                 >
-                  <FileImage className="h-4 w-4 shrink-0 text-oil" />
+                  <FileImage className="h-3.5 w-3.5 shrink-0 text-oil" />
                   {t("nav.export.png")}
                 </button>
                 <button
                   type="button"
                   onClick={() => doExport("csv")}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm text-slate-800 transition-colors hover:bg-brand-400/10 hover:text-teal-700 dark:text-slate-100 dark:hover:bg-brand-400/10 dark:hover:text-teal-200"
+                  className="flex w-full items-center gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-left text-[13px] text-slate-800 transition-colors hover:bg-brand-400/10 hover:text-teal-700 dark:text-slate-100 dark:hover:bg-brand-400/10 dark:hover:text-teal-200"
                 >
-                  <FileText className="h-4 w-4 shrink-0 text-water" />
+                  <FileText className="h-3.5 w-3.5 shrink-0 text-water" />
                   {t("nav.export.csv")}
                 </button>
                 <button
                   type="button"
                   onClick={() => doExport("md")}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm text-slate-800 transition-colors hover:bg-brand-400/10 hover:text-teal-700 dark:text-slate-100 dark:hover:bg-brand-400/10 dark:hover:text-teal-200"
+                  className="flex w-full items-center gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-left text-[13px] text-slate-800 transition-colors hover:bg-brand-400/10 hover:text-teal-700 dark:text-slate-100 dark:hover:bg-brand-400/10 dark:hover:text-teal-200"
                 >
-                  <FileCode2 className="h-4 w-4 shrink-0 text-teal-400 dark:text-teal-300" />
+                  <FileCode2 className="h-3.5 w-3.5 shrink-0 text-teal-400 dark:text-teal-300" />
                   {t("nav.export.md")}
                 </button>
               </div>

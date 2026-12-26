@@ -130,6 +130,22 @@ competing for screen space and convoluting the header/hero UI.
 Same hard rules apply: ≤2 agents concurrent (ran sequentially), skill-first,
 functionality preserved, no local commit as the finish line.
 
+## Hotfix amendment 4 — export dropdown convolution (2026-12-25, follow-up)
+
+Bug (repeat report): even the anchored dropdown competes for screen
+space and convolutes the UI. Format stays an anchored dropdown per
+amendment 3; the fix is footprint + dismissal.
+
+| Order | Agent | Scope | Acceptance |
+| --- | --- | --- | --- |
+| 0 | Research | Websearch + webfetch MDN Popover/light-dismiss + UX guidance on mouse-leave | Mouse-leave auto-close rejected (interruptive); deliberate dismissal only |
+| 1 | A1 Navbar compact | `src/components/Navbar.tsx` — menu w-56→w-48, mt-2→mt-1.5, rounded-2xl/shadow-2xl→rounded-xl/shadow-lg, items py-2.5/text-sm→py-2/text-[13px] nowrap; close on scroll + on blur-out of wrapper | Menu ~105px tall; all locales fit unwrapped |
+| 2 | A2 Verify | Typecheck, unit tests, readability guard, build, served-HTML smoke | All green; `mt-1.5 w-48 … shadow-lg` in built chunk |
+| 3 | A3 Docs | `SKILL.md` §7 amendment, this plan, `README.md` bullet | Verified values recorded; stack/structure unchanged |
+
+Same hard rules apply: ≤2 agents concurrent (ran sequentially), skill-first,
+functionality preserved, no local commit as the finish line.
+
 ## Hotfix amendment 3 — export format correction (2026-12-25, follow-up)
 
 Product correction: amendment 2's in-flow header bar is the wrong format.

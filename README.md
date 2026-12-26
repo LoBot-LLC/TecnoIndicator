@@ -94,9 +94,9 @@ documented as a reusable skill in [`.github/skills/SKILL.md`](.github/skills/SKI
   [`.github/skills/SKILL.md`](.github/skills/SKILL.md) §7.
 - **Navbar export dropdown** — the Export button toggles a compact glass
   dropdown anchored directly beneath it (`aria-expanded` / `aria-controls`,
-  Escape closes and returns focus, outside click dismisses) with PNG /
-  CSV / Markdown actions; it opens from the button's top-right corner with
-  a short expo fade/slide.
+  Escape closes and returns focus; outside click, scrolling, tabbing out,
+  or choosing an action dismisses) with PNG / CSV / Markdown actions; it
+  opens from the button's top-right corner with a short expo fade/slide.
 
 ## Getting started
 

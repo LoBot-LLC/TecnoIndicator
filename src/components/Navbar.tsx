@@ -55,15 +55,6 @@ export default function Navbar() {
     };
   }, [exportOpen]);
 
-  // Scrolling away is a deliberate "done with this" signal: don't let the
-  // anchored menu ride along in the sticky header covering content.
-  useEffect(() => {
-    if (!exportOpen) return;
-    const onScroll = () => setExportOpen(false);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [exportOpen]);
-
   const doExport = (kind: "png" | "csv" | "md") => {
     emit(
       kind === "png"
@@ -80,6 +71,12 @@ export default function Navbar() {
     <header
       id="top"
       ref={headerRef}
+      onBlur={(e) => {
+        // Tabbing focus out of the header is a deliberate dismissal.
+        if (exportOpen && !e.currentTarget.contains(e.relatedTarget as Node)) {
+          setExportOpen(false);
+        }
+      }}
       className={`sticky top-0 z-50 border-b transition-all duration-300 ease-out-expo ${
         scrolled
           ? "border-line bg-[var(--surface)] backdrop-blur-xl shadow-[0_8px_30px_rgba(0,0,0,0.35)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.5)]"
@@ -112,66 +109,23 @@ export default function Navbar() {
           {/* Settings (currency, theme, fonts, units) */}
           <SettingsMenu />
 
-          {/* Export dropdown — anchored directly to the Export button
-              (absolute, top-full of this relative wrapper). Deliberately
-              small footprint (w-48, 13px rows, soft shadow) so it never
-              dominates the header, and dismissible by deliberate actions
-              only: outside click, Escape (focus returns here), scrolling,
-              tabbing out, nav-link click, or choosing an action. */}
-          <div
-            className="relative"
-            onBlur={(e) => {
-              if (exportOpen && !e.currentTarget.contains(e.relatedTarget as Node)) {
-                setExportOpen(false);
-              }
-            }}
+          {/* Export disclosure toggle — reveals the in-flow export bar
+              below the header row (expands the sticky header itself;
+              never overlays page content). */}
+          <button
+            type="button"
+            ref={exportButtonRef}
+            onClick={() => setExportOpen((v) => !v)}
+            aria-expanded={exportOpen}
+            aria-controls="export-actions"
+            className="glass-soft flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-slate-800 transition-all duration-300 ease-out-expo hover:border-teal-400/40 hover:text-teal-700 dark:text-slate-100 dark:hover:text-teal-200"
           >
-            <button
-              type="button"
-              ref={exportButtonRef}
-              onClick={() => setExportOpen((v) => !v)}
-              aria-expanded={exportOpen}
-              aria-controls="export-menu"
-              className="glass-soft flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-slate-800 transition-all duration-300 ease-out-expo hover:border-teal-400/40 hover:text-teal-700 dark:text-slate-100 dark:hover:text-teal-200"
-            >
-              <Download className="h-4 w-4 text-teal-600 dark:text-teal-300" />
-              {t("nav.export")}
-              <ChevronDown
-                className={`h-3.5 w-3.5 text-slate-700 dark:text-slate-200 transition-transform ${exportOpen ? "rotate-180" : ""}`}
-              />
-            </button>
-            {exportOpen && (
-              <div
-                id="export-menu"
-                className="glass export-menu-in absolute right-0 top-full z-50 mt-1.5 w-48 origin-top-right overflow-hidden rounded-xl p-1 shadow-lg"
-              >
-                <button
-                  type="button"
-                  onClick={() => doExport("png")}
-                  className="flex w-full items-center gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-left text-[13px] text-slate-800 transition-colors hover:bg-brand-400/10 hover:text-teal-700 dark:text-slate-100 dark:hover:bg-brand-400/10 dark:hover:text-teal-200"
-                >
-                  <FileImage className="h-3.5 w-3.5 shrink-0 text-oil" />
-                  {t("nav.export.png")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => doExport("csv")}
-                  className="flex w-full items-center gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-left text-[13px] text-slate-800 transition-colors hover:bg-brand-400/10 hover:text-teal-700 dark:text-slate-100 dark:hover:bg-brand-400/10 dark:hover:text-teal-200"
-                >
-                  <FileText className="h-3.5 w-3.5 shrink-0 text-water" />
-                  {t("nav.export.csv")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => doExport("md")}
-                  className="flex w-full items-center gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-left text-[13px] text-slate-800 transition-colors hover:bg-brand-400/10 hover:text-teal-700 dark:text-slate-100 dark:hover:bg-brand-400/10 dark:hover:text-teal-200"
-                >
-                  <FileCode2 className="h-3.5 w-3.5 shrink-0 text-teal-400 dark:text-teal-300" />
-                  {t("nav.export.md")}
-                </button>
-              </div>
-            )}
-          </div>
+            <Download className="h-4 w-4 text-teal-600 dark:text-teal-300" />
+            {t("nav.export")}
+            <ChevronDown
+              className={`h-3.5 w-3.5 text-slate-700 dark:text-slate-200 transition-transform ${exportOpen ? "rotate-180" : ""}`}
+            />
+          </button>
 
         {/* GitHub */}
         <a
@@ -196,6 +150,46 @@ export default function Navbar() {
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
+
+      {/* Export actions — in-flow bar inside the sticky header. Opening it
+          grows the header and pushes page content down; nothing floats
+          over the hero or competes with page content. */}
+      {exportOpen && (
+        <div
+          id="export-actions"
+          className="export-bar-in hidden border-t border-line bg-[var(--surface-2)] backdrop-blur-md md:block"
+        >
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-5 py-2.5 sm:px-8">
+            <span className="mr-1 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-slate-600 dark:text-slate-400">
+              {t("nav.export")}
+            </span>
+            <button
+              type="button"
+              onClick={() => doExport("png")}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-panel/60 px-3 py-1.5 text-[13px] font-medium text-slate-800 transition-all duration-300 ease-out-expo hover:-translate-y-px hover:border-teal-400/40 hover:text-teal-700 dark:text-slate-100 dark:hover:text-teal-200"
+            >
+              <FileImage className="h-3.5 w-3.5 shrink-0 text-oil" />
+              {t("nav.export.png")}
+            </button>
+            <button
+              type="button"
+              onClick={() => doExport("csv")}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-panel/60 px-3 py-1.5 text-[13px] font-medium text-slate-800 transition-all duration-300 ease-out-expo hover:-translate-y-px hover:border-teal-400/40 hover:text-teal-700 dark:text-slate-100 dark:hover:text-teal-200"
+            >
+              <FileText className="h-3.5 w-3.5 shrink-0 text-water" />
+              {t("nav.export.csv")}
+            </button>
+            <button
+              type="button"
+              onClick={() => doExport("md")}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-panel/60 px-3 py-1.5 text-[13px] font-medium text-slate-800 transition-all duration-300 ease-out-expo hover:-translate-y-px hover:border-teal-400/40 hover:text-teal-700 dark:text-slate-100 dark:hover:text-teal-200"
+            >
+              <FileCode2 className="h-3.5 w-3.5 shrink-0 text-teal-400 dark:text-teal-300" />
+              {t("nav.export.md")}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Mobile panel */}
       {mobileOpen && (

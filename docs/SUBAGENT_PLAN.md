@@ -146,6 +146,21 @@ amendment 3; the fix is footprint + dismissal.
 Same hard rules apply: ≤2 agents concurrent (ran sequentially), skill-first,
 functionality preserved, no local commit as the finish line.
 
+## Hotfix amendment 5 — export format: in-flow bar (2026-12-25, follow-up)
+
+Latest product direction supersedes amendments 3–4: use the in-flow bar.
+Any anchored dropdown still overlays the hero and competes for space.
+
+| Order | Agent | Scope | Acceptance |
+| --- | --- | --- | --- |
+| 0 | Research | Websearch + webfetch APG disclosure (in-flow panel variant); read `.github/skills/SKILL.md` | Disclosure semantics retained (`aria-expanded`/`aria-controls`, Escape returns focus) |
+| 1 | A1 Navbar rework | `src/components/Navbar.tsx` — remove anchored dropdown + scroll-close; standalone toggle + in-flow `#export-actions` bar with compact pills; tab-out closes via header `onBlur` | No `export-menu`/`absolute right-0` remains; export events unchanged |
+| 2 | A2 Motion | `app/globals.css` — `.export-bar-in` replaces `.export-menu-in`; reduced-motion list updated | Expo entrance; disabled under reduced motion |
+| 3 | A3 Verify + docs | Typecheck, unit tests, readability guard, build, served-HTML smoke; `SKILL.md` §7 correction 2, this plan, `README.md` bullet | All green; stack/structure re-verified (unchanged) |
+
+Same hard rules apply: ≤2 agents concurrent (ran sequentially), skill-first,
+functionality preserved, no local commit as the finish line.
+
 ## Hotfix amendment 3 — export format correction (2026-12-25, follow-up)
 
 Product correction: amendment 2's in-flow header bar is the wrong format.

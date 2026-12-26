@@ -92,11 +92,12 @@ documented as a reusable skill in [`.github/skills/SKILL.md`](.github/skills/SKI
   normal flow below the commodity rows (never absolutely positioned), so it
   can never paint over the Water row; documented in
   [`.github/skills/SKILL.md`](.github/skills/SKILL.md) §7.
-- **Navbar export dropdown** — the Export button toggles a compact glass
-  dropdown anchored directly beneath it (`aria-expanded` / `aria-controls`,
-  Escape closes and returns focus; outside click, scrolling, tabbing out,
-  or choosing an action dismisses) with PNG / CSV / Markdown actions; it
-  opens from the button's top-right corner with a short expo fade/slide.
+- **Navbar export bar** — the Export button is an accessible disclosure
+  (`aria-expanded` / `aria-controls`, Escape returns focus) that expands a
+  compact in-flow bar inside the sticky header with PNG / CSV / Markdown
+  pill actions; the header grows and page content shifts down instead of
+  anything overlaying it. Outside click, tabbing out, a nav-link click, or
+  choosing an action dismisses it.
 
 ## Getting started
 

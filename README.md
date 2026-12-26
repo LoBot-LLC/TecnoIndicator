@@ -92,6 +92,10 @@ documented as a reusable skill in [`.github/skills/SKILL.md`](.github/skills/SKI
   normal flow below the commodity rows (never absolutely positioned), so it
   can never paint over the Water row; documented in
   [`.github/skills/SKILL.md`](.github/skills/SKILL.md) §7.
+- **Navbar export actions** — the Export toggle is an accessible disclosure
+  (`aria-expanded` / `aria-controls`, Escape returns focus) that expands a
+  slim in-flow bar inside the sticky header with compact PNG/CSV/Markdown
+  pill actions, instead of a floating dropdown over page content.
 
 ## Getting started
 

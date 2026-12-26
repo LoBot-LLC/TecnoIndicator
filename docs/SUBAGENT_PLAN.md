@@ -114,3 +114,18 @@ Oceania" pill (`absolute -bottom-3`) overlapped the Water commodity row.
 
 Same hard rules apply: ≤2 agents concurrent (this hotfix ran sequentially),
 skill-first, functionality preserved, no local commit as the finish line.
+
+## Hotfix amendment 2 — export dropdown overlay (2026-12-25, follow-up)
+
+Bug: the navbar Export dropdown (PNG/CSV/MD) floated over page content,
+competing for screen space and convoluting the header/hero UI.
+
+| Order | Agent | Scope | Acceptance |
+| --- | --- | --- | --- |
+| 0 | Research | Websearch + webfetch APG disclosure pattern; read `.github/skills/SKILL.md` | Pattern chosen: non-modal disclosure, in-flow reveal, Escape returns focus |
+| 1 | A1 Navbar rework | `src/components/Navbar.tsx` — remove absolute dropdown; toggle gains `aria-expanded`/`aria-controls`/focus-return; compact pill actions | No `absolute right-0` menu remains; export events unchanged |
+| 2 | A2 Motion | `app/globals.css` — `.export-bar-in` keyframe + reduced-motion exclusion | Entrance uses `--ease-out-expo`; disabled under reduced motion |
+| 3 | A3 Verify + docs | Typecheck, unit tests, readability guard, build, served-HTML smoke; `SKILL.md` §7, this plan, `README.md` note | All green; stack/structure re-verified (unchanged) |
+
+Same hard rules apply: ≤2 agents concurrent (ran sequentially), skill-first,
+functionality preserved, no local commit as the finish line.

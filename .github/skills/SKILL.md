@@ -142,3 +142,17 @@ as part of a UI task.
   pill span); the card grows to fit and nothing can be covered. Audit:
   `grep -rn "absolute -bottom" src app` must stay empty; confirm the
   served HTML (`curl localhost:3100/`) has no `-bottom-3` badge class.
+- **Floating header dropdowns convolute the UI (verified fix).** The
+  navbar Export menu was an absolutely-positioned glass card
+  (`absolute right-0 mt-2 w-52`) floating over page content — it competed
+  for the same screen space as the hero and visually detached from its
+  trigger. Verified fix: a **non-modal disclosure** (WAI APG pattern) —
+  the toggle carries `aria-expanded` + `aria-controls="export-actions"`,
+  and the actions render as a slim **in-flow bar inside the sticky
+  header** (`#export-actions`, `.export-bar-in` entrance, compact pills).
+  The header grows; nothing overlays content. Escape closes and returns
+  focus to the toggle; pointer-down outside the header, nav-link clicks,
+  and choosing an action close it. Audit: no `absolute right-0` dropdown
+  may remain in `Navbar.tsx`; served HTML must contain
+  `aria-controls="export-actions"` and zero `glass absolute` menus.
+  Same lesson as the badge fix above: in-flow beats absolute in headers.

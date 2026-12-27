@@ -206,3 +206,51 @@ as part of a UI task.
   anchored dropdown → compact dropdown → **in-flow bar (current)**;
   follow the latest product direction, keep the compact sizing and
   deliberate dismissal either way.
+
+## 8. SEO & metadata system (verified)
+
+External skill utilized: **optimise-seo** (`mblode/agent-skills`, via
+skills.sh — <https://www.skills.sh/mblode/agent-skills/optimise-seo>).
+Applied from it: (a) allowed surface = `metadata`/`generateMetadata`,
+JSON-LD, `app/sitemap.ts`, `app/robots.ts`, error pages; (b) read the
+**bundled** Next docs matching the installed version
+(`node_modules/next/dist/docs/01-app/...`) before coding metadata/OG
+work; (c) verify with **served-page evidence**, not just build success.
+
+System (verified by curl on the production build):
+
+- **Generator utility:** `src/lib/metadata.ts` — `buildMetadata(input)`
+  (unique title/description/canonical, Open Graph, Twitter
+  `summary_large_image`, robots incl. `googleBot` max-image-preview)
+  and `rootMetadata()` (`metadataBase` + title template
+  `%s | TecnoIndicator`). Root layout uses it; JSON-LD Organization/
+  WebSite scripts and the homepage `SoftwareApplication` schema are
+  unchanged.
+- **Client pages can't carry metadata.** `/` and `/region/[regionId]`
+  are `"use client"` — metadata lives in server layouts:
+  `app/layout.tsx` (home) and `app/region/[regionId]/layout.tsx`
+  (`generateMetadata`, `params: Promise<...>` in Next 16) producing
+  e.g. `<title>Africa Forecasts | TecnoIndicator</title>` with the
+  region blurb as description. Unknown regions get a "Region not
+  found" title instead of crashing.
+- **Social images are file conventions, not `openGraph.images`:**
+  `app/opengraph-image.tsx` + `app/twitter-image.tsx` and per-region
+  variants render 1200×630 cards via the shared Satori renderer in
+  `app/_og/og-image.tsx` (deep-space palette, solid translucent discs
+  — no gradients in Satori). When metadata omits `images`, Next injects
+  absolute URLs resolved through `metadataBase`.
+- **Verified pitfall:** `generateImageMetadata` items require an `id`
+  on *every* item — including during build page-data collection when
+  `params` may be empty. Our per-region image therefore uses a static
+  `alt` export instead (the region name is rendered into the image).
+- **404** has its own server page + metadata (`app/not-found.tsx`,
+  "Page not found | TecnoIndicator", no canonical).
+- **Sitemap** lists the home anchors (`/#forecast` etc. — there are no
+  standalone `/forecast` routes; only `/api/forecast`) plus every real
+  `/region/{global,americas,europe,asia,africa,oceania}` route.
+- **Audit (must all hold after `pnpm build` + `pnpm start`):**
+  `curl -s localhost:3100/` shows title/description/canonical/
+  `og:image`/`twitter:card`; `/region/africa` shows the templated
+  title + regional `og:image`; `/opengraph-image` and
+  `/region/africa/opengraph-image` return `200 image/png`;
+  `/sitemap.xml` contains all six `/region/...` URLs.

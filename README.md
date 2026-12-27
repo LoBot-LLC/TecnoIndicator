@@ -99,6 +99,30 @@ documented as a reusable skill in [`.github/skills/SKILL.md`](.github/skills/SKI
   anything overlaying it. Outside click, tabbing out, a nav-link click, or
   choosing an action dismisses it.
 
+## SEO & metadata
+
+Every indexable route gets a unique title, meta description, canonical URL,
+Open Graph and Twitter card from the central generator in
+`src/lib/metadata.ts` (`buildMetadata` / `rootMetadata`), applied in server
+layouts — the dashboard pages themselves are client components, so metadata
+lives in `app/layout.tsx` (home defaults + `%s | TecnoIndicator` template)
+and `app/region/[regionId]/layout.tsx` (`generateMetadata` per region).
+Social images are generated 1200×630 cards via the `opengraph-image` /
+`twitter-image` file conventions (`app/_og/og-image.tsx`), including
+per-region variants. The 404 page (`app/not-found.tsx`) has its own title.
+
+| Route | Title | Social image |
+| --- | --- | --- |
+| `/` | TecnoIndicator — Oil, Electricity & Water Price Forecasts | `/opengraph-image`, `/twitter-image` |
+| `/region/[regionId]` | `{Region} Forecasts \| TecnoIndicator` | `/region/[regionId]/opengraph-image` (+ twitter) |
+| 404 | Page not found \| TecnoIndicator | — |
+
+Note: `/forecast`, `/solutions`, `/factors`, `/about` are in-page anchor
+sections of the single-page dashboard (`/#forecast` etc.), covered by the
+home metadata and listed in `sitemap.xml` alongside the real
+`/region/[regionId]` routes. Verify any route with
+`curl -s localhost:3000/region/africa | grep -o '<title>[^<]*</title>'`.
+
 ## Getting started
 
 Requirements: Node 26.x (see `engines`; Node 22 works with a warning) and pnpm
@@ -162,10 +186,16 @@ node scripts/readability.test.mjs
 │   │   ├── forecast/route.ts · regional-forecast/route.ts
 │   │   ├── health/route.ts · prices/route.ts · rates/route.ts
 │   │   ├── solutions/route.ts · telemetry/route.ts
-│   ├── region/[regionId]/page.tsx  # Regional detail page (chart, factors, exports)
+│   ├── region/[regionId]/         # Regional detail route
+│   │   ├── page.tsx               #   Chart, factors, exports (client)
+│   │   ├── layout.tsx             #   Server layout: per-region generateMetadata
+│   │   └── opengraph-image.tsx · twitter-image.tsx  # Per-region social cards
+│   ├── _og/og-image.tsx          # Shared 1200×630 social-card renderer (next/og)
+│   ├── opengraph-image.tsx · twitter-image.tsx      # Home social cards
 │   ├── fonts.css                 # Self-hosted Fontsource imports (Signal Horizon type)
 │   ├── globals.css               # Tailwind 4 theme tokens, atmosphere/reading-layer, glass, motion
-│   ├── layout.tsx                # Root layout: providers, atmosphere stage, JSON-LD, favicon
+│   ├── layout.tsx                # Root layout: providers, atmosphere stage, JSON-LD, favicon, root metadata
+│   ├── not-found.tsx             # Branded 404 with its own metadata
 │   ├── page.tsx                  # Home dashboard (live market, polling, sections)
 │   ├── robots.ts · sitemap.ts
 ├── src/
@@ -177,9 +207,9 @@ node scripts/readability.test.mjs
 │   ├── context/                  # ThemeContext, FontContext, CurrencyContext, UnitContext
 │   ├── hook/                     # useLiveMarket, useAlerts, useFlash
 │   ├── i18n/                     # LanguageContext, dictionaries, regionText, withLang
-│   ├── lib/                      # model, fonts, correlation, currencies, units,
-│   │                             # events, markdown, regionDetail, truncate,
-│   │                             # alerts/userKey (+ __tests__)
+│   ├── lib/                      # model, fonts, metadata (SEO generator), correlation,
+│   │                             # currencies, units, events, markdown, regionDetail,
+│   │                             # truncate, alerts/userKey (+ __tests__)
 │   └── utils/cn.ts               # clsx + tailwind-merge helper
 ├── lib/
 │   ├── api/_shared/              # cache, redis, http, regions, language/translate,

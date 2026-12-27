@@ -6,8 +6,10 @@
  */
 
 import type { MetadataRoute } from "next";
+import { REGIONS } from "../src/lib/model";
+import { SITE_URL } from "../src/lib/metadata";
 
-const baseUrl = "https://tecnoindicator.vercel.app";
+const baseUrl = SITE_URL;
 
 export default function sitemap(): MetadataRoute.Sitemap {
   // For a single-page application, we include the main URL and the key anchor sections
@@ -44,6 +46,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.5,
     },
+    // Per-region forecast pages (real routes with their own metadata/OG images)
+    ...REGIONS.map((region) => ({
+      url: `${baseUrl}/region/${region.id}`,
+      lastModified: new Date(),
+      changeFrequency: "weekly" as const,
+      priority: region.id === "global" ? 0.9 : 0.7,
+    })),
   ];
 
   return routes as MetadataRoute.Sitemap;

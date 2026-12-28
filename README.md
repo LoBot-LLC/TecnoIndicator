@@ -238,15 +238,43 @@ node scripts/readability.test.mjs
 └── LICENSE                       # MIT
 ```
 
-## How the redesign was done
+---
 
-Work was organised as four sequential workstreams (max two concurrent) under
-the foundation plan in [`docs/SUBAGENT_PLAN.md`](docs/SUBAGENT_PLAN.md), using
-the skill in [`.github/skills/SKILL.md`](.github/skills/SKILL.md):
-(1) font + token foundation, (2) component restyle, (3) atmosphere/motion
-craft, (4) docs + full verification. Forecasting behaviour, API contracts and
-i18n keys were preserved throughout.
+## 🤝 Contributing
 
-## Licence
+We welcome contributions from everyone, including AI-generated and AI-assisted code.
 
-MIT — see [`LICENSE`](LICENSE).
+### Our Standards
+
+- Be respectful and inclusive.
+- Provide constructive feedback.
+- Focus on improving the project.
+
+### Contribution Guidelines
+
+- All contributions are welcome (features, bug fixes, documentation, design improvements, etc.).
+- AI-generated / AI-assisted contributions are explicitly allowed, but you must rigorously test the codebase before pushing.
+- Always run the site in multiple browsers and test responsiveness, the 3D scene on a low-end device, keyboard navigation and reduced-motion mode.
+- Open a Pull Request with a clear description of changes.
+- You are required to justify why your UI looks better and more consistent compared to the original one if your Pull Request changes the UI.
+- Ensure your code passes `npm run typecheck`, `npm run lint` and `npm run build` before submitting.
+- Reference any related issues.
+
+Violations of this Code of Conduct may result in temporary or permanent bans from the project.
+
+---
+
+## 📄 License
+
+**BSD 3-Clause License** — see [LICENSE](LICENSE) for details.
+
+```
+Copyright (c) 2026, LoBot LLC
+```
+
+---
+
+## 🙏 Credits
+
+**Author & Maintainer**
+🤖 [LoBot LLC](https://github.com/LoBot-LLC)

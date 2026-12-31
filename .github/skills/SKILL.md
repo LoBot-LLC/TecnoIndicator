@@ -254,3 +254,65 @@ System (verified by curl on the production build):
   title + regional `og:image`; `/opengraph-image` and
   `/region/africa/opengraph-image` return `200 image/png`;
   `/sitemap.xml` contains all six `/region/...` URLs.
+
+## 9. Supabase Postgres best practices (installed skill)
+
+External skill utilized: **supabase-postgres-best-practices** — installed from
+skills.sh (<https://skills.sh/supabase/agent-skills/supabase-postgres-best-practices>).
+
+- **Install command:**
+  `npx skills add https://github.com/supabase/agent-skills --skill supabase-postgres-best-practices`
+- **Local path:** `.agents/skills/supabase-postgres-best-practices/` (tracked
+  in `skills-lock.json`; source `supabase/agent-skills`).
+- **When to use:** load/read it before any SQL, schema, RLS, index, trigger,
+  migration or data-ingestion change that touches Postgres/Supabase in this
+  repo (including `supabase/schema.sql` and the `price_history` ingest path).
+
+Rules applied in this repo (`supabase/schema.sql` + price-history handlers):
+
+- **Composite primary key includes the partition column** — `price_history`
+  uses `primary key (commodity, region, period, source)` (no serial id) so
+  TimescaleDB can convert it into a hypertable partitioned on `period`
+  (`create_hypertable(..., if_not_exists => true, migrate_data => true)`
+  inside a guarded `do $$` block that no-ops on plain Postgres/Supabase).
+- **Indexes match query shapes** — covering/ordered read indexes on
+  `(commodity, region, period desc)` and `(period desc)`; alerts keep
+  user-key and partial-active indexes.
+- **RLS** — wrap auth helper calls as `(select ...)` in policies (snapshot
+  once per statement instead of per row). Market data gets public
+  read-only `SELECT` policies for `anon, authenticated`; no write policies
+  exist for client roles. Ingest-run rows have RLS enabled with no anon
+  policies.
+- **SECURITY DEFINER wiring** — `upsert_price_history(jsonb)` sets
+  `search_path = ''`, schema-qualifies every identifier (`public.price_history`,
+  `public.upsert_price_history`), revokes execute from `public, anon,
+  authenticated`, and grants execute to `service_role` only.
+- **Atomic upserts** — `insert ... on conflict (commodity, region, period,
+  source) do update set ...`, preserving idempotent re-ingests.
+- **Types** — `timestamptz` for timestamps, `numeric(14,4)` for prices,
+  `date` with a `extract(day from period) = 1` check for monthly periods.
+- **Batch inserts** — ingest writes in chunks of 500 rows per RPC call to stay
+  within statement/payload limits.
+
+### Backtesting & historical price series
+
+- **Data flow:** Supabase `price_history` → `readPriceHistory()` →
+  `getHistorySeries()` merges live rows over the deterministic 10-year model
+  series (`generateHistoricalSeries` / `mergeHistoryWithLive`) → pure engine
+  (`runBacktest` / `validateBacktestRequest` / `backtestToCsv`) →
+  `/api/backtest`, `/api/history`, `/api/cron/ingest-prices`.
+- **UI:** `BacktestPanel` (`src/components/BacktestPanel.tsx`) renders the
+  `#backtest` section — form controls (commodity, region, alert threshold or
+  forecast horizon, year range, saved-alert presets from `useAlerts`), empty
+  state, summary + metric cards, annual table, Chart.js timeline, accessible
+  timeline table and CSV export. The hook `useBacktest`
+  (`src/hook/useBacktest.ts`) POSTs to `/api/backtest`, falls back to the
+  local pure engine (dataSource `local_model`) on API/network failure, and
+  exposes `downloadBacktestCsv`.
+- **i18n:** all `backtest.*` and `nav.backtest` keys exist in `en`, `es`, `vi`
+  in `src/i18n/dictionaries.ts`; every new key must be added to all three.
+- **Tests:** `src/lib/__tests__/backtest.test.mjs` (engine, history,
+  validation, CSV), `lib/api/handlers/__tests__/backtest.test.mjs` (query
+  parsing, handler envelope, history series), and
+  `lib/api/handlers/__tests__/priceHistory.test.mjs` (EIA/World Bank parsers,
+  URL builders, row normalization). Run `pnpm test`.

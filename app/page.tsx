@@ -10,6 +10,7 @@ import SolutionsSection from "@/components/SolutionsSection";
 import FactorsSection from "@/components/FactorsSection";
 import RegionalEvaluation from "@/components/RegionalEvaluation";
 import AlertsPanel from "@/components/AlertsPanel";
+import BacktestPanel from "@/components/BacktestPanel";
 import AboutSection from "@/components/AboutSection";
 import Footer from "@/components/Footer";
 import { useLiveMarket } from "@/hook/useLiveMarket";
@@ -411,6 +412,7 @@ export default function HomePage() {
             factorsLoaded={regionalFactorsLoaded[scope] ?? false}
           />
           <AlertsPanel />
+          <BacktestPanel />
           <AboutSection />
         </main>
         <Footer lastUpdated={lastUpdated} />

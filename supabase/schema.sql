@@ -84,3 +84,127 @@ create policy "alert_events_select_own" on public.alert_events
 drop policy if exists "alert_events_insert_own" on public.alert_events;
 create policy "alert_events_insert_own" on public.alert_events
   for insert to anon, authenticated with check (user_key is not null and length(user_key) > 0);
+
+-- =============================================================================
+-- Price history — historical monthly series for oil / electricity / water.
+-- Stores public, read-only market data (one row per commodity/region/month/source).
+-- Safe to re-run: uses CREATE TABLE IF NOT EXISTS / CREATE INDEX IF NOT EXISTS.
+-- =============================================================================
+
+-- No serial id on purpose: the composite primary key includes the `period`
+-- partitioning column, which lets TimescaleDB convert this table into a
+-- hypertable when the extension is available.
+create table if not exists public.price_history (
+  commodity text not null check (commodity in ('oil', 'electricity', 'water')),
+  region text not null default 'global'
+    check (region in ('global', 'asia', 'europe', 'africa', 'americas', 'oceania')),
+  period date not null check (extract(day from period) = 1),
+  price numeric(14,4) not null check (price > 0),
+  unit text not null,
+  source text not null,
+  source_series text,
+  ingested_at timestamptz not null default now(),
+  primary key (commodity, region, period, source)
+);
+
+create index if not exists price_history_commodity_region_period_idx
+  on public.price_history (commodity, region, period desc);
+create index if not exists price_history_period_idx
+  on public.price_history (period desc);
+
+-- TimescaleDB is optional: Supabase and regular Postgres work without it. If the
+-- extension is installed, convert price_history into a hypertable partitioned on
+-- `period`. Any failure (missing function, permissions, etc.) is swallowed so
+-- this script remains safe on plain Postgres.
+do $$
+begin
+  if exists (select 1 from pg_extension where extname = 'timescaledb') then
+    begin
+      perform create_hypertable(
+        'public.price_history',
+        'period',
+        if_not_exists => true,
+        migrate_data => true
+      );
+    exception when others then
+      raise notice 'price_history: skipping TimescaleDB hypertable conversion: %', sqlerrm;
+    end;
+  end if;
+end
+$$;
+
+-- Observability table for each ingestion run (cron or manual). Written only by
+-- the server-side service-role path; no anon policies are created below.
+create table if not exists public.price_history_ingest_runs (
+  id bigint generated always as identity primary key,
+  started_at timestamptz not null default now(),
+  finished_at timestamptz,
+  status text not null default 'ok' check (status in ('ok', 'partial', 'error')),
+  rows_written int not null default 0,
+  summary jsonb,
+  error text
+);
+
+create index if not exists price_history_ingest_runs_started_at_idx
+  on public.price_history_ingest_runs (started_at desc);
+
+-- =============================================================================
+-- Row Level Security
+-- The app reads market data through the anon key (public SELECT only). Writes
+-- are server-side only: they require SUPABASE_SERVICE_ROLE_KEY (service_role
+-- bypasses RLS) or the SECURITY DEFINER RPC below, which is granted to
+-- service_role only. price_history_ingest_runs has no anon/authenticated
+-- policies, so it is invisible/unwritable through the anon key path.
+-- =============================================================================
+alter table public.price_history enable row level security;
+alter table public.price_history_ingest_runs enable row level security;
+
+drop policy if exists "price_history_select_public" on public.price_history;
+create policy "price_history_select_public" on public.price_history
+  for select to anon, authenticated using (true);
+
+-- No insert/update/delete policies for anon or authenticated on price_history,
+-- and no policies at all on price_history_ingest_runs.
+
+-- Service-side bulk upsert helper. SECURITY DEFINER + empty search_path with
+-- schema-qualified identifiers; execute is revoked from public/anon/authenticated
+-- and granted to service_role so the cron can persist rows with a service key.
+create or replace function public.upsert_price_history(p_rows jsonb)
+returns int
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_count int;
+begin
+  insert into public.price_history (commodity, region, period, price, unit, source, source_series)
+  select
+    r.commodity,
+    coalesce(nullif(r.region, ''), 'global'),
+    r.period,
+    r.price,
+    r.unit,
+    r.source,
+    r.source_series
+  from jsonb_to_recordset(coalesce(p_rows, '[]'::jsonb)) as r(
+    commodity text,
+    region text,
+    period date,
+    price numeric,
+    unit text,
+    source text,
+    source_series text
+  )
+  on conflict (commodity, region, period, source) do update
+    set price = excluded.price,
+        unit = excluded.unit,
+        source_series = excluded.source_series,
+        ingested_at = now();
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$$;
+
+revoke execute on function public.upsert_price_history(jsonb) from public, anon, authenticated;
+grant execute on function public.upsert_price_history(jsonb) to service_role;

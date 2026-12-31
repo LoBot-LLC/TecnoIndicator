@@ -62,16 +62,27 @@ describe("resolveFestiveQuality", () => {
     });
   });
 
-  it("uses static mode whenever reduced motion is requested", () => {
-    for (const webgl of [true, false]) {
-      for (const mobile of [true, false]) {
-        assert.deepEqual(resolveFestiveQuality({ webgl, reducedMotion: true, mobile }), {
-          mode: "static",
-          particleCount: 0,
-          dprCap: 1,
-        });
-      }
-    }
+  it("uses calm mode with opacity-only twinkle particles under reduced motion", () => {
+    assert.deepEqual(resolveFestiveQuality({ webgl: true, reducedMotion: true, mobile: false }), {
+      mode: "calm",
+      particleCount: 24,
+      dprCap: 1,
+    });
+    assert.deepEqual(resolveFestiveQuality({ webgl: false, reducedMotion: true, mobile: false }), {
+      mode: "calm",
+      particleCount: 24,
+      dprCap: 1,
+    });
+    assert.deepEqual(resolveFestiveQuality({ webgl: true, reducedMotion: true, mobile: true }), {
+      mode: "calm",
+      particleCount: 16,
+      dprCap: 1,
+    });
+    assert.deepEqual(resolveFestiveQuality({ webgl: false, reducedMotion: true, mobile: true }), {
+      mode: "calm",
+      particleCount: 16,
+      dprCap: 1,
+    });
   });
 });
 

@@ -59,6 +59,18 @@ function setupDomAnimations(gsap: Gsap, root: HTMLElement): { revert: () => void
     });
 
     root.querySelectorAll(".festive-twinkle").forEach((el, i) => {
+      // Lantern glow breathes opacity only — scaling the shape looks wrong.
+      if (el.classList.contains("festive-lantern__body")) {
+        gsap.to(el, {
+          opacity: 0.35,
+          duration: 1.1 + (i % 5) * 0.28,
+          ease: "sine.inOut",
+          repeat: -1,
+          yoyo: true,
+          delay: (i % 7) * 0.17,
+        });
+        return;
+      }
       gsap.to(el, {
         opacity: 0.35,
         scale: 0.86,
@@ -109,6 +121,7 @@ function buildCnyScene(
   const root = new THREE.Group();
   root.position.set(mobile ? 0 : 1.85, 0.05, 0);
   root.scale.setScalar(mobile ? 0.82 : 1);
+  const rootBaseY = root.position.y;
 
   const bob = new THREE.Group();
   root.add(bob);
@@ -261,12 +274,15 @@ function buildCnyScene(
   const update = (dt: number, elapsed: number, pointer: { x: number; y: number }) => {
     root.rotation.y = elapsed * 0.16 + pointer.x * 0.34;
     root.rotation.x = pointer.y * 0.16;
+    // Gentle idle float keeps the whole scene alive even at rest.
+    root.position.y = rootBaseY + Math.sin(elapsed * 0.5) * 0.12;
     bob.position.y = Math.sin(elapsed * 0.9) * 0.08;
     lantern.rotation.z = -0.1 + Math.sin(elapsed * 0.7) * 0.06;
     lantern.scale.setScalar(1 + fx.pulse * 0.07);
     coreMat.emissiveIntensity = 0.55 + fx.pulse * 1.15;
     glowLight.intensity = 26 + fx.pulse * 34;
 
+    orbit.rotation.z = Math.sin(elapsed * 0.3) * 0.08;
     for (const o of orbiters) {
       const a = o.phase + elapsed * o.speed;
       o.mesh.position.set(
@@ -277,6 +293,7 @@ function buildCnyScene(
       o.mesh.rotation.y = a * 1.6;
     }
     points.rotation.y = elapsed * 0.04;
+    points.position.y = Math.sin(elapsed * 0.22) * 0.35;
 
     for (let i = rings.length - 1; i >= 0; i--) {
       const r = rings[i];
@@ -342,6 +359,7 @@ function buildChristmasScene(
   const root = new THREE.Group();
   root.position.set(mobile ? 0 : 1.75, mobile ? -0.15 : -0.3, 0);
   root.scale.setScalar(mobile ? 0.8 : 1);
+  const rootBaseY = root.position.y;
 
   const tree = new THREE.Group();
   root.add(tree);
@@ -524,6 +542,8 @@ function buildChristmasScene(
   const update = (_dt: number, elapsed: number, pointer: { x: number; y: number }) => {
     root.rotation.y = elapsed * 0.15 + pointer.x * 0.34;
     root.rotation.x = pointer.y * 0.12;
+    // Gentle idle float keeps the whole scene alive even at rest.
+    root.position.y = rootBaseY + Math.sin(elapsed * 0.5) * 0.09;
     tree.rotation.z = Math.sin(elapsed * 0.55) * 0.025;
     starSpin.rotation.y = elapsed * 0.8;
     const pulseScale = 1 + fx.pulse * 0.5;
@@ -537,7 +557,7 @@ function buildChristmasScene(
       o.mesh.scale.setScalar(1 + Math.sin(elapsed * 2 + o.phase) * 0.12);
     }
     snow.rotation.y = -elapsed * 0.05;
-    snow.position.y = Math.sin(elapsed * 0.25) * 0.1;
+    snow.position.y = Math.sin(elapsed * 0.22) * 0.35;
   };
 
   const onBurst = () => {
@@ -694,8 +714,9 @@ function createThreeEngine(THREE: ThreeNS, opts: ThreeEngineOptions): Engine {
 }
 
 /* ------------------------------------------------------------------ *
- *  Canvas 2D fallback — deterministic particle field + click bursts,
- *  also used for the single static frame under reduced motion.
+ *  Canvas 2D fallback — deterministic particle field + click bursts.
+ *  Also serves calm mode under reduced motion: particles stay frozen
+ *  at their seeded layout and only their opacity twinkles slowly.
  * ------------------------------------------------------------------ */
 interface CanvasParticle {
   x: number;
@@ -738,10 +759,13 @@ interface Canvas2DOptions {
   particleCount: number;
   dprCap: number;
   animate: boolean;
+  /** Reduced-motion calm mode: no particle movement, opacity-only twinkle. */
+  calm?: boolean;
 }
 
 function createCanvas2DEngine(opts: Canvas2DOptions): Engine {
   const { theme, canvas, particleCount, dprCap, animate } = opts;
+  const calm = opts.calm === true;
   const maybeCtx = canvas.getContext("2d");
   if (!maybeCtx) return { destroy: () => {} };
   const ctx: CanvasRenderingContext2D = maybeCtx;
@@ -769,7 +793,10 @@ function createCanvas2DEngine(opts: Canvas2DOptions): Engine {
     } else {
       kind = rng() > 0.72 ? 1 : 0;
     }
-    const baseVy = isCny ? (kind === 0 ? 14 + rng() * 22 : 4 + rng() * 8) : 10 + rng() * 26;
+    const baseVy0 = isCny ? (kind === 0 ? 14 + rng() * 22 : 4 + rng() * 8) : 10 + rng() * 26;
+    // A small deterministic subset of CNY sparks rises instead of falling
+    // so the animated field moves in multiple directions.
+    const baseVy = isCny && kind === 1 && rng() < 0.2 ? -baseVy0 : baseVy0;
     const baseVx = (rng() - 0.5) * (isCny ? 16 : 8);
     const size = isCny ? (kind === 0 ? 2.5 + rng() * 3.5 : 1.1 + rng() * 1.8) : kind === 1 ? 3 + rng() * 3 : 1.2 + rng() * 2.4;
     particles.push({
@@ -802,8 +829,7 @@ function createCanvas2DEngine(opts: Canvas2DOptions): Engine {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
 
-  const drawParticle = (p: CanvasParticle, time: number) => {
-    ctx.globalAlpha = p.alpha * (0.75 + 0.25 * Math.sin(time * 1.8 + p.phase));
+  const drawShape = (p: CanvasParticle) => {
     ctx.fillStyle = p.color;
     if (theme === "cny") {
       if (p.kind === 0) {
@@ -838,6 +864,26 @@ function createCanvas2DEngine(opts: Canvas2DOptions): Engine {
       ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
       ctx.fill();
     }
+  };
+
+  const drawParticle = (p: CanvasParticle, time: number) => {
+    // Two slow sines (fast twinkle + horizontal sparkle variation) keep the
+    // animated field shimmering even where particles barely move.
+    ctx.globalAlpha =
+      p.alpha *
+      (0.75 + 0.25 * Math.sin(time * 1.8 + p.phase)) *
+      (0.85 + 0.15 * Math.sin(time * 0.6 + p.phase * 1.7));
+    drawShape(p);
+  };
+
+  // Calm mode: positions frozen, opacity-only twinkle (vestibular-safe).
+  const drawCalm = (time: number) => {
+    ctx.clearRect(0, 0, width, height);
+    for (const p of particles) {
+      ctx.globalAlpha = 0.35 + 0.35 * (0.5 + 0.5 * Math.sin(time * 0.9 + p.phase));
+      drawShape(p);
+    }
+    ctx.globalAlpha = 1;
   };
 
   const draw = (time: number) => {
@@ -938,15 +984,39 @@ function createCanvas2DEngine(opts: Canvas2DOptions): Engine {
     raf = requestAnimationFrame(frame);
   }
 
+  // Calm mode: RAF still runs (so visibility pausing stays uniform) but draws
+  // are throttled to ~120ms and only change alpha — particles never move.
+  const CALM_DRAW_INTERVAL = 120;
+  let lastDraw = 0;
+  let calmTime = 0;
+
+  function calmFrame(now: number) {
+    raf = 0;
+    if (disposed || document.hidden) return;
+    calmTime = now / 1000;
+    if (now - lastDraw >= CALM_DRAW_INTERVAL) {
+      lastDraw = now;
+      drawCalm(calmTime);
+    }
+    raf = requestAnimationFrame(calmFrame);
+  }
+
   const onResize = () => {
     resize();
-    if (!animate) draw(0);
+    if (calm) drawCalm(calmTime);
+    else if (!animate) draw(0);
   };
 
   resize();
   window.addEventListener("resize", onResize, { passive: true });
 
-  if (animate) {
+  if (calm) {
+    document.addEventListener("visibilitychange", onVisibility);
+    if (!document.hidden) {
+      lastDraw = performance.now() - CALM_DRAW_INTERVAL;
+      raf = requestAnimationFrame(calmFrame);
+    }
+  } else if (animate) {
     document.addEventListener("visibilitychange", onVisibility);
     if (!document.hidden) {
       last = performance.now();
@@ -1011,17 +1081,17 @@ function CnyDecorations() {
       <div className="festive-deco festive-cny-ribbon festive-cny-ribbon--top" />
       <div className="festive-deco festive-cny-ribbon festive-cny-ribbon--bottom" />
       <div className="festive-deco festive-cny-couplet festive-cny-couplet--left">
-        <span className="festive-coin-glyph" />
-        <span className="festive-coin-glyph" />
-        <span className="festive-coin-glyph" />
+        <span className="festive-coin-glyph festive-twinkle" />
+        <span className="festive-coin-glyph festive-twinkle" />
+        <span className="festive-coin-glyph festive-twinkle" />
       </div>
       <div className="festive-deco festive-cny-couplet festive-cny-couplet--right">
-        <span className="festive-coin-glyph" />
-        <span className="festive-coin-glyph" />
-        <span className="festive-coin-glyph" />
+        <span className="festive-coin-glyph festive-twinkle" />
+        <span className="festive-coin-glyph festive-twinkle" />
+        <span className="festive-coin-glyph festive-twinkle" />
       </div>
-      <div className="festive-deco festive-cny-coin festive-cny-coin--left" />
-      <div className="festive-deco festive-cny-coin festive-cny-coin--right" />
+      <div className="festive-deco festive-cny-coin festive-twinkle festive-cny-coin--left" />
+      <div className="festive-deco festive-cny-coin festive-twinkle festive-cny-coin--right" />
       <div className="festive-deco festive-cny-corner festive-cny-corner--left">
         <svg className="festive-cny-cloud" viewBox="0 0 170 74" fill="none" aria-hidden="true">
           <path
@@ -1043,7 +1113,7 @@ function CnyDecorations() {
         <div className="festive-lantern festive-lantern--sm">
           <span className="festive-lantern__cord" />
           <span className="festive-lantern__cap" />
-          <span className="festive-lantern__body" />
+          <span className="festive-lantern__body festive-twinkle" />
           <span className="festive-lantern__cap festive-lantern__cap--bottom" />
           <span className="festive-lantern__tassel" />
         </div>
@@ -1069,14 +1139,14 @@ function CnyDecorations() {
         <div className="festive-lantern festive-lantern--lg">
           <span className="festive-lantern__cord" />
           <span className="festive-lantern__cap" />
-          <span className="festive-lantern__body" />
+          <span className="festive-lantern__body festive-twinkle" />
           <span className="festive-lantern__cap festive-lantern__cap--bottom" />
           <span className="festive-lantern__tassel" />
         </div>
         <div className="festive-lantern festive-lantern--med">
           <span className="festive-lantern__cord" />
           <span className="festive-lantern__cap" />
-          <span className="festive-lantern__body" />
+          <span className="festive-lantern__body festive-twinkle" />
           <span className="festive-lantern__cap festive-lantern__cap--bottom" />
           <span className="festive-lantern__tassel" />
         </div>
@@ -1187,11 +1257,11 @@ function ChristmasDecorations() {
         />
       </svg>
       <div className="festive-deco festive-xmas-snowfall" aria-hidden="true">
-        <span className="festive-snow-speck" />
-        <span className="festive-snow-speck" />
-        <span className="festive-snow-speck" />
-        <span className="festive-snow-speck" />
-        <span className="festive-snow-speck" />
+        <span className="festive-snow-speck festive-twinkle" />
+        <span className="festive-snow-speck festive-twinkle" />
+        <span className="festive-snow-speck festive-twinkle" />
+        <span className="festive-snow-speck festive-twinkle" />
+        <span className="festive-snow-speck festive-twinkle" />
       </div>
       <svg className="festive-deco festive-xmas-snowbank" viewBox="0 0 1440 120" preserveAspectRatio="none" fill="none" aria-hidden="true">
         <path
@@ -1221,6 +1291,8 @@ export default function FestiveThemeLayer() {
   // has held a WebGL context can never hand out a 2D context).
   const [force2dFor, setForce2dFor] = useState<FestiveTheme | null>(null);
   const use2d = active !== null && force2dFor === active;
+  // Calm mode (reduced motion): DOM decorations twinkle via CSS opacity only.
+  const [calm, setCalm] = useState(false);
 
   useEffect(() => {
     if (!active) return;
@@ -1236,6 +1308,7 @@ export default function FestiveThemeLayer() {
       reducedMotion,
       mobile,
     });
+    setCalm(quality.mode === "calm");
 
     let cancelled = false;
     let engine: Engine | null = null;
@@ -1251,7 +1324,7 @@ export default function FestiveThemeLayer() {
 
     const boot = async () => {
       let gsap: Gsap | null = null;
-      if (quality.mode !== "static") {
+      if (quality.mode !== "calm") {
         try {
           const mod = await import("gsap");
           gsap = mod.gsap;
@@ -1262,13 +1335,16 @@ export default function FestiveThemeLayer() {
         if (gsap) gsapCtx = setupDomAnimations(gsap, root);
       }
 
-      if (quality.mode === "static") {
+      if (quality.mode === "calm") {
+        // Reduced motion: no gsap/three, no pointer listeners — only the
+        // frozen-layout 2D canvas with its opacity-only twinkle loop.
         engine = createCanvas2DEngine({
           theme,
           canvas,
-          particleCount: mobile ? 28 : 40,
+          particleCount: quality.particleCount,
           dprCap: 1,
           animate: false,
+          calm: true,
         });
         return;
       }
@@ -1331,7 +1407,7 @@ export default function FestiveThemeLayer() {
   return (
     <div
       ref={rootRef}
-      className={`festive-layer festive-layer--${active} pointer-events-none fixed inset-0 z-[5] overflow-hidden`}
+      className={`festive-layer festive-layer--${active}${calm ? " festive-calm" : ""} pointer-events-none fixed inset-0 z-[5] overflow-hidden`}
       aria-hidden="true"
       data-festive={active}
     >

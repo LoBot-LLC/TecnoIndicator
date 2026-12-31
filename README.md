@@ -44,9 +44,13 @@ analytics (PNG / CSV / Markdown). Part of the LoBot LLC product family.
   **Christmas** (`christmas`) Color themes with full-UI colour token remaps,
   external lantern / couplet / garland / ornament / snowbank decorations, and
   interactive Three.js + GSAP 3D scenes (CNY lanterns, coins, envelopes and
-  fireworks; Christmas tree, ornaments, gifts and snow). Falls back to a
-  Canvas 2D scene when WebGL is unavailable, and to a static frame under
-  `prefers-reduced-motion`.
+  fireworks; Christmas tree, ornaments, gifts and snow). Normal users get
+  full WebGL motion (idle float, sway, orbit, click pulses); when WebGL /
+  hardware acceleration is off, the Canvas 2D fallback keeps
+  multi-directional drift/bursts; reduced-motion users get a vestibular-safe
+  **calm** mode — the scene stays perceptibly alive through slow
+  opacity-only twinkling (canvas particles plus a few decorations) with
+  zero spatial motion, per reduced-motion accessibility guidance.
 - **Market index strip & ticker** — deterministic analytics tiles and a
   scrolling quote marquee.
 
@@ -61,7 +65,7 @@ Exact versions live in [`package.json`](package.json) (`pnpm@10.11.1`).
 | Styling | Tailwind CSS 4.1.17 (`@tailwindcss/postcss`, CSS-first `@theme` in `app/globals.css`) |
 | Fonts (self-hosted) | `@fontsource-variable/bricolage-grotesque` 6.0.0 (display), `@fontsource-variable/geist` 6.0.0 (sans), `@fontsource-variable/geist-mono` 6.0.0 (labels/mono), `@fontsource/instrument-serif` 6.0.0 (italic accent), `@fontsource-variable/literata` 6.0.3 (serif body/display option), `@fontsource-variable/mona-sans` 6.0.2 (sans option), `@fontsource-variable/roboto-flex` 6.0.2 (display option), `@fontsource-variable/libre-franklin` 6.0.2 (sans option), `@fontsource/sometype-mono` 6.0.1 (mono option) — imported in `app/fonts.css`; **no font CDN** |
 | Charts | Chart.js 4.5.1 |
-| 3D & motion | `three` ^0.188.0 + `gsap` ^3.15.1 (lazy-loaded client-only in the festive themes; Canvas 2D fallback without WebGL; respects `prefers-reduced-motion`); dev `@types/three` ^0.188.0 |
+| 3D & motion | `three` ^0.188.0 + `gsap` ^3.15.1 (lazy-loaded client-only in the festive themes; Canvas 2D fallback without WebGL; opacity-only "calm" mode under `prefers-reduced-motion`); dev `@types/three` ^0.188.0 |
 | Icons | lucide-react ^1.45.0 |
 | Backend/data | Supabase (`@supabase/ssr` ^0.12.7, `@supabase/supabase-js` ^2.120.0) for alerts and price history; optional Upstash Redis cache; TinyFish search/fetch and Kilo Gateway keys for AI curation |
 | Historical data | Supabase Postgres `price_history` table — composite PK incl. `period`, partial/covering read indexes, RLS read-only for anon, service-role-only `upsert_price_history` RPC; optional TimescaleDB hypertable on `period` |
@@ -135,7 +139,9 @@ festive block re-points the page / surface / ink / inverted slate ramps and
 the teal/brand accents so every existing component re-skins without edits.
 `app/festive.css` supplies the external decoration shapes and animations
 (lanterns, couplets, ribbons, garlands, ornaments, bells, candy canes,
-snowbank; disabled under reduced motion).
+snowbank; under reduced motion the spatial keyframes stay disabled while a
+few decorations keep a slow opacity-only twinkle via
+`.festive-calm .festive-twinkle`).
 
 `FestiveThemeLayer` (`src/components/FestiveThemeLayer.tsx`) is a
 client-only decorative layer (`z-[5]`, `pointer-events-none`,
@@ -143,17 +149,24 @@ client-only decorative layer (`z-[5]`, `pointer-events-none`,
 DOM or keyboard interaction. Pure helpers live in `src/lib/festive.ts`:
 `isFestiveMode`, `supportsWebGL`, `prefersReducedMotion`,
 `isMobileViewport`, `resolveFestiveQuality`, `THEME_META` and a seeded
-PRNG. Rendering path selection:
+PRNG. Rendering path selection — the `mode` union is
+`webgl | canvas2d | calm` in `src/lib/festive.ts`:
 
 - **WebGL** (`supportsWebGL()` true) — Three.js scenes (CNY lanterns, coins,
   envelopes, fireworks; Christmas tree, ornaments, gifts, snow) with GSAP
-  pulses/interactions; DPR capped at 1.5 (desktop 90 / mobile 50 particles).
+  pulses/interactions and a gentle idle float/bob; DPR capped at 1.5
+  (desktop 90 / mobile 50 particles).
 - **Canvas 2D fallback** (`supportsWebGL()` false, e.g. hardware acceleration
-  off) — same motifs drawn on a 2D canvas; DPR capped at 1 (desktop 60 /
-  mobile 32 particles). A `webglcontextlost` event tears the WebGL scene down.
-- **Static** (`prefers-reduced-motion: reduce`) — one static frame, no
-  animation loop, GSAP not loaded (desktop 40 / mobile 28 seeded particles);
-  `app/festive.css` motion is also disabled.
+  off) — same motifs drawn on a 2D canvas with multi-directional
+  drift/bursts; DPR capped at 1 (desktop 60 / mobile 32 particles). A
+  `webglcontextlost` event tears the WebGL scene down.
+- **Calm** (`prefers-reduced-motion: reduce`) — vestibular-safe replacement
+  for the old static frame: zero spatial motion, but the scene stays
+  perceptibly alive through slow opacity-only changes — canvas particles
+  twinkle on slow opacity cycles (desktop 24 / mobile 16 seeded particles)
+  and a few DOM decorations twinkle via `.festive-calm .festive-twinkle`;
+  `app/festive.css` motion other than those opacity keyframes stays
+  disabled.
 - The animation loop pauses on `document.hidden` (`visibilitychange`), and
   unmount disposes geometries, materials and the renderer and reverts the
   GSAP context.

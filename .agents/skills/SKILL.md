@@ -104,9 +104,21 @@ Keep the tone conversational: plain verbs, sentence case, no filler, with tone m
 - **Web3D rules applied in the festive themes:** audit existing DOM first;
   lazy-load `three` / `gsap` client-only inside effect; DPR caps 1.5 (WebGL)
   and 1 (Canvas 2D); particle budgets 90/50 (WebGL desktop/mobile), 60/32
-  (Canvas 2D), 40/28 (static); pause on `document.hidden`; dispose
+  (Canvas 2D), 24/16 (calm); pause on `document.hidden`; dispose
   geometries/materials/renderer and revert GSAP context on unmount; keep the
   decoration layer `pointer-events: none` + `aria-hidden` below content
   (`z-[5]` < `z-10`); Canvas 2D fallback when `supportsWebGL()` is false with
-  `webglcontextlost` teardown; static frame under `prefers-reduced-motion`;
+  `webglcontextlost` teardown; calm opacity-only mode under
+  `prefers-reduced-motion`;
   keep all real controls interactive and keyboard-accessible DOM.
+- **Lively-but-safe motion (calm mode):** for `prefers-reduced-motion`
+  users, don't freeze decorative scenes into a static frame — keep them
+  perceptibly alive with opacity-only twinkle: slow 6–12s cycles, low
+  contrast delta, zero translation / rotation / scale. This follows the
+  vestibular-safe ambient-motion guidance (slow, small-area, low-contrast;
+  pause when hidden). Implemented as `resolveFestiveQuality → { mode:
+  "calm" }` (mode union `webgl | canvas2d | calm` in `src/lib/festive.ts`),
+  a throttled canvas redraw (~120 ms) with alpha-only changes, and
+  `.festive-calm .festive-twinkle` CSS (opacity keyframes only) while all
+  spatial keyframes stay disabled; the existing RAF/interval cleanup and the
+  `document.hidden` pause still apply.

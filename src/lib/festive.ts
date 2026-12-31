@@ -44,6 +44,7 @@ export const THEME_META: Record<FestiveTheme, FestiveMeta> = {
 export const PARTICLE_COUNTS = {
   desktop: { webgl: 90, canvas2d: 60 },
   mobile: { webgl: 50, canvas2d: 32 },
+  calm: { desktop: 24, mobile: 16 },
 } as const;
 
 export const DPR_CAPS = {
@@ -96,14 +97,15 @@ export interface FestiveQualityOptions {
 }
 
 export interface FestiveQuality {
-  mode: "webgl" | "canvas2d" | "static";
+  mode: "webgl" | "canvas2d" | "calm";
   particleCount: number;
   dprCap: number;
 }
 
 /**
  * Pick the cheapest rendering path that still looks intentional:
- * reduced motion → static frame, WebGL → three scene, otherwise 2D canvas.
+ * reduced motion → calm mode (opacity-only twinkle, no spatial motion),
+ * WebGL → three scene, otherwise 2D canvas.
  */
 export function resolveFestiveQuality({
   webgl,
@@ -111,7 +113,11 @@ export function resolveFestiveQuality({
   mobile,
 }: FestiveQualityOptions): FestiveQuality {
   if (reducedMotion) {
-    return { mode: "static", particleCount: 0, dprCap: DPR_CAPS.canvas2d };
+    return {
+      mode: "calm",
+      particleCount: mobile ? PARTICLE_COUNTS.calm.mobile : PARTICLE_COUNTS.calm.desktop,
+      dprCap: 1,
+    };
   }
   if (webgl) {
     return {

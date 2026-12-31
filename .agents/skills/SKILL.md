@@ -92,3 +92,62 @@ Keep the tone conversational: plain verbs, sentence case, no filler, with tone m
     `dark:text-slate-700/800/900` for primary text and
     `dark:text-slate-500/600` for muted text/headers. Keep light-mode
     classes as `text-slate-700/800/900`.
+- **Other installed skills:** `vercel-react-best-practices` at
+  `.agents/skills/vercel-react-best-practices/` (React/Next.js performance
+  and composition rules), `enhance-motion` below, and `enhance-web-web3d`.
+- **`enhance-motion` source:** `kensaurus/skills` —
+  <https://skills.sh/kensaurus/skills/enhance-motion>; install with
+  `npx skills add https://github.com/kensaurus/skills --skill enhance-motion`;
+  local copy `.agents/skills/enhance-motion/`. Load for motion / animation
+  work in this app (timing, easing, keyframes, rAF loops, and polishing
+  animated UI).
+- **`enhance-web-web3d` source:** `kensaurus/skills` —
+  <https://skills.sh/kensaurus/skills/enhance-web-web3d> (also
+  <https://skills.sh/kensaurus/cursor-kenji/enhance-web-web3d>); install with
+  `npx skills add https://github.com/kensaurus/skills --skill enhance-web-web3d`;
+  local copy `.agents/skills/enhance-web-web3d/`. Load when adding 3D / WebGL
+  / GSAP scroll or motion to this Next.js app.
+- **`immersive-3d-web` source:** `flaeren/immersive-3d-web` —
+  <https://skills.sh/flaeren/immersive-3d-web>; install with
+  `npx skills add https://github.com/flaeren/immersive-3d-web --skill immersive-3d-web`;
+  local copy `.agents/skills/immersive-3d-web/`. Load when building,
+  reviewing or debugging WebGL hero scenes in this app — scene composition,
+  instancing / draw-call performance and immersive interaction work.
+- **Immersive 3D rules applied in the festive scenes** (from
+  `immersive-3d-web`, verified against `src/components/festive/`): build
+  procedural low-poly scenes in one cohesive palette per theme; draw every
+  repeated object with `InstancedMesh` / merged geometry (lantern string,
+  firecracker string, fairy lights, wreath berries, snowman eyes, candy-cane
+  stripes); keep the light budget at ≤ 4 point lights with a single shared
+  lamppost light; animate every element continuously with a gentle speed
+  scale under reduced motion; target < 60 draw calls per scene; keep each
+  theme in a self-contained scene module (`cnyScene.ts` / `christmasScene.ts`)
+  that tracks geometries/materials (`trackGeo`/`trackMat`) and disposes them
+  fully on teardown.
+- **Web3D rules applied in the festive themes:** audit existing DOM first;
+  lazy-load `three` / `gsap` client-only inside effect; DPR caps 1.5 (WebGL),
+  1.25 (WebGL gentle) and 1 (Canvas 2D); particle budgets 90/50 (WebGL
+  desktop/mobile), 60/32 (Canvas 2D), webglGentle 60/36, canvas2dGentle
+  36/24; pause on `document.hidden`; dispose geometries/materials/renderer and
+  revert GSAP context on unmount; keep the decoration layer
+  `pointer-events: none` + `aria-hidden` below content (`z-[5]` < `z-10`);
+  Canvas 2D fallback when `supportsWebGL()` is false (including software
+  WebGL detection) with `webglcontextlost` teardown; gentler still-animated
+  mode under `prefers-reduced-motion` (never frozen);
+  keep all real controls interactive and keyboard-accessible DOM.
+- **Lively-but-safe motion (verified fix — never freeze):** motion must
+  NEVER freeze. The user requirement is that the 3D components stay alive
+  and moving at all times. `prefers-reduced-motion` uses `gentle: true`
+  (speed ×0.55, lower density, DPR 1.25 on WebGL, CSS animation durations
+  roughly doubled — never `animation: none`), so the scene keeps rotating,
+  bobbing, orbiting and pulsing at a calmer pace. Hardware acceleration off
+  is detected with `failIfMajorPerformanceCaveat: true` plus the
+  `isSoftwareRenderer` denylist (SwiftShader / llvmpipe / softpipe / WARP /
+  Microsoft Basic Render / software); those contexts fall back to the
+  animated Canvas 2D engine instead of a frozen frame. Implemented via
+  `resolveFestiveQuality → { mode: "webgl" | "canvas2d", particleCount,
+  dprCap, gentle }` in `src/lib/festive.ts` (the old `calm` mode and
+  `.festive-calm` / `.festive-twinkle-calm` CSS were removed); rAF loops
+  wrap the frame in `try/catch/finally` and always reschedule in `finally`
+  unless disposed/hidden, with the existing `document.hidden` pause and
+  unmount cleanup.

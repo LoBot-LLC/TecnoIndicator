@@ -4,13 +4,15 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 
 const STORAGE_KEY = "tecno.theme";
 
-export type ThemeMode = "light" | "dark" | "system";
+export type ThemeMode = "light" | "dark" | "system" | "cny" | "christmas";
 export type ResolvedTheme = "light" | "dark";
 
+const THEME_MODES: readonly ThemeMode[] = ["light", "dark", "system", "cny", "christmas"];
+
 export interface ThemeContextValue {
-  /** Resolved theme ("light" | "dark") — backward compatible. */
+  /** Resolved theme ("light" | "dark") — backward compatible. Festive modes resolve to "dark". */
   theme: ResolvedTheme;
-  /** Raw user-selected mode, including "system". */
+  /** Raw user-selected mode, including "system", "cny" and "christmas". */
   mode: ThemeMode;
   setTheme: (theme: ThemeMode) => void;
   setMode: (mode: ThemeMode) => void;
@@ -23,7 +25,7 @@ function readStoredMode(): ThemeMode {
   if (typeof window === "undefined") return "system";
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored === "light" || stored === "dark" || stored === "system") return stored;
+    if (stored !== null && (THEME_MODES as readonly string[]).includes(stored)) return stored as ThemeMode;
   } catch {
     // ignore storage errors
   }
@@ -37,6 +39,7 @@ function systemPrefersDark(): boolean {
 
 function resolve(mode: ThemeMode): ResolvedTheme {
   if (mode === "system") return systemPrefersDark() ? "dark" : "light";
+  if (mode === "cny" || mode === "christmas") return "dark";
   return mode;
 }
 
@@ -51,7 +54,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const apply = () => {
       const next = resolve(mode);
       setResolved(next);
-      document.documentElement.classList.toggle("dark", next === "dark");
+      const root = document.documentElement;
+      root.classList.toggle("dark", next === "dark");
+      root.classList.toggle("theme-cny", mode === "cny");
+      root.classList.toggle("theme-christmas", mode === "christmas");
+      root.dataset.theme = mode;
     };
     apply();
 

@@ -107,6 +107,23 @@ Keep the tone conversational: plain verbs, sentence case, no filler, with tone m
   `npx skills add https://github.com/kensaurus/skills --skill enhance-web-web3d`;
   local copy `.agents/skills/enhance-web-web3d/`. Load when adding 3D / WebGL
   / GSAP scroll or motion to this Next.js app.
+- **`immersive-3d-web` source:** `flaeren/immersive-3d-web` —
+  <https://skills.sh/flaeren/immersive-3d-web>; install with
+  `npx skills add https://github.com/flaeren/immersive-3d-web --skill immersive-3d-web`;
+  local copy `.agents/skills/immersive-3d-web/`. Load when building,
+  reviewing or debugging WebGL hero scenes in this app — scene composition,
+  instancing / draw-call performance and immersive interaction work.
+- **Immersive 3D rules applied in the festive scenes** (from
+  `immersive-3d-web`, verified against `src/components/festive/`): build
+  procedural low-poly scenes in one cohesive palette per theme; draw every
+  repeated object with `InstancedMesh` / merged geometry (lantern string,
+  firecracker string, fairy lights, wreath berries, snowman eyes, candy-cane
+  stripes); keep the light budget at ≤ 4 point lights with a single shared
+  lamppost light; animate every element continuously with a gentle speed
+  scale under reduced motion; target < 60 draw calls per scene; keep each
+  theme in a self-contained scene module (`cnyScene.ts` / `christmasScene.ts`)
+  that tracks geometries/materials (`trackGeo`/`trackMat`) and disposes them
+  fully on teardown.
 - **Web3D rules applied in the festive themes:** audit existing DOM first;
   lazy-load `three` / `gsap` client-only inside effect; DPR caps 1.5 (WebGL),
   1.25 (WebGL gentle) and 1 (Canvas 2D); particle budgets 90/50 (WebGL

@@ -43,10 +43,15 @@ analytics (PNG / CSV / Markdown). Part of the LoBot LLC product family.
 - **3D festive themes** — opt-in **Chinese New Year** (`cny`) and
   **Christmas** (`christmas`) Color themes with full-UI colour token remaps,
   external lantern / couplet / garland / ornament / snowbank decorations, and
-  interactive Three.js + GSAP 3D scenes (CNY lanterns, coins, envelopes and
-  fireworks; Christmas tree, ornaments, gifts and snow). The scenes are
-  always animated — rotation, zoom/bob, orbiting particles, star spin, sway
-  and light pulses (plus click interactions). When hardware acceleration is
+  interactive Three.js + GSAP 3D scenes. The CNY environment layers a
+  5-lantern string, a paifang gate arch, a koi pond, gold ingots and
+  firecrackers on top of the lantern / coins / envelopes centerpiece; the
+  Christmas environment adds a snow ground, snowman, candy canes, lampposts
+  with a fairy-light garland and a flying sleigh to the tree / ornaments /
+  gifts centerpiece. Every prop is procedural low-poly, instanced where
+  repeated (≤ ~60 draw calls per scene), and continuously animated —
+  rotation, orbit, bob, sway, spin, glides and light pulses (plus click
+  interactions). When hardware acceleration is
   off or WebGL only exposes a software renderer, the app detects it via
   `failIfMajorPerformanceCaveat` + a software renderer denylist
   (SwiftShader / llvmpipe / WARP / Microsoft Basic Render) and switches to
@@ -159,12 +164,24 @@ returns `{ mode, particleCount, dprCap, gentle }` and never freezes:
 - **WebGL** (`supportsWebGL()` true — probes with
   `failIfMajorPerformanceCaveat: true` and rejects software renderers via
   `isSoftwareRenderer` (SwiftShader / llvmpipe / softpipe / WARP / Microsoft
-  Basic Render)) — Three.js scenes (CNY lanterns, coins, envelopes,
-  fireworks; Christmas tree, ornaments, gifts, snow) with GSAP
-  pulses/interactions and lively idle motion: rotation/yaw, zoom/bob
+  Basic Render)) — Three.js scenes built by the self-contained modules
+  `src/components/festive/cnyScene.ts` and
+  `src/components/festive/christmasScene.ts` (lazy-loaded client-only, like
+  `three` / `gsap`): CNY — centerpiece lantern, orbiting coins and
+  envelopes, gold points, burst rings, a 5-lantern string with sagging
+  catenary and emissive pulses, a paifang gate with gold shimmer trim, koi
+  circling a rippling water disc, bobbing gold ingots and an instanced
+  firecracker string with periodic flash; Christmas — tree, star,
+  ornaments, gifts and snow, plus a snow ground disc, a wobbling snowman,
+  striped candy canes, lampposts with breathing glow and a twinkling
+  fairy-light garland and Santa's sleigh gliding a banked oval path — with
+  GSAP pulses/interactions and lively idle motion: rotation/yaw, zoom/bob
   (`Math.sin` position), orbiting particles, star spin, sway and light
   pulses. DPR capped at 1.5, 90 desktop / 50 mobile particles; reduced motion
   gets `gentle: true` (speed ×0.55, DPR 1.25, 60 / 36 particles).
+  The fallbacks are unchanged: hardware that fails the WebGL probe (or only
+  exposes a software renderer) gets the Canvas 2D scene, and reduced-motion
+  users still get a gently animated one — nothing freezes.
 - **Canvas 2D fallback** (`supportsWebGL()` false, e.g. hardware acceleration
   off or software WebGL) — same motifs drawn on a 2D canvas with
   multi-directional drift/bursts and always-moving velocities; DPR capped at
@@ -447,7 +464,12 @@ with HTTP 400 or 500. Passing `"format": "csv"` in the POST body or
 │   │                             # AboutSection, CurrencySelector, SettingsMenu,
 │   │                             # FestiveThemeLayer (Three.js / GSAP / Canvas 2D),
 │   │                             # Reveal, icons
-│   ├── context/                  # ThemeContext, FontContext, CurrencyContext, UnitContext
+│   │   ├── festive/              # Self-contained 3D scene builders (lazy-loaded)
+│   │   │   ├── cnyScene.ts         # CNY: lantern string, paifang gate, koi pond,
+│   │   │   │                       # ingots, firecrackers, coins/envelopes, bursts
+│   │   │   └── christmasScene.ts   # Christmas: snow ground, snowman, candy canes,
+│   │   │                           # lampposts, fairy-light garland, flying sleigh
+│   │   ├── context/                  # ThemeContext, FontContext, CurrencyContext, UnitContext
 │   ├── hook/                     # useLiveMarket, useAlerts, useBacktest, useFlash
 │   ├── i18n/                     # LanguageContext, dictionaries, regionText, withLang
 │   ├── lib/                      # model, fonts, metadata (SEO generator), correlation,
@@ -482,6 +504,7 @@ with HTTP 400 or 500. Passing `"format": "csv"` in the POST body or
 │       ├── enhance-motion/          # Installed skills.sh motion/animation skill (kensaurus/skills)
 │       ├── enhance-web-web3d/       # Installed skills.sh 3D / WebGL / GSAP motion skill (kensaurus/skills)
 │       ├── frontend-design/         # Installed skills.sh visual/accessibility design skill
+│       ├── immersive-3d-web/        # Installed skills.sh immersive WebGL scene skill (flaeren/immersive-3d-web)
 │       └── vercel-react-best-practices/       # Installed skills.sh React/Next.js performance skill
 ├── .github/
 │   ├── workflows/                # nextjs.yml, nodejs.yml

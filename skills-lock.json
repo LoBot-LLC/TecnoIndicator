@@ -20,6 +20,13 @@
       "skillPath": "skills/frontend-design/SKILL.md",
       "source": "anthropics/skills",
       "sourceType": "github"
+    },
+    "immersive-3d-web": {
+      "commit": "ed1afe7d05f593c6737d79145ba79c270cc5469b",
+      "computedHash": "96b45a12ecb8890edec8f671bb5ed0ac32c5b5971fd2b4e4db455c20944093da",
+      "skillPath": "SKILL.md",
+      "source": "flaeren/immersive-3d-web",
+      "sourceType": "github"
     }
   },
   "version": 2

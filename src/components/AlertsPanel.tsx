@@ -351,8 +351,8 @@ export default function AlertsPanel() {
                     key={ev.id}
                     className="flex flex-wrap items-baseline justify-between gap-2 rounded-lg border border-line bg-base/50 px-3 py-2"
                   >
-                    <span className="text-xs text-slate-700 dark:text-slate-200">{ev.message}</span>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-300 tabular-nums">
+                    <span className="text-xs text-slate-700 dark:text-slate-800">{ev.message}</span>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-500 tabular-nums">
                       {formatEventTime(ev.triggered_at)}
                     </span>
                   </li>
@@ -379,14 +379,14 @@ export default function AlertsPanel() {
               type="button"
               onClick={dismissNewEvents}
               aria-label={t("alerts.toast.dismiss")}
-              className="rounded p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white"
+              className="rounded p-1 text-slate-500 hover:text-slate-900 dark:text-slate-500 dark:hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
           <ul className="mt-2 space-y-1">
             {newEvents.map((ev) => (
-              <li key={ev.id} className="text-xs text-slate-600 dark:text-slate-400">
+              <li key={ev.id} className="text-xs text-slate-600 dark:text-slate-800">
                 {ev.message}
               </li>
             ))}

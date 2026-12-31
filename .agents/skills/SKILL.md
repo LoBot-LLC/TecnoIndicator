@@ -69,3 +69,26 @@ Use active voice as default. A CTA says exactly what happens when it is used: "S
 Treat failure and emptiness as moments for direction, not mood. Explain what went wrong and how to fix it, in the interface's voice rather than a person's. Errors don't apologize, and they are never vague about what happened. An empty screen is an invitation to act.
 
 Keep the tone conversational: plain verbs, sentence case, no filler, with tone matched to the brand and the audience. Let each written element do exactly one job.
+
+## Repo application notes — TecnoIndicator
+
+- **Loaded skill source:** `frontend-design` from
+  <https://skills.sh/anthropics/skills/frontend-design> — install with
+  `npx skills add https://github.com/anthropics/skills --skill frontend-design`;
+  local copy at `.agents/skills/frontend-design/`. Used for visual and
+  accessibility polish tasks in this repo. This same file is reused as the
+  repo skill index (see the frontmatter at the top and the design-system
+  notes referenced from `README.md`).
+- **Verified dark-mode slate token inversion rule:** `app/globals.css`
+  re-points the legacy slate aliases under `.dark` so the scale inverts.
+  Light mode has higher number = darker; dark mode has higher number =
+  **lighter**:
+  - `slate-900: #f6fbfa` (brightest), `slate-800: #eaf5f3`,
+    `slate-700: #cfe3e0`, `slate-600: #a9c5c8`, `slate-500: #7d9aa0`,
+    `slate-400: #6b8a90`, `slate-300: #16242f` (dark),
+    `slate-200: #0f1b26` (darker).
+  - **Never** use `dark:text-slate-100/200/300` for text on dark surfaces —
+    those hex values are near-black and become nearly invisible. Use
+    `dark:text-slate-700/800/900` for primary text and
+    `dark:text-slate-500/600` for muted text/headers. Keep light-mode
+    classes as `text-slate-700/800/900`.

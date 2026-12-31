@@ -408,15 +408,12 @@ with HTTP 400 or 500. Passing `"format": "csv"` in the POST body or
 ├── images/                       # Brand marks (LoBot logo / trademark SVGs, PNG)
 ├── .agents/
 │   └── skills/
-│       ├── SKILL.md                 # Index of installed agent skills (when to load each, install provenance)
-│       ├── supabase-postgres-best-practices/  # Installed skills.sh Postgres skill
+│       ├── SKILL.md                 # Repo skill index: frontend-design skill + TecnoIndicator application notes
+│       ├── frontend-design/         # Installed skills.sh visual/accessibility design skill
 │       └── vercel-react-best-practices/       # Installed skills.sh React/Next.js performance skill
 ├── .github/
 │   ├── workflows/                # nextjs.yml, nodejs.yml
 │   └── ISSUE_TEMPLATE/           # bug_report.md, feature_request.md
-├── .agents/
-│   ├── skills/SKILL.md           # Signal Horizon + frontend-design skills
-│   └── skills/frontend-design/SKILL.md
 ├── .env.example                  # All supported environment variables
 ├── skills-lock.json              # skills.sh install lockfile
 ├── AGENT_PROMPT.md               # Agent/subagent operating prompt for this repo

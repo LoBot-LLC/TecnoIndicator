@@ -5,12 +5,7 @@ prices — interactive scenarios with confidence bands, five-region evaluation,
 dynamic driver (factor) analysis, price-threshold alerts, and exportable
 analytics (PNG / CSV / Markdown). Part of the LoBot LLC product family.
 
-The UI follows the **"Signal Horizon"** design system of
-[`LoBot-LLC/homepage`](https://github.com/LoBot-LLC/homepage): self-hosted
-Bricolage Grotesque / Geist / Geist Mono / Instrument Serif type, a deep-space
-teal palette, glass surfaces, and a layered reading surface between the
-atmosphere and the words. See [Design system](#design-system-signal-horizon)
-and [`.agents/skills/SKILL.md`](.agents/skills/SKILL.md).
+<img width="1984" height="992" alt="image" src="https://github.com/user-attachments/assets/9782c591-6ec5-4a5a-a633-91f82550ef0f" />
 
 ## Features
 

@@ -833,3 +833,126 @@ input[type="range"].slider:focus-visible {
     transform: none;
   }
 }
+
+/* ------------------------------------------------------------------ *
+ *  Festive theme token overrides (toggle-only palettes)
+ *
+ *  Applied on <html> together with `.dark`; every block below is a
+ *  complete re-point of the Signal Horizon tokens, the legacy aliases
+ *  and the inverted slate/teal ramps so existing components re-skin
+ *  centrally without edits. Decorative layers live in app/festive.css.
+ * ------------------------------------------------------------------ */
+
+/* Chinese New Year — deep lacquer red/ink with gold accents */
+.theme-cny {
+  color-scheme: dark;
+  --page: #1a0505;
+  --page-2: #240808;
+  --page-rgb: 26 5 5;
+  --ink: #fff3da;
+  --ink-soft: #e8c9a0;
+  /* 10.16:1 on --page and 9.74:1 on --page-2. */
+  --ink-mute: #d9b48a;
+  --edge: rgb(243 192 90 / 0.18);
+  --edge-strong: rgb(243 192 90 / 0.36);
+  --surface: rgb(42 10 10 / 0.86);
+  --surface-2: rgb(58 16 16 / 0.68);
+  --surface-solid: #2a0a0a;
+  --glow: rgb(243 192 90 / 0.28);
+  --select: rgb(243 192 90 / 0.32);
+
+  /* Legacy aliases re-pointed at the lacquer-red ramp */
+  --color-base: #1a0505;
+  --color-panel: #2a0a0a;
+  --color-panel-2: #341010;
+  --color-line: rgb(243 192 90 / 0.18);
+  --color-line-strong: rgb(243 192 90 / 0.36);
+  /* Inverted slate ramp: higher = lighter (dark-mode semantics). */
+  --color-slate-50: #140905;
+  --color-slate-200: #24140c;
+  --color-slate-300: #3a2214;
+  --color-slate-400: #8f6a34;
+  --color-slate-500: #b8893f;
+  --color-slate-600: #d9ad5c;
+  --color-slate-700: #f5cf87;
+  --color-slate-800: #ffe9bd;
+  --color-slate-900: #fff4dc;
+  --color-corr-text: #fff3da;
+
+  /* Brand/teal ramp re-pointed to gold/cream */
+  --color-brand-300: #ffe19a;
+  --color-brand-400: #f3c05a;
+  --color-brand-500: #d9a03c;
+  --color-brand-600: #b9822b;
+  --color-teal-200: #fff0c2;
+  --color-teal-300: #ffe19a;
+  --color-teal-400: #f3c05a;
+  --color-teal-500: #d9a03c;
+  --color-teal-600: #b9822b;
+  --color-teal-700: #8f611f;
+  --color-teal-glow: #f3c05a;
+  --color-ember: #ff7a6b;
+  --color-signal: #ffd782;
+
+  /* Commodity accents */
+  --color-oil: #ffd782;
+  --color-elec: #f3c05a;
+  --color-water: #e86a5a;
+}
+
+/* Christmas — deep evergreen/winter night with snow, gold and holly red */
+.theme-christmas {
+  color-scheme: dark;
+  --page: #04140f;
+  --page-2: #062018;
+  --page-rgb: 4 20 15;
+  --ink: #f0faf5;
+  --ink-soft: #c9e4d8;
+  /* 10.53:1 on --page and 9.54:1 on --page-2. */
+  --ink-mute: #a7c9bb;
+  --edge: rgb(168 232 208 / 0.16);
+  --edge-strong: rgb(168 232 208 / 0.32);
+  --surface: rgb(10 34 26 / 0.86);
+  --surface-2: rgb(14 44 34 / 0.68);
+  --surface-solid: #0a221a;
+  --glow: rgb(143 220 192 / 0.26);
+  --select: rgb(234 247 241 / 0.28);
+
+  /* Legacy aliases re-pointed at the evergreen ramp */
+  --color-base: #04140f;
+  --color-panel: #0a221a;
+  --color-panel-2: #0e2c22;
+  --color-line: rgb(168 232 208 / 0.16);
+  --color-line-strong: rgb(168 232 208 / 0.32);
+  /* Inverted slate ramp: higher = lighter (dark-mode semantics). */
+  --color-slate-50: #06140e;
+  --color-slate-200: #0c261c;
+  --color-slate-300: #123528;
+  --color-slate-400: #5e8f7c;
+  --color-slate-500: #8fb8a8;
+  --color-slate-600: #a7c9bb;
+  --color-slate-700: #cfe6dc;
+  --color-slate-800: #e6f5ee;
+  --color-slate-900: #f0faf5;
+  --color-corr-text: #f0faf5;
+
+  /* Brand/teal ramp re-pointed to icy green/snow */
+  --color-brand-300: #c2ecdd;
+  --color-brand-400: #8fdcc0;
+  --color-brand-500: #5cc2a0;
+  --color-brand-600: #3a9e82;
+  --color-teal-200: #dff7ee;
+  --color-teal-300: #c2ecdd;
+  --color-teal-400: #8fdcc0;
+  --color-teal-500: #5cc2a0;
+  --color-teal-600: #3a9e82;
+  --color-teal-700: #2b7f69;
+  --color-teal-glow: #8fdcc0;
+  --color-ember: #f87171;
+  --color-signal: #eaf7f1;
+
+  /* Commodity accents */
+  --color-oil: #f2cf7b;
+  --color-elec: #8fdcc0;
+  --color-water: #e05252;
+}

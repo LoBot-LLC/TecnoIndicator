@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Palette, Ruler, Search, SlidersHorizontal, X, Zap } from "lucide-react";
-import { useTheme } from "../context/ThemeContext";
+import { useTheme, type ThemeMode } from "../context/ThemeContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { useUnit } from "../context/UnitContext";
 import { useFont } from "../context/FontContext";
@@ -122,7 +122,7 @@ export default function SettingsMenu() {
                   <span className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">{t("settings.colorTheme")}</span>
                   <select
                     value={mode}
-                    onChange={(e) => setMode(e.target.value as "light" | "dark" | "system")}
+                    onChange={(e) => setMode(e.target.value as ThemeMode)}
                     className="w-full rounded-lg border border-line bg-panel/5 px-3 py-2 text-sm text-slate-800 focus:border-teal-400/40 focus:outline-none dark:text-slate-100 dark:[color-scheme:dark]"
                   >
                     <option value="light" className="text-slate-800 dark:text-slate-100">
@@ -133,6 +133,12 @@ export default function SettingsMenu() {
                     </option>
                     <option value="system" className="text-slate-800 dark:text-slate-100">
                       {t("settings.theme.system")}
+                    </option>
+                    <option value="cny" className="text-slate-800 dark:text-slate-100">
+                      {t("settings.theme.cny")}
+                    </option>
+                    <option value="christmas" className="text-slate-800 dark:text-slate-100">
+                      {t("settings.theme.christmas")}
                     </option>
                   </select>
                 </label>

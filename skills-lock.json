@@ -1,5 +1,12 @@
 {
   "skills": {
+    "enhance-web-web3d": {
+      "commit": "2cc67e7f62cfc2deb8577a103c49c70d25902800",
+      "computedHash": "46f13f0d0585878a938388e26d21b48aaa790f942ce9724e0068dca7eb52eaed",
+      "skillPath": "skills/enhance-web-web3d/SKILL.md",
+      "source": "kensaurus/skills",
+      "sourceType": "github"
+    },
     "frontend-design": {
       "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
       "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",

@@ -92,3 +92,21 @@ Keep the tone conversational: plain verbs, sentence case, no filler, with tone m
     `dark:text-slate-700/800/900` for primary text and
     `dark:text-slate-500/600` for muted text/headers. Keep light-mode
     classes as `text-slate-700/800/900`.
+- **Other installed skills:** `vercel-react-best-practices` at
+  `.agents/skills/vercel-react-best-practices/` (React/Next.js performance
+  and composition rules) and `enhance-web-web3d` below.
+- **`enhance-web-web3d` source:** `kensaurus/skills` —
+  <https://skills.sh/kensaurus/skills/enhance-web-web3d> (also
+  <https://skills.sh/kensaurus/cursor-kenji/enhance-web-web3d>); install with
+  `npx skills add https://github.com/kensaurus/skills --skill enhance-web-web3d`;
+  local copy `.agents/skills/enhance-web-web3d/`. Load when adding 3D / WebGL
+  / GSAP scroll or motion to this Next.js app.
+- **Web3D rules applied in the festive themes:** audit existing DOM first;
+  lazy-load `three` / `gsap` client-only inside effect; DPR caps 1.5 (WebGL)
+  and 1 (Canvas 2D); particle budgets 90/50 (WebGL desktop/mobile), 60/32
+  (Canvas 2D), 40/28 (static); pause on `document.hidden`; dispose
+  geometries/materials/renderer and revert GSAP context on unmount; keep the
+  decoration layer `pointer-events: none` + `aria-hidden` below content
+  (`z-[5]` < `z-10`); Canvas 2D fallback when `supportsWebGL()` is false with
+  `webglcontextlost` teardown; static frame under `prefers-reduced-motion`;
+  keep all real controls interactive and keyboard-accessible DOM.

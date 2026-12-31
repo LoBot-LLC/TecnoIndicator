@@ -94,7 +94,13 @@ Keep the tone conversational: plain verbs, sentence case, no filler, with tone m
     classes as `text-slate-700/800/900`.
 - **Other installed skills:** `vercel-react-best-practices` at
   `.agents/skills/vercel-react-best-practices/` (React/Next.js performance
-  and composition rules) and `enhance-web-web3d` below.
+  and composition rules), `enhance-motion` below, and `enhance-web-web3d`.
+- **`enhance-motion` source:** `kensaurus/skills` —
+  <https://skills.sh/kensaurus/skills/enhance-motion>; install with
+  `npx skills add https://github.com/kensaurus/skills --skill enhance-motion`;
+  local copy `.agents/skills/enhance-motion/`. Load for motion / animation
+  work in this app (timing, easing, keyframes, rAF loops, and polishing
+  animated UI).
 - **`enhance-web-web3d` source:** `kensaurus/skills` —
   <https://skills.sh/kensaurus/skills/enhance-web-web3d> (also
   <https://skills.sh/kensaurus/cursor-kenji/enhance-web-web3d>); install with
@@ -102,23 +108,29 @@ Keep the tone conversational: plain verbs, sentence case, no filler, with tone m
   local copy `.agents/skills/enhance-web-web3d/`. Load when adding 3D / WebGL
   / GSAP scroll or motion to this Next.js app.
 - **Web3D rules applied in the festive themes:** audit existing DOM first;
-  lazy-load `three` / `gsap` client-only inside effect; DPR caps 1.5 (WebGL)
-  and 1 (Canvas 2D); particle budgets 90/50 (WebGL desktop/mobile), 60/32
-  (Canvas 2D), 24/16 (calm); pause on `document.hidden`; dispose
-  geometries/materials/renderer and revert GSAP context on unmount; keep the
-  decoration layer `pointer-events: none` + `aria-hidden` below content
-  (`z-[5]` < `z-10`); Canvas 2D fallback when `supportsWebGL()` is false with
-  `webglcontextlost` teardown; calm opacity-only mode under
-  `prefers-reduced-motion`;
+  lazy-load `three` / `gsap` client-only inside effect; DPR caps 1.5 (WebGL),
+  1.25 (WebGL gentle) and 1 (Canvas 2D); particle budgets 90/50 (WebGL
+  desktop/mobile), 60/32 (Canvas 2D), webglGentle 60/36, canvas2dGentle
+  36/24; pause on `document.hidden`; dispose geometries/materials/renderer and
+  revert GSAP context on unmount; keep the decoration layer
+  `pointer-events: none` + `aria-hidden` below content (`z-[5]` < `z-10`);
+  Canvas 2D fallback when `supportsWebGL()` is false (including software
+  WebGL detection) with `webglcontextlost` teardown; gentler still-animated
+  mode under `prefers-reduced-motion` (never frozen);
   keep all real controls interactive and keyboard-accessible DOM.
-- **Lively-but-safe motion (calm mode):** for `prefers-reduced-motion`
-  users, don't freeze decorative scenes into a static frame — keep them
-  perceptibly alive with opacity-only twinkle: slow 6–12s cycles, low
-  contrast delta, zero translation / rotation / scale. This follows the
-  vestibular-safe ambient-motion guidance (slow, small-area, low-contrast;
-  pause when hidden). Implemented as `resolveFestiveQuality → { mode:
-  "calm" }` (mode union `webgl | canvas2d | calm` in `src/lib/festive.ts`),
-  a throttled canvas redraw (~120 ms) with alpha-only changes, and
-  `.festive-calm .festive-twinkle` CSS (opacity keyframes only) while all
-  spatial keyframes stay disabled; the existing RAF/interval cleanup and the
-  `document.hidden` pause still apply.
+- **Lively-but-safe motion (verified fix — never freeze):** motion must
+  NEVER freeze. The user requirement is that the 3D components stay alive
+  and moving at all times. `prefers-reduced-motion` uses `gentle: true`
+  (speed ×0.55, lower density, DPR 1.25 on WebGL, CSS animation durations
+  roughly doubled — never `animation: none`), so the scene keeps rotating,
+  bobbing, orbiting and pulsing at a calmer pace. Hardware acceleration off
+  is detected with `failIfMajorPerformanceCaveat: true` plus the
+  `isSoftwareRenderer` denylist (SwiftShader / llvmpipe / softpipe / WARP /
+  Microsoft Basic Render / software); those contexts fall back to the
+  animated Canvas 2D engine instead of a frozen frame. Implemented via
+  `resolveFestiveQuality → { mode: "webgl" | "canvas2d", particleCount,
+  dprCap, gentle }` in `src/lib/festive.ts` (the old `calm` mode and
+  `.festive-calm` / `.festive-twinkle-calm` CSS were removed); rAF loops
+  wrap the frame in `try/catch/finally` and always reschedule in `finally`
+  unless disposed/hidden, with the existing `document.hidden` pause and
+  unmount cleanup.

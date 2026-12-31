@@ -40,17 +40,24 @@ interface BuiltScene {
  *  twinkle and the entrance fade). CSS keyframes own only unrelated
  *  elements so no property is animated by two systems.
  * ------------------------------------------------------------------ */
-function setupDomAnimations(gsap: Gsap, root: HTMLElement): { revert: () => void } {
+function setupDomAnimations(gsap: Gsap, root: HTMLElement, gentle: boolean): { revert: () => void } {
+  // Reduced motion slows the DOM animations instead of freezing them.
+  const stretch = gentle ? 1.6 : 1;
   return gsap.context(() => {
     const deco = root.querySelectorAll(".festive-deco");
     if (deco.length > 0) {
-      gsap.from(deco, { opacity: 0, duration: 0.9, ease: "power2.out", stagger: 0.07 });
+      gsap.from(deco, {
+        opacity: 0,
+        duration: 0.9 * stretch,
+        ease: "power2.out",
+        stagger: 0.07 * stretch,
+      });
     }
 
     root.querySelectorAll(".festive-lantern").forEach((el, i) => {
       gsap.to(el, {
         rotation: i % 2 === 0 ? 2.4 : -2.4,
-        duration: 3.4 + (i % 4) * 0.45,
+        duration: (3.4 + (i % 4) * 0.45) * stretch,
         ease: "sine.inOut",
         repeat: -1,
         yoyo: true,
@@ -63,29 +70,29 @@ function setupDomAnimations(gsap: Gsap, root: HTMLElement): { revert: () => void
       if (el.classList.contains("festive-lantern__body")) {
         gsap.to(el, {
           opacity: 0.35,
-          duration: 1.1 + (i % 5) * 0.28,
+          duration: (1.1 + (i % 5) * 0.28) * stretch,
           ease: "sine.inOut",
           repeat: -1,
           yoyo: true,
-          delay: (i % 7) * 0.17,
+          delay: (i % 7) * 0.17 * stretch,
         });
         return;
       }
       gsap.to(el, {
         opacity: 0.35,
         scale: 0.86,
-        duration: 1.1 + (i % 5) * 0.28,
+        duration: (1.1 + (i % 5) * 0.28) * stretch,
         ease: "sine.inOut",
         repeat: -1,
         yoyo: true,
-        delay: (i % 7) * 0.17,
+        delay: (i % 7) * 0.17 * stretch,
       });
     });
 
     root.querySelectorAll(".festive-xmas-bell").forEach((el, i) => {
       gsap.to(el, {
         rotation: i % 2 === 0 ? 5 : -5,
-        duration: 2.2 + i * 0.3,
+        duration: (2.2 + i * 0.3) * stretch,
         ease: "sine.inOut",
         repeat: -1,
         yoyo: true,
@@ -106,7 +113,9 @@ function buildCnyScene(
   particleCount: number,
   mobile: boolean,
   fx: Fx,
+  gentle: boolean,
 ): BuiltScene {
+  const speed = gentle ? 0.55 : 1;
   const geometries = new Set<ThreeTypes.BufferGeometry>();
   const materials = new Set<ThreeTypes.Material>();
   const trackGeo = <T extends ThreeTypes.BufferGeometry>(g: T): T => {
@@ -272,28 +281,29 @@ function buildCnyScene(
   };
 
   const update = (dt: number, elapsed: number, pointer: { x: number; y: number }) => {
-    root.rotation.y = elapsed * 0.16 + pointer.x * 0.34;
+    root.rotation.y = elapsed * 0.34 * speed + pointer.x * 0.34;
     root.rotation.x = pointer.y * 0.16;
-    // Gentle idle float keeps the whole scene alive even at rest.
-    root.position.y = rootBaseY + Math.sin(elapsed * 0.5) * 0.12;
-    bob.position.y = Math.sin(elapsed * 0.9) * 0.08;
-    lantern.rotation.z = -0.1 + Math.sin(elapsed * 0.7) * 0.06;
+    root.rotation.z = Math.sin(elapsed * 0.4 * speed) * 0.04;
+    // Idle float keeps the whole scene alive even at rest.
+    root.position.y = rootBaseY + Math.sin(elapsed * 0.8 * speed) * 0.28;
+    bob.position.y = Math.sin(elapsed * 0.9 * speed) * 0.08;
+    lantern.rotation.z = -0.1 + Math.sin(elapsed * 0.9 * speed) * 0.14;
     lantern.scale.setScalar(1 + fx.pulse * 0.07);
     coreMat.emissiveIntensity = 0.55 + fx.pulse * 1.15;
-    glowLight.intensity = 26 + fx.pulse * 34;
+    glowLight.intensity = 26 + fx.pulse * 34 + Math.sin(elapsed * 2.2) * 4;
 
-    orbit.rotation.z = Math.sin(elapsed * 0.3) * 0.08;
+    orbit.rotation.z = Math.sin(elapsed * 0.3 * speed) * 0.08;
     for (const o of orbiters) {
-      const a = o.phase + elapsed * o.speed;
+      const a = o.phase + elapsed * o.speed * speed * 1.7;
       o.mesh.position.set(
         Math.cos(a) * o.radius,
-        o.y + Math.sin(elapsed * 0.8 + o.phase) * 0.14,
+        o.y + Math.sin(elapsed * 0.8 * speed + o.phase) * 0.24,
         Math.sin(a) * o.radius,
       );
       o.mesh.rotation.y = a * 1.6;
     }
-    points.rotation.y = elapsed * 0.04;
-    points.position.y = Math.sin(elapsed * 0.22) * 0.35;
+    points.rotation.y = elapsed * 0.12 * speed;
+    points.position.y = Math.sin(elapsed * 0.22 * speed) * 0.55;
 
     for (let i = rings.length - 1; i >= 0; i--) {
       const r = rings[i];
@@ -344,7 +354,9 @@ function buildChristmasScene(
   particleCount: number,
   mobile: boolean,
   fx: Fx,
+  gentle: boolean,
 ): BuiltScene {
+  const speed = gentle ? 0.55 : 1;
   const geometries = new Set<ThreeTypes.BufferGeometry>();
   const materials = new Set<ThreeTypes.Material>();
   const trackGeo = <T extends ThreeTypes.BufferGeometry>(g: T): T => {
@@ -360,6 +372,7 @@ function buildChristmasScene(
   root.position.set(mobile ? 0 : 1.75, mobile ? -0.15 : -0.3, 0);
   root.scale.setScalar(mobile ? 0.8 : 1);
   const rootBaseY = root.position.y;
+  const rootBaseX = root.position.x;
 
   const tree = new THREE.Group();
   root.add(tree);
@@ -429,14 +442,14 @@ function buildChristmasScene(
     { y: 1.98, r: 0.5 },
     { y: 2.22, r: 0.36 },
   ];
-  const ornaments: Array<{ mesh: ThreeTypes.Mesh; phase: number }> = [];
+  const ornaments: Array<{ mesh: ThreeTypes.Mesh; phase: number; baseY: number }> = [];
   for (let i = 0; i < 9; i++) {
     const level = levels[i % levels.length];
     const angle = i * 2.39996 + 0.4;
     const mesh = new THREE.Mesh(ornGeo, ornMats[i % ornMats.length]);
     mesh.position.set(Math.cos(angle) * level.r, level.y, Math.sin(angle) * level.r);
     tree.add(mesh);
-    ornaments.push({ mesh, phase: i * 1.37 });
+    ornaments.push({ mesh, phase: i * 1.37, baseY: level.y });
   }
 
   const starSpin = new THREE.Group();
@@ -540,24 +553,26 @@ function buildChristmasScene(
   root.add(snow);
 
   const update = (_dt: number, elapsed: number, pointer: { x: number; y: number }) => {
-    root.rotation.y = elapsed * 0.15 + pointer.x * 0.34;
+    root.rotation.y = elapsed * 0.3 * speed + pointer.x * 0.34;
     root.rotation.x = pointer.y * 0.12;
-    // Gentle idle float keeps the whole scene alive even at rest.
-    root.position.y = rootBaseY + Math.sin(elapsed * 0.5) * 0.09;
-    tree.rotation.z = Math.sin(elapsed * 0.55) * 0.025;
-    starSpin.rotation.y = elapsed * 0.8;
+    // Idle float + lateral drift keep the whole scene alive even at rest.
+    root.position.y = rootBaseY + Math.sin(elapsed * 0.5 * speed) * 0.24;
+    root.position.x = rootBaseX + Math.sin(elapsed * 0.45 * speed) * 0.08;
+    tree.rotation.z = Math.sin(elapsed * 0.8 * speed) * 0.06;
+    starSpin.rotation.y = elapsed * 1.6 * speed;
     const pulseScale = 1 + fx.pulse * 0.5;
     starSpin.scale.setScalar(pulseScale);
-    starLight.intensity = 20 + fx.pulse * 30;
+    starLight.intensity = 20 + fx.pulse * 30 + Math.sin(elapsed * 2.6) * 4;
 
-    for (const g of gifts) {
-      g.group.position.y = g.baseY + fx.bounce * 0.38;
-    }
+    gifts.forEach((g, i) => {
+      g.group.position.y = g.baseY + Math.sin(elapsed * 1.1 * speed + i) * 0.08 + fx.bounce * 0.38;
+    });
     for (const o of ornaments) {
-      o.mesh.scale.setScalar(1 + Math.sin(elapsed * 2 + o.phase) * 0.12);
+      o.mesh.scale.setScalar(1 + Math.sin(elapsed * 2 * speed + o.phase) * 0.12);
+      o.mesh.position.y = o.baseY + Math.sin(elapsed * 1.6 * speed + o.phase) * 0.05;
     }
-    snow.rotation.y = -elapsed * 0.05;
-    snow.position.y = Math.sin(elapsed * 0.22) * 0.35;
+    snow.rotation.y = -elapsed * 0.12 * speed;
+    snow.position.y = Math.sin(elapsed * 0.22 * speed) * 0.45;
   };
 
   const onBurst = () => {
@@ -588,11 +603,12 @@ interface ThreeEngineOptions {
   dprCap: number;
   mobile: boolean;
   gsap: Gsap | null;
+  gentle: boolean;
   onContextLost: () => void;
 }
 
 function createThreeEngine(THREE: ThreeNS, opts: ThreeEngineOptions): Engine {
-  const { theme, canvas, particleCount, dprCap, mobile, gsap, onContextLost } = opts;
+  const { theme, canvas, particleCount, dprCap, mobile, gsap, gentle, onContextLost } = opts;
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -620,8 +636,8 @@ function createThreeEngine(THREE: ThreeNS, opts: ThreeEngineOptions): Engine {
   const fx: Fx = { pulse: 0, bounce: 0 };
   const built =
     theme === "cny"
-      ? buildCnyScene(THREE, gsap, particleCount, mobile, fx)
-      : buildChristmasScene(THREE, gsap, particleCount, mobile, fx);
+      ? buildCnyScene(THREE, gsap, particleCount, mobile, fx, gentle)
+      : buildChristmasScene(THREE, gsap, particleCount, mobile, fx, gentle);
   scene.add(built.root);
 
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -629,23 +645,32 @@ function createThreeEngine(THREE: ThreeNS, opts: ThreeEngineOptions): Engine {
   let raf = 0;
   let last = performance.now();
   let elapsed = 0;
+  let warned = false;
 
   const frame = (now: number) => {
     raf = 0;
     if (disposed || document.hidden) return;
-    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
-    last = now;
-    elapsed += dt;
-    const ease = Math.min(1, dt * 4.5);
-    pointer.x += (pointer.tx - pointer.x) * ease;
-    pointer.y += (pointer.ty - pointer.y) * ease;
-    if (!gsap) {
-      fx.pulse = Math.max(0, fx.pulse - dt * 3.2);
-      fx.bounce = Math.max(0, fx.bounce - dt * 2.6);
+    try {
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      elapsed += dt;
+      const ease = Math.min(1, dt * 4.5);
+      pointer.x += (pointer.tx - pointer.x) * ease;
+      pointer.y += (pointer.ty - pointer.y) * ease;
+      if (!gsap) {
+        fx.pulse = Math.max(0, fx.pulse - dt * 3.2);
+        fx.bounce = Math.max(0, fx.bounce - dt * 2.6);
+      }
+      built.update(dt, elapsed, pointer);
+      renderer.render(scene, camera);
+    } catch (error) {
+      if (!warned) {
+        warned = true;
+        console.warn("[festive] WebGL frame failed; keeping loop alive", error);
+      }
+    } finally {
+      if (!disposed && !document.hidden) raf = requestAnimationFrame(frame);
     }
-    built.update(dt, elapsed, pointer);
-    renderer.render(scene, camera);
-    raf = requestAnimationFrame(frame);
   };
 
   const start = () => {
@@ -715,8 +740,7 @@ function createThreeEngine(THREE: ThreeNS, opts: ThreeEngineOptions): Engine {
 
 /* ------------------------------------------------------------------ *
  *  Canvas 2D fallback — deterministic particle field + click bursts.
- *  Also serves calm mode under reduced motion: particles stay frozen
- *  at their seeded layout and only their opacity twinkles slowly.
+ *  Always animated; reduced motion only slows the whole field down.
  * ------------------------------------------------------------------ */
 interface CanvasParticle {
   x: number;
@@ -758,14 +782,12 @@ interface Canvas2DOptions {
   canvas: HTMLCanvasElement;
   particleCount: number;
   dprCap: number;
-  animate: boolean;
-  /** Reduced-motion calm mode: no particle movement, opacity-only twinkle. */
-  calm?: boolean;
+  gentle: boolean;
 }
 
 function createCanvas2DEngine(opts: Canvas2DOptions): Engine {
-  const { theme, canvas, particleCount, dprCap, animate } = opts;
-  const calm = opts.calm === true;
+  const { theme, canvas, particleCount, dprCap, gentle } = opts;
+  const speed = gentle ? 0.55 : 1;
   const maybeCtx = canvas.getContext("2d");
   if (!maybeCtx) return { destroy: () => {} };
   const ctx: CanvasRenderingContext2D = maybeCtx;
@@ -793,11 +815,15 @@ function createCanvas2DEngine(opts: Canvas2DOptions): Engine {
     } else {
       kind = rng() > 0.72 ? 1 : 0;
     }
-    const baseVy0 = isCny ? (kind === 0 ? 14 + rng() * 22 : 4 + rng() * 8) : 10 + rng() * 26;
+    const baseVy0 = isCny
+      ? kind === 0
+        ? 20 + rng() * 26
+        : 8 + rng() * 10
+      : 18 + rng() * 26;
     // A small deterministic subset of CNY sparks rises instead of falling
     // so the animated field moves in multiple directions.
     const baseVy = isCny && kind === 1 && rng() < 0.2 ? -baseVy0 : baseVy0;
-    const baseVx = (rng() - 0.5) * (isCny ? 16 : 8);
+    const baseVx = (rng() - 0.5) * (isCny ? 22 : 10);
     const size = isCny ? (kind === 0 ? 2.5 + rng() * 3.5 : 1.1 + rng() * 1.8) : kind === 1 ? 3 + rng() * 3 : 1.2 + rng() * 2.4;
     particles.push({
       x: rng() * width,
@@ -876,16 +902,6 @@ function createCanvas2DEngine(opts: Canvas2DOptions): Engine {
     drawShape(p);
   };
 
-  // Calm mode: positions frozen, opacity-only twinkle (vestibular-safe).
-  const drawCalm = (time: number) => {
-    ctx.clearRect(0, 0, width, height);
-    for (const p of particles) {
-      ctx.globalAlpha = 0.35 + 0.35 * (0.5 + 0.5 * Math.sin(time * 0.9 + p.phase));
-      drawShape(p);
-    }
-    ctx.globalAlpha = 1;
-  };
-
   const draw = (time: number) => {
     ctx.clearRect(0, 0, width, height);
     for (const p of particles) drawParticle(p, time);
@@ -929,10 +945,11 @@ function createCanvas2DEngine(opts: Canvas2DOptions): Engine {
           p.vy += (dy / d) * force;
         }
       }
-      const sway = theme === "christmas" ? Math.sin(time * 0.7 + p.phase) * 10 : 0;
-      p.x += (p.vx + sway) * dt;
-      p.y += p.vy * dt;
-      p.rot += p.spin * dt;
+      const sway = theme === "christmas" ? Math.sin(time * 0.7 + p.phase) * 12 : 0;
+      const step = dt * speed;
+      p.x += (p.vx + sway) * step;
+      p.y += p.vy * step;
+      p.rot += p.spin * step;
       if (p.y > height + 20) {
         p.y = -20;
         p.x = rng() * width;
@@ -943,20 +960,21 @@ function createCanvas2DEngine(opts: Canvas2DOptions): Engine {
       else if (p.x < -30) p.x = width + 30;
     }
 
+    const stepBurst = dt * speed;
     for (let i = bursts.length - 1; i >= 0; i--) {
       const b = bursts[i];
-      b.life -= dt;
+      b.life -= stepBurst;
       if (b.life <= 0) {
         bursts.splice(i, 1);
         continue;
       }
-      b.vy += 50 * dt;
-      b.vx *= 1 - Math.min(1, dt * 0.9);
-      b.x += b.vx * dt;
-      b.y += b.vy * dt;
+      b.vy += 50 * stepBurst;
+      b.vx *= 1 - Math.min(1, stepBurst * 0.9);
+      b.x += b.vx * stepBurst;
+      b.y += b.vy * stepBurst;
     }
     for (let i = rings.length - 1; i >= 0; i--) {
-      rings[i].age += dt;
+      rings[i].age += stepBurst;
       if (rings[i].age >= rings[i].life) rings.splice(i, 1);
     }
   };
@@ -973,57 +991,37 @@ function createCanvas2DEngine(opts: Canvas2DOptions): Engine {
     }
   }
 
+  let warned = false;
+
   function frame(now: number) {
     raf = 0;
     if (disposed || document.hidden) return;
-    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
-    last = now;
-    elapsed += dt;
-    update(dt, elapsed);
-    draw(elapsed);
-    raf = requestAnimationFrame(frame);
-  }
-
-  // Calm mode: RAF still runs (so visibility pausing stays uniform) but draws
-  // are throttled to ~120ms and only change alpha — particles never move.
-  const CALM_DRAW_INTERVAL = 120;
-  let lastDraw = 0;
-  let calmTime = 0;
-
-  function calmFrame(now: number) {
-    raf = 0;
-    if (disposed || document.hidden) return;
-    calmTime = now / 1000;
-    if (now - lastDraw >= CALM_DRAW_INTERVAL) {
-      lastDraw = now;
-      drawCalm(calmTime);
+    try {
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      elapsed += dt;
+      update(dt, elapsed);
+      draw(elapsed);
+    } catch (error) {
+      if (!warned) {
+        warned = true;
+        console.warn("[festive] Canvas 2D frame failed; keeping loop alive", error);
+      }
+    } finally {
+      if (!disposed && !document.hidden) raf = requestAnimationFrame(frame);
     }
-    raf = requestAnimationFrame(calmFrame);
   }
 
   const onResize = () => {
     resize();
-    if (calm) drawCalm(calmTime);
-    else if (!animate) draw(0);
   };
 
   resize();
   window.addEventListener("resize", onResize, { passive: true });
-
-  if (calm) {
-    document.addEventListener("visibilitychange", onVisibility);
-    if (!document.hidden) {
-      lastDraw = performance.now() - CALM_DRAW_INTERVAL;
-      raf = requestAnimationFrame(calmFrame);
-    }
-  } else if (animate) {
-    document.addEventListener("visibilitychange", onVisibility);
-    if (!document.hidden) {
-      last = performance.now();
-      raf = requestAnimationFrame(frame);
-    }
-  } else {
-    draw(0);
+  document.addEventListener("visibilitychange", onVisibility);
+  if (!document.hidden) {
+    last = performance.now();
+    raf = requestAnimationFrame(frame);
   }
 
   return {
@@ -1067,7 +1065,6 @@ function createCanvas2DEngine(opts: Canvas2DOptions): Engine {
       } else {
         rings.push({ x: clientX, y: clientY, age: 0, life: 0.55, color: meta.accent });
       }
-      if (!animate) draw(0);
     },
   };
 }
@@ -1291,8 +1288,8 @@ export default function FestiveThemeLayer() {
   // has held a WebGL context can never hand out a 2D context).
   const [force2dFor, setForce2dFor] = useState<FestiveTheme | null>(null);
   const use2d = active !== null && force2dFor === active;
-  // Calm mode (reduced motion): DOM decorations twinkle via CSS opacity only.
-  const [calm, setCalm] = useState(false);
+  // Gentle mode (reduced motion): same scene, slower motion; never frozen.
+  const [gentle, setGentle] = useState(false);
 
   useEffect(() => {
     if (!active) return;
@@ -1308,7 +1305,7 @@ export default function FestiveThemeLayer() {
       reducedMotion,
       mobile,
     });
-    setCalm(quality.mode === "calm");
+    setGentle(quality.gentle);
 
     let cancelled = false;
     let engine: Engine | null = null;
@@ -1324,30 +1321,14 @@ export default function FestiveThemeLayer() {
 
     const boot = async () => {
       let gsap: Gsap | null = null;
-      if (quality.mode !== "calm") {
-        try {
-          const mod = await import("gsap");
-          gsap = mod.gsap;
-        } catch {
-          gsap = null;
-        }
-        if (cancelled) return;
-        if (gsap) gsapCtx = setupDomAnimations(gsap, root);
+      try {
+        const mod = await import("gsap");
+        gsap = mod.gsap;
+      } catch {
+        gsap = null;
       }
-
-      if (quality.mode === "calm") {
-        // Reduced motion: no gsap/three, no pointer listeners — only the
-        // frozen-layout 2D canvas with its opacity-only twinkle loop.
-        engine = createCanvas2DEngine({
-          theme,
-          canvas,
-          particleCount: quality.particleCount,
-          dprCap: 1,
-          animate: false,
-          calm: true,
-        });
-        return;
-      }
+      if (cancelled) return;
+      if (gsap) gsapCtx = setupDomAnimations(gsap, root, quality.gentle);
 
       if (quality.mode === "webgl") {
         try {
@@ -1360,6 +1341,7 @@ export default function FestiveThemeLayer() {
             dprCap: quality.dprCap,
             mobile,
             gsap,
+            gentle: quality.gentle,
             onContextLost: () => {
               if (!cancelled) setForce2dFor(theme);
             },
@@ -1379,9 +1361,9 @@ export default function FestiveThemeLayer() {
         engine = createCanvas2DEngine({
           theme,
           canvas,
-          particleCount: mobile ? 32 : 60,
+          particleCount: quality.mode === "canvas2d" ? quality.particleCount : mobile ? 32 : 60,
           dprCap: 1,
-          animate: true,
+          gentle: quality.gentle,
         });
       }
 
@@ -1407,7 +1389,7 @@ export default function FestiveThemeLayer() {
   return (
     <div
       ref={rootRef}
-      className={`festive-layer festive-layer--${active}${calm ? " festive-calm" : ""} pointer-events-none fixed inset-0 z-[5] overflow-hidden`}
+      className={`festive-layer festive-layer--${active}${gentle ? " festive-gentle" : ""} pointer-events-none fixed inset-0 z-[5] overflow-hidden`}
       aria-hidden="true"
       data-festive={active}
     >

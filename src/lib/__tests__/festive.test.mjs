@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import {
   THEME_META,
   isFestiveMode,
+  isSoftwareRenderer,
   resolveFestiveQuality,
   createSeededRandom,
 } from "../festive.ts";
@@ -35,17 +36,49 @@ describe("THEME_META", () => {
   });
 });
 
+describe("isSoftwareRenderer", () => {
+  it("returns true for software WebGL renderers", () => {
+    for (const renderer of [
+      "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "llvmpipe (LLVM 15.0.7, 256 bits)",
+      "Microsoft Basic Render Driver",
+      "Software Rasterizer",
+      "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))",
+      "ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11)",
+      "ANGLE (Google, Vulkan 1.3.0 (SwiftShader))",
+      "Mesa softpipe",
+      "WARP renderer",
+      "Offscreen renderer",
+    ]) {
+      assert.equal(isSoftwareRenderer(renderer), true, renderer);
+    }
+  });
+
+  it("returns false for hardware-accelerated renderers", () => {
+    for (const renderer of [
+      "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "Apple M2",
+      "Mesa Intel(R) UHD Graphics 630",
+      "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    ]) {
+      assert.equal(isSoftwareRenderer(renderer), false, renderer);
+    }
+  });
+});
+
 describe("resolveFestiveQuality", () => {
   it("uses webgl with capped particles when webgl is available", () => {
     assert.deepEqual(resolveFestiveQuality({ webgl: true, reducedMotion: false, mobile: false }), {
       mode: "webgl",
       particleCount: 90,
       dprCap: 1.5,
+      gentle: false,
     });
     assert.deepEqual(resolveFestiveQuality({ webgl: true, reducedMotion: false, mobile: true }), {
       mode: "webgl",
       particleCount: 50,
       dprCap: 1.5,
+      gentle: false,
     });
   });
 
@@ -54,34 +87,43 @@ describe("resolveFestiveQuality", () => {
       mode: "canvas2d",
       particleCount: 60,
       dprCap: 1,
+      gentle: false,
     });
     assert.deepEqual(resolveFestiveQuality({ webgl: false, reducedMotion: false, mobile: true }), {
       mode: "canvas2d",
       particleCount: 32,
       dprCap: 1,
+      gentle: false,
     });
   });
 
-  it("uses calm mode with opacity-only twinkle particles under reduced motion", () => {
+  it("stays 3D with gentle motion under reduced motion when webgl is available", () => {
     assert.deepEqual(resolveFestiveQuality({ webgl: true, reducedMotion: true, mobile: false }), {
-      mode: "calm",
-      particleCount: 24,
-      dprCap: 1,
-    });
-    assert.deepEqual(resolveFestiveQuality({ webgl: false, reducedMotion: true, mobile: false }), {
-      mode: "calm",
-      particleCount: 24,
-      dprCap: 1,
+      mode: "webgl",
+      particleCount: 60,
+      dprCap: 1.25,
+      gentle: true,
     });
     assert.deepEqual(resolveFestiveQuality({ webgl: true, reducedMotion: true, mobile: true }), {
-      mode: "calm",
-      particleCount: 16,
+      mode: "webgl",
+      particleCount: 36,
+      dprCap: 1.25,
+      gentle: true,
+    });
+  });
+
+  it("uses flexible canvas2d gentle motion under reduced motion without webgl", () => {
+    assert.deepEqual(resolveFestiveQuality({ webgl: false, reducedMotion: true, mobile: false }), {
+      mode: "canvas2d",
+      particleCount: 36,
       dprCap: 1,
+      gentle: true,
     });
     assert.deepEqual(resolveFestiveQuality({ webgl: false, reducedMotion: true, mobile: true }), {
-      mode: "calm",
-      particleCount: 16,
+      mode: "canvas2d",
+      particleCount: 24,
       dprCap: 1,
+      gentle: true,
     });
   });
 });

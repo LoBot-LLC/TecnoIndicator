@@ -42,29 +42,60 @@ export const THEME_META: Record<FestiveTheme, FestiveMeta> = {
 };
 
 export const PARTICLE_COUNTS = {
-  desktop: { webgl: 90, canvas2d: 60 },
-  mobile: { webgl: 50, canvas2d: 32 },
-  calm: { desktop: 24, mobile: 16 },
+  webgl: { desktop: 90, mobile: 50 },
+  canvas2d: { desktop: 60, mobile: 32 },
+  webglGentle: { desktop: 60, mobile: 36 },
+  canvas2dGentle: { desktop: 36, mobile: 24 },
 } as const;
 
 export const DPR_CAPS = {
   webgl: 1.5,
   canvas2d: 1,
+  webglGentle: 1.25,
 } as const;
 
 export function isFestiveMode(mode: string): mode is FestiveTheme {
   return mode === "cny" || mode === "christmas";
 }
 
-/** Safe WebGL capability probe; releases the test context immediately. */
+/** True when a WebGL renderer string indicates software rasterization. */
+export function isSoftwareRenderer(renderer: string): boolean {
+  return /swiftshader|llvmpipe|softpipe|software|basic render|microsoft basic|warp|offscreen|angle \(google, vulkan/i.test(
+    renderer,
+  );
+}
+
+/**
+ * Hardware-accelerated WebGL capability probe. Rejects contexts that fall back
+ * to software renderers (SwiftShader/llvmpipe/WARP) and releases the probe
+ * context immediately.
+ */
 export function supportsWebGL(): boolean {
   if (typeof window === "undefined" || typeof document === "undefined") return false;
   try {
     const canvas = document.createElement("canvas");
+    const opts: WebGLContextAttributes = { failIfMajorPerformanceCaveat: true };
     const gl: WebGLRenderingContext | WebGL2RenderingContext | null =
-      canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+      canvas.getContext("webgl2", opts) ?? canvas.getContext("webgl", opts);
     if (!gl) return false;
+
+    let renderer = "";
+    try {
+      const info = gl.getExtension("WEBGL_debug_renderer_info");
+      renderer = String(
+        info
+          ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL)
+          : gl.getParameter(gl.RENDERER),
+      );
+    } catch {
+      renderer = "";
+    }
+
     const lose = gl.getExtension("WEBGL_lose_context");
+    if (isSoftwareRenderer(renderer)) {
+      lose?.loseContext();
+      return false;
+    }
     lose?.loseContext();
     return true;
   } catch {
@@ -97,39 +128,58 @@ export interface FestiveQualityOptions {
 }
 
 export interface FestiveQuality {
-  mode: "webgl" | "canvas2d" | "calm";
+  mode: "webgl" | "canvas2d";
   particleCount: number;
   dprCap: number;
+  gentle: boolean;
 }
 
 /**
- * Pick the cheapest rendering path that still looks intentional:
- * reduced motion → calm mode (opacity-only twinkle, no spatial motion),
- * WebGL → three scene, otherwise 2D canvas.
+ * Pick the cheapest rendering path that still looks intentional. Motion ALWAYS
+ * runs: reduced-motion users get a `gentle` mode that slows amplitudes/speeds
+ * and lowers density, but never freezes the scene. WebGL → three scene,
+ * otherwise 2D canvas.
  */
 export function resolveFestiveQuality({
   webgl,
   reducedMotion,
   mobile,
 }: FestiveQualityOptions): FestiveQuality {
-  if (reducedMotion) {
-    return {
-      mode: "calm",
-      particleCount: mobile ? PARTICLE_COUNTS.calm.mobile : PARTICLE_COUNTS.calm.desktop,
-      dprCap: 1,
-    };
-  }
   if (webgl) {
+    if (reducedMotion) {
+      return {
+        mode: "webgl",
+        particleCount: mobile
+          ? PARTICLE_COUNTS.webglGentle.mobile
+          : PARTICLE_COUNTS.webglGentle.desktop,
+        dprCap: DPR_CAPS.webglGentle,
+        gentle: true,
+      };
+    }
     return {
       mode: "webgl",
-      particleCount: mobile ? PARTICLE_COUNTS.mobile.webgl : PARTICLE_COUNTS.desktop.webgl,
+      particleCount: mobile ? PARTICLE_COUNTS.webgl.mobile : PARTICLE_COUNTS.webgl.desktop,
       dprCap: DPR_CAPS.webgl,
+      gentle: false,
+    };
+  }
+  if (reducedMotion) {
+    return {
+      mode: "canvas2d",
+      particleCount: mobile
+        ? PARTICLE_COUNTS.canvas2dGentle.mobile
+        : PARTICLE_COUNTS.canvas2dGentle.desktop,
+      dprCap: DPR_CAPS.canvas2d,
+      gentle: true,
     };
   }
   return {
     mode: "canvas2d",
-    particleCount: mobile ? PARTICLE_COUNTS.mobile.canvas2d : PARTICLE_COUNTS.desktop.canvas2d,
+    particleCount: mobile
+      ? PARTICLE_COUNTS.canvas2d.mobile
+      : PARTICLE_COUNTS.canvas2d.desktop,
     dprCap: DPR_CAPS.canvas2d,
+    gentle: false,
   };
 }
 

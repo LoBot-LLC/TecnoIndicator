@@ -1,5 +1,12 @@
 {
   "skills": {
+    "enhance-motion": {
+      "commit": "2cc67e7f62cfc2deb8577a103c49c70d25902800",
+      "computedHash": "fd163808d13b7ee44ca0af46b108a696774bf4555ca4b9038db0a489e401323e",
+      "skillPath": "skills/enhance-motion/SKILL.md",
+      "source": "kensaurus/skills",
+      "sourceType": "github"
+    },
     "enhance-web-web3d": {
       "commit": "2cc67e7f62cfc2deb8577a103c49c70d25902800",
       "computedHash": "46f13f0d0585878a938388e26d21b48aaa790f942ce9724e0068dca7eb52eaed",

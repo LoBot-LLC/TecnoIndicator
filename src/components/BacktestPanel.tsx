@@ -852,7 +852,7 @@ export default function BacktestPanel() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead>
-                      <tr className="border-b border-line bg-base/40 text-[11px] uppercase tracking-wider text-slate-700 dark:text-slate-400">
+                      <tr className="border-b border-line bg-base/40 text-[11px] uppercase tracking-wider text-slate-700 dark:text-slate-300">
                         <th className="px-5 py-3 font-semibold sm:px-6">
                           {t("backtest.annual.year")}
                         </th>
@@ -882,7 +882,7 @@ export default function BacktestPanel() {
                           <td className="px-3 py-2.5 text-right tabular-nums text-slate-800 dark:text-slate-200">
                             {fmtPrice(row.avgActual)}
                           </td>
-                          <td className="px-3 py-2.5 text-right tabular-nums text-slate-700 dark:text-slate-300">
+                          <td className="px-3 py-2.5 text-right tabular-nums text-slate-700 dark:text-slate-200">
                             {row.avgForecast === null ? "—" : fmtPrice(row.avgForecast)}
                           </td>
                           <td className="px-3 py-2.5 text-right tabular-nums text-slate-800 dark:text-slate-200">
@@ -909,7 +909,7 @@ export default function BacktestPanel() {
                   <table className="w-full text-left text-xs">
                     <caption className="sr-only">{t("backtest.timeline.caption")}</caption>
                     <thead className="sticky top-0 bg-base/90 backdrop-blur">
-                      <tr className="border-b border-line text-[10px] uppercase tracking-wider text-slate-700 dark:text-slate-400">
+                      <tr className="border-b border-line text-[10px] uppercase tracking-wider text-slate-700 dark:text-slate-300">
                         <th className="px-4 py-2.5 font-semibold sm:px-6">
                           {t("backtest.timeline.period")}
                         </th>
@@ -936,24 +936,24 @@ export default function BacktestPanel() {
                           key={point.period}
                           className="border-b border-line/50 last:border-0"
                         >
-                          <td className="px-4 py-2 tabular-nums text-slate-700 dark:text-slate-300 sm:px-6">
+                          <td className="px-4 py-2 tabular-nums text-slate-700 dark:text-slate-200 sm:px-6">
                             {point.period.slice(0, 7)}
                           </td>
                           <td className="px-3 py-2 text-right tabular-nums text-slate-800 dark:text-slate-200">
                             {fmtPrice(point.actual)}
                           </td>
-                          <td className="px-3 py-2 text-right tabular-nums text-slate-700 dark:text-slate-300">
+                          <td className="px-3 py-2 text-right tabular-nums text-slate-700 dark:text-slate-200">
                             {point.forecast === null ? "—" : fmtPrice(point.forecast)}
                           </td>
-                          <td className="px-3 py-2 text-right text-slate-700 dark:text-slate-300">
+                          <td className="px-3 py-2 text-right text-slate-700 dark:text-slate-200">
                             {point.signal ?? "—"}
                           </td>
-                          <td className="px-3 py-2 text-right text-slate-700 dark:text-slate-300">
+                          <td className="px-3 py-2 text-right text-slate-700 dark:text-slate-200">
                             {point.alertFired
                               ? t("backtest.timeline.yes")
                               : t("backtest.timeline.no")}
                           </td>
-                          <td className="px-4 py-2 text-right tabular-nums text-slate-700 dark:text-slate-300 sm:px-6">
+                          <td className="px-4 py-2 text-right tabular-nums text-slate-700 dark:text-slate-200 sm:px-6">
                             {point.equity === null ? "—" : point.equity.toFixed(3)}
                           </td>
                         </tr>

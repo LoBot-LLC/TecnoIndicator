@@ -351,8 +351,8 @@ export default function AlertsPanel() {
                     key={ev.id}
                     className="flex flex-wrap items-baseline justify-between gap-2 rounded-lg border border-line bg-base/50 px-3 py-2"
                   >
-                    <span className="text-xs text-slate-700 dark:text-slate-300">{ev.message}</span>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
+                    <span className="text-xs text-slate-700 dark:text-slate-200">{ev.message}</span>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-300 tabular-nums">
                       {formatEventTime(ev.triggered_at)}
                     </span>
                   </li>

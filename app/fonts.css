@@ -10,8 +10,10 @@
  *    text     Geist Variable                (wght 100–900)
  *    labels   Geist Mono Variable           (wght 100–900)
  *    accent   Instrument Serif              (400 normal + italic)
+ *    options  Literata, Mona Sans, Roboto Flex,
+ *             Sometype Mono, Libre Franklin (font picker)
  *
- *  All four are open-licence (OFL). See .github/skills/SKILL.md.
+ *  All five + original four are open-licence (OFL). See .agents/skills/SKILL.md.
  * ------------------------------------------------------------------ */
 
 @import "@fontsource-variable/bricolage-grotesque/opsz.css";
@@ -19,3 +21,8 @@
 @import "@fontsource-variable/geist-mono";
 @import "@fontsource/instrument-serif/400.css";
 @import "@fontsource/instrument-serif/400-italic.css";
+@import "@fontsource-variable/literata/standard.css";
+@import "@fontsource-variable/mona-sans/standard.css";
+@import "@fontsource-variable/roboto-flex/standard.css";
+@import "@fontsource/sometype-mono/index.css";
+@import "@fontsource-variable/libre-franklin/index.css";

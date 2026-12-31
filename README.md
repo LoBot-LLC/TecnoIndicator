@@ -10,7 +10,7 @@ The UI follows the **"Signal Horizon"** design system of
 Bricolage Grotesque / Geist / Geist Mono / Instrument Serif type, a deep-space
 teal palette, glass surfaces, and a layered reading surface between the
 atmosphere and the words. See [Design system](#design-system-signal-horizon)
-and [`.github/skills/SKILL.md`](.github/skills/SKILL.md).
+and [`.agents/skills/SKILL.md`](.agents/skills/SKILL.md).
 
 ## Features
 
@@ -30,9 +30,10 @@ and [`.github/skills/SKILL.md`](.github/skills/SKILL.md).
 - **Price alerts** — user-keyed threshold alerts evaluated on the factor
   poll cadence and by cron; Supabase-backed.
 - **Personalisation** — light / dark / system theme, currency & unit
-  conversion, multi-language UI, and a typeface picker (self-hosted system
-  families only — Signal Geist, Bricolage Display, Geist Mono,
-  Instrument Serif).
+  conversion, multi-language UI, and a typeface picker with 9 self-hosted
+  families: Signal Geist, Bricolage Display, Geist Mono, Instrument Serif,
+  plus the award-winning Literata, Mona Sans, Roboto Flex, Sometype Mono,
+  and Libre Franklin.
 - **Market index strip & ticker** — deterministic analytics tiles and a
   scrolling quote marquee.
 
@@ -45,7 +46,7 @@ Exact versions live in [`package.json`](package.json) (`pnpm@10.11.1`).
 | Framework | Next.js 16.4.6 (App Router, `app/`), React 19.2.6, React DOM 19.2.6 |
 | Language | TypeScript 5.9.3 (`strict`, `noUnusedLocals/Parameters`) |
 | Styling | Tailwind CSS 4.1.17 (`@tailwindcss/postcss`, CSS-first `@theme` in `app/globals.css`) |
-| Fonts (self-hosted) | `@fontsource-variable/bricolage-grotesque` 6.0.0 (display), `@fontsource-variable/geist` 6.0.0 (sans), `@fontsource-variable/geist-mono` 6.0.0 (labels/mono), `@fontsource/instrument-serif` 6.0.0 (italic accent) — imported in `app/fonts.css`; **no font CDN** |
+| Fonts (self-hosted) | `@fontsource-variable/bricolage-grotesque` 6.0.0 (display), `@fontsource-variable/geist` 6.0.0 (sans), `@fontsource-variable/geist-mono` 6.0.0 (labels/mono), `@fontsource/instrument-serif` 6.0.0 (italic accent), `@fontsource-variable/literata` 6.0.3 (serif body/display option), `@fontsource-variable/mona-sans` 6.0.2 (sans option), `@fontsource-variable/roboto-flex` 6.0.2 (display option), `@fontsource-variable/libre-franklin` 6.0.2 (sans option), `@fontsource/sometype-mono` 6.0.1 (mono option) — imported in `app/fonts.css`; **no font CDN** |
 | Charts | Chart.js 4.5.1 |
 | Icons | lucide-react ^1.45.0 |
 | Backend/data | Supabase (`@supabase/ssr` ^0.12.7, `@supabase/supabase-js` ^2.120.0) for alerts; optional Upstash Redis cache; TinyFish search/fetch and Kilo Gateway keys for AI curation |
@@ -63,12 +64,16 @@ Exact versions live in [`package.json`](package.json) (`pnpm@10.11.1`).
 ## Design system (Signal Horizon)
 
 Defined in `app/globals.css` + `app/fonts.css`; rules and pitfalls are
-documented as a reusable skill in [`.github/skills/SKILL.md`](.github/skills/SKILL.md).
+documented as a reusable skill in [`.agents/skills/SKILL.md`](.agents/skills/SKILL.md).
 
 - **Type** — Bricolage Grotesque Variable for display headlines
   (`.font-display`, `.display-xl/.lg/.md`), Geist Variable for UI text,
   Geist Mono Variable for eyebrow labels and numerals, Instrument Serif
   italic as the single accent word in a headline (`.serif-accent`).
+  Additional self-hosted fonts (Literata, Mona Sans, Roboto Flex,
+  Sometype Mono, Libre Franklin) are available via the font picker;
+  the default Signal Horizon hierarchy remains Bricolage Grotesque /
+  Geist / Geist Mono / Instrument Serif.
 - **Palette** — brand teal scale anchored on `#2dd4bf`, ember `#fb7185`,
   signal cyan `#22d3ee`, deep-space ink ramp (`#04060b`…), mist ramp.
   Commodity accents: oil `#f5b840`, electricity `#2dd4bf`, water `#22d3ee`.
@@ -91,7 +96,7 @@ documented as a reusable skill in [`.github/skills/SKILL.md`](.github/skills/SKI
 - **Hero snapshot card** — the "Model runs 100% in-browser…" note sits in
   normal flow below the commodity rows (never absolutely positioned), so it
   can never paint over the Water row; documented in
-  [`.github/skills/SKILL.md`](.github/skills/SKILL.md) §7.
+  [`.agents/skills/SKILL.md`](.agents/skills/SKILL.md) §7.
 - **Navbar export bar** — the Export button is an accessible disclosure
   (`aria-expanded` / `aria-controls`, Escape returns focus) that expands a
   compact in-flow bar inside the sticky header with PNG / CSV / Markdown
@@ -226,9 +231,11 @@ node scripts/readability.test.mjs
 ├── public/_headers               # Cloudflare response headers
 ├── images/                       # Brand marks (LoBot logo / trademark SVGs, PNG)
 ├── .github/
-│   ├── skills/SKILL.md           # Signal Horizon skill: verified tokens, fonts, scrims, fixes log
 │   ├── workflows/                # nextjs.yml, nodejs.yml
 │   └── ISSUE_TEMPLATE/           # bug_report.md, feature_request.md
+├── .agents/
+│   ├── skills/SKILL.md           # Signal Horizon + frontend-design skills
+│   └── skills/frontend-design/SKILL.md
 ├── .env.example                  # All supported environment variables
 ├── AGENT_PROMPT.md               # Agent/subagent operating prompt for this repo
 ├── next.config.ts · postcss.config.mjs

@@ -52,7 +52,7 @@ if (typeof window !== "undefined") {
 const MAX_YEAR = new Date().getFullYear();
 const MIN_SELECT_YEAR = MAX_YEAR - HISTORY_YEARS;
 const DEFAULT_YEAR_FROM = MAX_YEAR - HISTORY_YEARS + 1;
-const HORIZON_OPTIONS = [3, 6, 12] as const;
+const HORIZON_OPTIONS = [1, 2, 3, 4, 6, 12] as const;
 const LOOKBACK_MONTHS = 12;
 
 const inputClass =
@@ -646,7 +646,9 @@ export default function BacktestPanel() {
                     >
                       {HORIZON_OPTIONS.map((h) => (
                         <option key={h} value={h}>
-                          {t("backtest.months", { months: h })}
+                          {h === 1
+                            ? t("backtest.monthOne")
+                            : t("backtest.months", { months: h })}
                         </option>
                       ))}
                     </select>

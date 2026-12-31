@@ -36,7 +36,9 @@ and [`.github/skills/SKILL.md`](.github/skills/SKILL.md).
   alert thresholds or rolling forecast strategies over the past 10 years:
   hit / false-alarm rates, MAE / MAPE / RMSE, directional accuracy,
   strategy return vs buy-and-hold, drawdown, annual breakdown, Chart.js
-  timeline and CSV export.
+  timeline and CSV export. The forecast strategy is evaluated rolling-origin
+  with a **Forecast horizon** selector offering **1, 2, 3, 4, 6 or 12
+  months** (the engine itself accepts any horizon of 1–24 months).
 - **Personalisation** — light / dark / system theme, currency & unit
   conversion, multi-language UI, and a typeface picker (self-hosted system
   families only — Signal Geist, Bricolage Display, Geist Mono,
@@ -207,9 +209,14 @@ or CSV), `history` (GET monthly price series), and crons `cron/curate-factors`
 3. **Merge** — `mergeHistoryWithLive(base, live)` overlays Supabase rows over
    matching model periods so live history wins where present.
 4. **Pure engine** — `runBacktest()` in `src/lib/backtest/engine.ts` is shared
-   by `/api/backtest`, `/api/history` and the browser hook `useBacktest()`,
-   which falls back to the local engine (`dataSource: "local_model"`) if the
-   API cannot be reached.
+   by `/api/backtest` and the browser hook `useBacktest()`
+   (`/api/history` serves the series via `getHistorySeries()` in
+   `lib/api/handlers/backtest.ts`), which falls back to the local engine
+   (`dataSource: "local_model"`) if the
+   API cannot be reached. For the forecast strategy it runs a rolling-origin
+   evaluation over the 10-year history: the UI's Forecast horizon select
+   offers 1, 2, 3, 4, 6 and 12 months, while the engine validates
+   `horizonMonths` in the range 1–24 (default 6).
 
 Daily ingestion (`/api/cron/ingest-prices`, 04:00 UTC in `vercel.json`) pulls
 EIA API v2 monthly spot prices (`RBRTE` Brent, `RWTC` WTI) for oil and World
@@ -395,7 +402,10 @@ with HTTP 400 or 500. Passing `"format": "csv"` in the POST body or
 ├── public/_headers               # Cloudflare response headers
 ├── images/                       # Brand marks (LoBot logo / trademark SVGs, PNG)
 ├── .agents/
-│   └── skills/supabase-postgres-best-practices/  # Installed skills.sh Postgres skill
+│   └── skills/
+│       ├── SKILL.md                 # Index of installed agent skills (when to load each, install provenance)
+│       ├── supabase-postgres-best-practices/  # Installed skills.sh Postgres skill
+│       └── vercel-react-best-practices/       # Installed skills.sh React/Next.js performance skill
 ├── .github/
 │   ├── skills/SKILL.md           # Signal Horizon skill: verified tokens, fonts, scrims, fixes log
 │   ├── workflows/                # nextjs.yml, nodejs.yml

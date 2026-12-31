@@ -8,7 +8,7 @@ description: Verified rules for keeping TecnoIndicator visually consistent with 
 Source of truth: `LoBot-LLC/homepage` — `src/app/fonts.css`,
 `src/app/globals.css`, `src/app/layout.tsx`. Port the CSS/DOM readability
 architecture; do **not** port the three.js world engine into this data
-dashboard (no WebGL dependency — see `docs/SUBAGENT_PLAN.md` Agent 3).
+dashboard (no WebGL dependency).
 
 ## 1. Fonts — self-hosted, never a CDN (verified fix)
 

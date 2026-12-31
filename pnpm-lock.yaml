@@ -17,9 +17,24 @@ importers:
       '@fontsource-variable/geist-mono':
         specifier: ^6.0.0
         version: 6.0.0
+      '@fontsource-variable/libre-franklin':
+        specifier: ^6.0.2
+        version: 6.0.2
+      '@fontsource-variable/literata':
+        specifier: ^6.0.3
+        version: 6.0.3
+      '@fontsource-variable/mona-sans':
+        specifier: ^6.0.2
+        version: 6.0.2
+      '@fontsource-variable/roboto-flex':
+        specifier: ^6.0.2
+        version: 6.0.2
       '@fontsource/instrument-serif':
         specifier: ^6.0.0
         version: 6.0.0
+      '@fontsource/sometype-mono':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@opennextjs/cloudflare':
         specifier: ^1.21.0
         version: 1.21.0(next@16.4.6(@types/node@22.19.17)(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(wrangler@4.173.1(@types/node@22.19.17))
@@ -575,8 +590,23 @@ packages:
   '@fontsource-variable/geist@6.0.0':
     resolution: {integrity: sha512-c4kbxQHB3wrKnYqGk1TiaSLDe6UifVRBAEGjAYRHBBqNdTQDjC2CMbC7YWqkvpXh04NjxXfNAV1/8SoQZ0gQQg==}
 
+  '@fontsource-variable/libre-franklin@6.0.2':
+    resolution: {integrity: sha512-RR11d4m688lIkBntXIsUxtzhV9Sle2dQ9HVPbppnKLqTDgCmzotdxsSqONcjeVNFoMpLBILYJ9kdc7CZjXDhNQ==}
+
+  '@fontsource-variable/literata@6.0.3':
+    resolution: {integrity: sha512-WEN+d/U9qlnGgQKlkqvzsGt8/g597AjN5rz2zWXiFykJFkqBV3yndy9kJjsE/o7BgU6mqcikxcv9/wrtIuZJ9A==}
+
+  '@fontsource-variable/mona-sans@6.0.2':
+    resolution: {integrity: sha512-iD+XPh1CySBaxuqArBGPP43kgBZfYVz3vlVSuoff9+98ea6mx9kHQpF846uDFchHHdPiMeKaBBnE67P+gNa0EQ==}
+
+  '@fontsource-variable/roboto-flex@6.0.2':
+    resolution: {integrity: sha512-CMqe0UeZPop8n5G3taQFWd9AOXsr/Nhyi3zpi5TPB9jE4GAFcLP3bF1T/5SEJmKDGNMgJx+UYVTBtqt32f8UkA==}
+
   '@fontsource/instrument-serif@6.0.0':
     resolution: {integrity: sha512-pUP1DxGYTtO3t8fmo7wSJwQa5wXtvyG+As1nTWqtwGuIdvfowd2TKgqTMiL7Vo3lKHsPr8bHi2vGLiCGhDBhXw==}
+
+  '@fontsource/sometype-mono@6.0.1':
+    resolution: {integrity: sha512-Fi+iRj8/lp8GzfDP0Wyi3KOOiMG9/4FThKjgonUjvHJem+U1l9MGt4c+sLbXGMdcOE6N2kSuVINBfxN4uVzx3A==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -2845,7 +2875,17 @@ snapshots:
 
   '@fontsource-variable/geist@6.0.0': {}
 
+  '@fontsource-variable/libre-franklin@6.0.2': {}
+
+  '@fontsource-variable/literata@6.0.3': {}
+
+  '@fontsource-variable/mona-sans@6.0.2': {}
+
+  '@fontsource-variable/roboto-flex@6.0.2': {}
+
   '@fontsource/instrument-serif@6.0.0': {}
+
+  '@fontsource/sometype-mono@6.0.1': {}
 
   '@img/colour@1.1.0': {}
 
